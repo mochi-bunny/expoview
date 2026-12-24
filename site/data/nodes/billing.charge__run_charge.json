@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:791798b89a2c4457acadecef247c66500711c6ce74e2699c9b299c8debc6d17d",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "id": "billing.charge:run_charge",
+  "is": {
+    "design_version": "",
+    "model": "claude-haiku-5-5",
+    "prompt_version": "is-v1",
+    "ratified_by": [],
+    "text": "Executes a billing charge through retry.with_backoff, computes the fee, and returns a charge receipt dictionary."
+  },
+  "kind": "function",
+  "label": "run_charge",
+  "ought": {
+    "design_version": "v7",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "megha",
+      "arvindh"
+    ],
+    "text": "Executes a billing charge through retry.with_backoff, computes the fee, and returns a charge receipt dictionary."
+  },
+  "path": "billing/charge.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def run_charge(amount: Decimal, customer_id: str) -> dict[str, object]",
+  "span": [
+    11,
+    26
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

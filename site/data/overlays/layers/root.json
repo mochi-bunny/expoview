@@ -1,0 +1,13 @@
+{
+  "edges": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Ledger reconciliation must not import internal billing retry logic",
+      "dst": "billing.retry",
+      "src": "ledger.reconcile"
+    }
+  ],
+  "name": "layers",
+  "run_id": "r_20261224_141609",
+  "values": null
+}

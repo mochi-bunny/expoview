@@ -1,0 +1,31 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:257fb03bb6889a03643e40ef2b5f9fe787423ec19514d347c4774093a79bf1f2",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "billing.retry",
+  "is": null,
+  "kind": "module",
+  "label": "retry",
+  "ought": null,
+  "path": "billing/retry.py",
+  "reasons": [],
+  "signature": "module billing.retry",
+  "span": [
+    1,
+    27
+  ],
+  "state": "needs_correction",
+  "trace_ref": ""
+}

@@ -1,0 +1,31 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:19c6514fc79450d12c0f8355d67b2a211352d6e5ebb81c5a5398d6fa0e33f6c7",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "ledger.utils",
+  "is": null,
+  "kind": "module",
+  "label": "utils",
+  "ought": null,
+  "path": "ledger/utils.py",
+  "reasons": [],
+  "signature": "module ledger.utils",
+  "span": [
+    1,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

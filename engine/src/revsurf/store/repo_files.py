@@ -1,0 +1,234 @@
+"""Readers and writers for committed .review/ files (human-authored/ratified)."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from revsurf.model.types import AcceptanceRecord
+
+_ANCHOR_RE = re.compile(r"<!--\s*node:\s*([^\s>]+)\s*-->")
+
+
+@dataclass(frozen=True)
+class OughtEntry:
+    node_id: str
+    text: str
+    design_version: str = "v1"
+    ratified_by: tuple[str, ...] = ()
+    source_file: str = ""
+
+
+@dataclass(frozen=True)
+class StructureMap:
+    version: str = "v1"
+    owners: dict[str, str] = field(default_factory=dict)
+    writable_paths: dict[str, list[str]] = field(default_factory=dict)
+    forbidden_imports: list[dict[str, str]] = field(default_factory=list)
+    prohibited_dirs: list[str] = field(default_factory=list)
+    raw_text: str = ""
+
+
+@dataclass(frozen=True)
+class HarnessProfile:
+    version: str = "h1"
+    hooks: dict[str, list[str]] = field(default_factory=dict)
+    raw_text: str = ""
+
+
+def _parse_yaml_with_fallback(path: Path) -> dict[str, Any]:
+    text = path.read_text(encoding="utf-8")
+    try:
+        import yaml  # type: ignore[import-untyped]
+
+        data = yaml.safe_load(text)
+        return data if isinstance(data, dict) else {}
+    except ImportError:
+        # Minimal JSON-compatible fallback (our demo YAML uses valid JSON/simple YAML).
+        try:
+            data = json.loads(text)
+            return data if isinstance(data, dict) else {}
+        except json.JSONDecodeError:
+            return _parse_simple_yaml(text)
+
+
+def _parse_simple_yaml(text: str) -> dict[str, Any]:
+    """Tiny deterministic YAML parser for simple key/value/list-of-dict structure files."""
+    result: dict[str, Any] = {}
+    current_key: str | None = None
+    current_item: dict[str, str] | None = None
+
+    for raw in text.splitlines():
+        if not raw.strip() or raw.strip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        line = raw.strip()
+        if indent == 0 and ":" in line:
+            k, v = line.split(":", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            current_key = k
+            current_item = None
+            if v:
+                result[k] = v
+            else:
+                result[k] = {}
+        elif indent >= 2 and current_key is not None:
+            if line.startswith("- "):
+                if not isinstance(result[current_key], list):
+                    result[current_key] = []
+                rest = line[2:].strip()
+                if ":" in rest:
+                    ik, iv = rest.split(":", 1)
+                    current_item = {ik.strip(): iv.strip().strip('"').strip("'")}
+                    result[current_key].append(current_item)
+                else:
+                    current_item = None
+                    result[current_key].append(rest.strip('"').strip("'"))
+            elif ":" in line:
+                ik, iv = line.split(":", 1)
+                ik = ik.strip()
+                iv = iv.strip().strip('"').strip("'")
+                if current_item is not None and indent >= 4:
+                    current_item[ik] = iv
+                elif isinstance(result[current_key], dict):
+                    if iv.startswith("[") and iv.endswith("]"):
+                        items = [x.strip().strip('"').strip("'") for x in iv[1:-1].split(",") if x.strip()]
+                        result[current_key][ik] = items
+                    else:
+                        result[current_key][ik] = iv
+    return result
+
+
+def load_ought_entries(ought_dir: Path) -> dict[str, OughtEntry]:
+    """Load ratified design statements keyed by <!-- node: <id> --> anchors."""
+    if not ought_dir.exists():
+        return {}
+
+    entries: dict[str, OughtEntry] = {}
+    for md_file in sorted(ought_dir.glob("*.md")):
+        text = md_file.read_text(encoding="utf-8")
+        design_version = "v1"
+        ratified_by: tuple[str, ...] = ()
+
+        # Parse simple header metadata lines if present.
+        for line in text.splitlines()[:10]:
+            low = line.lower().strip()
+            if low.startswith("design-version:"):
+                design_version = line.split(":", 1)[1].strip()
+            elif low.startswith("ratified-by:"):
+                raw_names = line.split(":", 1)[1].strip()
+                ratified_by = tuple(n.strip() for n in raw_names.split(",") if n.strip())
+
+        matches = list(_ANCHOR_RE.finditer(text))
+        for idx, match in enumerate(matches):
+            node_id = match.group(1).strip()
+            start = match.end()
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+            chunk = text[start:end].strip()
+            # Drop optional markdown heading line right after anchor.
+            body_lines = [ln for ln in chunk.splitlines() if not ln.strip().startswith("#")]
+            body = " ".join(ln.strip() for ln in body_lines if ln.strip())
+            if body:
+                entries[node_id] = OughtEntry(
+                    node_id=node_id,
+                    text=body,
+                    design_version=design_version,
+                    ratified_by=ratified_by,
+                    source_file=md_file.name,
+                )
+    return entries
+
+
+def load_acceptance(path: Path) -> dict[str, AcceptanceRecord]:
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return {}
+    records: dict[str, AcceptanceRecord] = {}
+    for node_id, payload in sorted(raw.items()):
+        if not isinstance(payload, dict):
+            continue
+        records[node_id] = AcceptanceRecord(
+            node_id=node_id,
+            accepted_hash=str(payload.get("accepted_hash", "")),
+            reviewer=str(payload.get("reviewer", "")),
+            accepted_at=str(payload.get("accepted_at", "")),
+            contested=bool(payload.get("contested", False)),
+            contested_reason=str(payload.get("contested_reason", "")),
+        )
+    return records
+
+
+def save_acceptance(path: Path, records: dict[str, AcceptanceRecord]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    serializable = {
+        nid: {
+            "accepted_hash": rec.accepted_hash,
+            "reviewer": rec.reviewer,
+            "accepted_at": rec.accepted_at,
+            "contested": rec.contested,
+            "contested_reason": rec.contested_reason,
+        }
+        for nid, rec in sorted(records.items())
+    }
+    path.write_text(json.dumps(serializable, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def load_structure_map(path: Path) -> StructureMap:
+    if not path.exists():
+        return StructureMap()
+    raw_text = path.read_text(encoding="utf-8")
+    data = _parse_yaml_with_fallback(path)
+    return StructureMap(
+        version=str(data.get("version", "v1")),
+        owners=data.get("owners", {}) if isinstance(data.get("owners"), dict) else {},
+        writable_paths=(
+            data.get("writable_paths", {}) if isinstance(data.get("writable_paths"), dict) else {}
+        ),
+        forbidden_imports=(
+            data.get("forbidden_imports", [])
+            if isinstance(data.get("forbidden_imports"), list)
+            else []
+        ),
+        prohibited_dirs=(
+            data.get("prohibited_dirs", [])
+            if isinstance(data.get("prohibited_dirs"), list)
+            else []
+        ),
+        raw_text=raw_text,
+    )
+
+
+def load_harness_profile(path: Path) -> HarnessProfile:
+    if not path.exists():
+        return HarnessProfile()
+    raw_text = path.read_text(encoding="utf-8")
+    data = _parse_yaml_with_fallback(path)
+    hooks = data.get("hooks", {}) if isinstance(data.get("hooks"), dict) else {}
+    return HarnessProfile(
+        version=str(data.get("version", "h1")),
+        hooks=hooks,
+        raw_text=raw_text,
+    )
+
+
+def load_role_memory(agents_dir: Path, role: str) -> str:
+    """Read only the specified role's memory file (blinding rule)."""
+    filename = "style.md" if role == "blind_summary" else f"{role}.md"
+    path = agents_dir / filename
+    if not path.exists():
+        return ""
+    return path.read_text(encoding="utf-8").strip()
+
+
+def save_role_memory(agents_dir: Path, role: str, content: str) -> Path:
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    filename = "style.md" if role == "blind_summary" else f"{role}.md"
+    path = agents_dir / filename
+    path.write_text(content.rstrip() + "\n", encoding="utf-8")
+    return path

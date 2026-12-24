@@ -1,0 +1,24 @@
+{
+  "children": [
+    {
+      "has_children": true,
+      "id": "billing",
+      "kind": "module",
+      "label": "billing",
+      "parent": null,
+      "path": "billing/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "has_children": true,
+      "id": "ledger",
+      "kind": "module",
+      "label": "ledger",
+      "parent": null,
+      "path": "ledger/__init__.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "root",
+  "run_id": "r_20261224_141609"
+}

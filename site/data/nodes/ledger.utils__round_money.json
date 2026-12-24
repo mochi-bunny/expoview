@@ -1,0 +1,50 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:393f0b892200d128e967e2c8bbc2d971d8c60513efb36b28f10f3399a62be010",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "ledger.utils:round_money",
+  "is": {
+    "design_version": "",
+    "model": "claude-haiku-5-5",
+    "prompt_version": "is-v1",
+    "ratified_by": [],
+    "text": "Rounds a Decimal monetary amount to two decimal places using ROUND_HALF_UP."
+  },
+  "kind": "function",
+  "label": "round_money",
+  "ought": null,
+  "path": "ledger/utils.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to billing.helpers:round_currency)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def round_money(amount: Decimal) -> Decimal",
+  "span": [
+    8,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

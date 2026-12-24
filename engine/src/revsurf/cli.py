@@ -1,0 +1,152 @@
+"""Thin CLI wrapper over the revsurf library: analyse, export, accept, check, loop, serve."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from revsurf.config import EngineConfig
+from revsurf.export.static import export_static_site_data
+from revsurf.pipeline import accept_node, analyse_repository, run_task_loop
+from revsurf.store.db import ReviewDatabase
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="revsurf",
+        description="The Review Surface CLI — thin wrapper over the revsurf engine library.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_analyse = sub.add_parser("analyse", help="Analyse a repository into .review/cache/index.db")
+    p_analyse.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_analyse.add_argument("--offline", action="store_true", help="Use recorded-response fake LLM")
+    p_analyse.add_argument("--no-ai", action="store_true", help="Skip blind summary generation")
+    p_analyse.add_argument("--no-tests", action="store_true", help="Skip running test suites")
+
+    p_export = sub.add_parser("export", help="Export SQLite index to static JSON files")
+    p_export.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_export.add_argument("--out", type=Path, default=Path("site/data"))
+
+    p_accept = sub.add_parser("accept", help="Accept a node at its current content hash")
+    p_accept.add_argument("node_id", type=str)
+    p_accept.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_accept.add_argument("--reviewer", type=str, default="human")
+
+    p_check = sub.add_parser("check", help="Exit non-zero on needs_correction findings")
+    p_check.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_check.add_argument("--fail-on-unverified", action="store_true")
+
+    p_loop = sub.add_parser("loop", help="Run one QA -> developer -> manager verify slice")
+    p_loop.add_argument("node_id", type=str)
+    p_loop.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_loop.add_argument("--objective", type=str, default="Implement ratified design contract")
+    p_loop.add_argument("--thread-id", type=str, default=None)
+    p_loop.add_argument("--offline", action="store_true")
+
+    p_serve = sub.add_parser("serve", help="Run optional local FastAPI server")
+    p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_serve.add_argument("--port", type=int, default=8000)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "analyse":
+        cfg = EngineConfig(repo_root=args.repo.resolve(), offline=args.offline)
+        summary = analyse_repository(
+            cfg,
+            run_ai_summaries=not args.no_ai,
+            run_tests=not args.no_tests,
+        )
+        print(
+            json.dumps(
+                {
+                    "run_id": summary.run_id,
+                    "commit_sha": summary.commit_sha,
+                    "nodes": summary.node_count,
+                    "edges": summary.edge_count,
+                    "states": summary.state_counts,
+                    "cycles": summary.cycles_count,
+                    "layer_violations": summary.layer_violations_count,
+                    "duplicates": summary.duplicates_count,
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.command == "export":
+        cfg = EngineConfig(repo_root=args.repo.resolve())
+        out = export_static_site_data(cfg, args.out.resolve())
+        print(f"Exported static data to {out}")
+        return 0
+
+    if args.command == "accept":
+        cfg = EngineConfig(repo_root=args.repo.resolve())
+        rec = accept_node(cfg, args.node_id, reviewer=args.reviewer)
+        print(f"Accepted {rec.node_id} @ {rec.accepted_hash}")
+        return 0
+
+    if args.command == "check":
+        cfg = EngineConfig(repo_root=args.repo.resolve())
+        with ReviewDatabase(cfg.index_db_path) as db:
+            run = db.get_latest_run()
+            if run is None:
+                print("No analysis run found.", file=sys.stderr)
+                return 2
+            states = db.get_review_states(run.run_id)
+        needs = [nid for nid, s in sorted(states.items()) if s.state == "needs_correction"]
+        unver = [nid for nid, s in sorted(states.items()) if s.state == "unverified"]
+        print(
+            f"Run {run.run_id}: {len(needs)} needs_correction, {len(unver)} unverified"
+        )
+        if needs:
+            return 1
+        if args.fail_on_unverified and unver:
+            return 1
+        return 0
+
+    if args.command == "loop":
+        cfg = EngineConfig(repo_root=args.repo.resolve(), offline=args.offline)
+        res = run_task_loop(
+            cfg,
+            node_id=args.node_id,
+            objective=args.objective,
+            thread_id=args.thread_id,
+        )
+        print(
+            json.dumps(
+                {
+                    "run_id": res.run_id,
+                    "thread_id": res.thread_id,
+                    "verdict": res.verdict,
+                    "clause_id": res.clause_id,
+                    "reason": res.reason,
+                    "completed_steps": res.completed_steps,
+                    "used_langgraph": res.used_langgraph,
+                    "agent_runs": len(res.agent_runs),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.command == "serve":
+        import uvicorn  # type: ignore[import-untyped]
+        from revsurf.export.server import create_app
+
+        app = create_app(args.repo.resolve())
+        uvicorn.run(app, host="127.0.0.1", port=args.port)
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

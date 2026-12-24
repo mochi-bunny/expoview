@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "revsurf"
+version = "0.1.0"
+description = "The Review Surface: AST-grounded, blinded, multi-agent code review engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12",
+    "pydantic>=2.7",
+    "networkx>=3.3",
+    "radon>=6.0",
+    "pyyaml>=6.0",
+    "anthropic>=0.40",
+    "claude-agent-sdk>=0.1",
+    "langgraph>=0.2",
+    "langgraph-checkpoint-sqlite>=2.0",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = [
+    "pytest>=8.0",
+    "coverage>=7.5",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "import-linter>=2.0",
+]
+
+[project.scripts]
+revsurf = "revsurf.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/revsurf"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

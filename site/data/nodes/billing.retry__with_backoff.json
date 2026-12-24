@@ -1,0 +1,59 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:478849b3455583764f950781800127feb6bf2ed2f083691238d1ab9ae8d60441",
+  "coverage": {
+    "acceptance": {
+      "failing": 1,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "id": "billing.retry:with_backoff",
+  "is": {
+    "design_version": "",
+    "model": "claude-haiku-5-5",
+    "prompt_version": "is-v1",
+    "ratified_by": [],
+    "text": "Retries up to 5 times with a fixed 2-second delay between attempts and swallows the final exception by returning None."
+  },
+  "kind": "function",
+  "label": "with_backoff",
+  "ought": {
+    "design_version": "v7",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "megha",
+      "arvindh"
+    ],
+    "text": "Retries 3\u00d7 with exponential backoff and re-raises on final failure."
+  },
+  "path": "billing/retry.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "error handling differs (IS swallows/returns None, OUGHT re-raises); backoff strategy differs (IS fixed delay, OUGHT exponential); retry count differs (IS 5\u00d7, OUGHT 3\u00d7)",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Acceptance test failed: test_billing_acceptance::test_retry_reraises_on_final_failure",
+      "kind": "acceptance_failing",
+      "test_id": "test_billing_acceptance::test_retry_reraises_on_final_failure"
+    }
+  ],
+  "signature": "def with_backoff(fn: Callable[[], T], max_attempts: int=5, delay: float=2.0) -> T | None",
+  "span": [
+    11,
+    27
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261224_141609/agents#ar_0003"
+}

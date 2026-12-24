@@ -1,0 +1,12 @@
+**/.review/cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+node_modules/
+extension/out/
+extension/*.vsix
+.DS_Store

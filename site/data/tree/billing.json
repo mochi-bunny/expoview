@@ -1,0 +1,42 @@
+{
+  "children": [
+    {
+      "has_children": true,
+      "id": "billing.charge",
+      "kind": "module",
+      "label": "charge",
+      "parent": "billing",
+      "path": "billing/charge.py",
+      "state": "unverified"
+    },
+    {
+      "has_children": true,
+      "id": "billing.fees",
+      "kind": "module",
+      "label": "fees",
+      "parent": "billing",
+      "path": "billing/fees.py",
+      "state": "unverified"
+    },
+    {
+      "has_children": true,
+      "id": "billing.helpers",
+      "kind": "module",
+      "label": "helpers",
+      "parent": "billing",
+      "path": "billing/helpers.py",
+      "state": "unverified"
+    },
+    {
+      "has_children": true,
+      "id": "billing.retry",
+      "kind": "module",
+      "label": "retry",
+      "parent": "billing",
+      "path": "billing/retry.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "billing",
+  "run_id": "r_20261224_141609"
+}

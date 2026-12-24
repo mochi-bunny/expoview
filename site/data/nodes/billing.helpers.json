@@ -1,0 +1,31 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:14e8102cca17cc599bd358d5b55c9d75e3f6f06247f395f4b9118ec8cf2f474e",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "billing.helpers",
+  "is": null,
+  "kind": "module",
+  "label": "helpers",
+  "ought": null,
+  "path": "billing/helpers.py",
+  "reasons": [],
+  "signature": "module billing.helpers",
+  "span": [
+    1,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

@@ -1,0 +1,31 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:08200c75490e0f63970b8374cb165e036c510235bc7bfda0334ab504d6eca0fb",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "billing.charge",
+  "is": null,
+  "kind": "module",
+  "label": "charge",
+  "ought": null,
+  "path": "billing/charge.py",
+  "reasons": [],
+  "signature": "module billing.charge",
+  "span": [
+    1,
+    26
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:defbcc591fa09a4b28fe06c92578c885d0e1a95d6437544236d7437c451a8c0c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "ledger.reconcile",
+  "is": null,
+  "kind": "module",
+  "label": "reconcile",
+  "ought": null,
+  "path": "ledger/reconcile.py",
+  "reasons": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Ledger reconciliation must not import internal billing retry logic (ledger.reconcile -> billing.retry)",
+      "kind": "layer_violation",
+      "test_id": null
+    }
+  ],
+  "signature": "module ledger.reconcile",
+  "span": [
+    1,
+    32
+  ],
+  "state": "needs_correction",
+  "trace_ref": ""
+}

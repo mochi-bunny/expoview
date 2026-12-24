@@ -1,0 +1,40 @@
+# The Review Surface
+
+A review tool for AI-generated code that compares three layers for every module, class, and function:
+
+- **Is** — a blind AI summary written from the code alone (design hidden).
+- **Ought** — a human-ratified design statement committed in `.review/ought/*.md`.
+- **Checked** — executable tests and evals tagged by origin (`acceptance` vs `developer`).
+
+Divergence between them is the finding.
+
+## Repository Layout
+
+- `engine/` — Python library `revsurf` + thin CLI (`analyse`, `export`, `accept`, `check`, `loop`, `serve`).
+- `viewer/` — Standalone HTML/CSS/JS graph viewer (zero CDN loads) shared by the VS Code extension and GitHub Pages site.
+- `site/` — Landing page deployed to GitHub Pages by CI with generated `site/data/`.
+- `extension/` — Minimal TypeScript VS Code extension (Analyse command, tree view, file decorations, graph webview).
+- `demo-repo/` — Billing & ledger sample repository with seeded drift, cycle, layer violation, near-duplicate utility, and unverified node (`demo-repo/SEEDED.md`).
+- `.github/workflows/` — `ci.yml` (lint + tests) and `review.yml` (analyse `demo-repo/`, export JSON, deploy Pages).
+- `docs/` — Design note, architecture, prompt caching guide, and open questions.
+
+## Run Locally
+
+```bash
+# Analyse demo-repo offline (recorded-response fake for reproducible CI/local runs)
+PYTHONPATH=engine/src python3 -m revsurf.cli analyse demo-repo --offline
+
+# Export static JSON matching the API shapes in engine/src/revsurf/export/shapes.py
+PYTHONPATH=engine/src/ python3 -m revsurf.cli export demo-repo --out site/data
+
+# Copy viewer into site/viewer (handled automatically by CI and optional --viewer flag)
+PYTHONPATH=engine/src python3 -m revsurf.cli check demo-repo
+```
+
+Or with `uv`:
+
+```bash
+cd engine && uv sync --extra dev
+uv run pytest
+uv run lint-imports
+```

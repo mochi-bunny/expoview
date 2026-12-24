@@ -1,0 +1,327 @@
+"""High-level library orchestration called by the thin CLI."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+from revsurf.agents.llm import make_llm_client
+from revsurf.agents.loop import LoopResult, run_delegation_loop
+from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
+from revsurf.agents.roles.blind_summary import run_blind_summary
+from revsurf.checks.reuse import check_near_duplicates
+from revsurf.checks.structure import check_structure
+from revsurf.checks.tests import discover_and_run_tests
+from revsurf.config import EngineConfig
+from revsurf.graph.build import build_graph
+from revsurf.graph.metrics.compute import compute_all_metrics, detect_cycles
+from revsurf.model.types import AcceptanceRecord, RunRecord, SummaryRecord
+from revsurf.parse.walker import parse_repository
+from revsurf.state.review_state import compute_review_states, summarize_coverage
+from revsurf.store.db import ReviewDatabase
+from revsurf.store.repo_files import (
+    load_acceptance,
+    load_harness_profile,
+    load_ought_entries,
+    load_role_memory,
+    load_structure_map,
+    save_acceptance,
+)
+
+
+@dataclass(frozen=True)
+class AnalysisSummary:
+    run_id: str
+    commit_sha: str
+    node_count: int
+    edge_count: int
+    state_counts: dict[str, int]
+    cycles_count: int
+    layer_violations_count: int
+    duplicates_count: int
+
+
+def _git_commit_sha(repo_root: Path) -> str:
+    env_sha = os.environ.get("GITHUB_SHA", "").strip()
+    if env_sha:
+        return env_sha[:7]
+    if (repo_root / ".git").exists():
+        try:
+            proc = subprocess.run(
+                ["git", "rev-parse", "--short=7", "HEAD"],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=5,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return proc.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return "working"
+
+
+def _actions_run_url() -> str:
+    server = os.environ.get("GITHUB_SERVER_URL", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    if server and repo and run_id:
+        return f"{server}/{repo}/actions/runs/{run_id}"
+    return ""
+
+
+def analyse_repository(
+    config: EngineConfig,
+    run_ai_summaries: bool = True,
+    run_tests: bool = True,
+) -> AnalysisSummary:
+    """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state."""
+    started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    commit_sha = _git_commit_sha(config.repo_root)
+    run_id = f"r_{started_at.replace('-', '').replace(':', '').replace('T', '_').rstrip('Z')}"
+
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    graph = build_graph(parsed.nodes, parsed.edges)
+
+    ought_entries = load_ought_entries(config.ought_dir)
+    acceptance = load_acceptance(config.acceptance_path)
+    structure_map = load_structure_map(config.structure_path)
+    harness = load_harness_profile(config.harness_path)
+
+    design_version = next(
+        (e.design_version for e in ought_entries.values() if e.design_version),
+        config.design_version,
+    )
+
+    test_result = discover_and_run_tests(config.repo_root) if run_tests else None
+    coverage_items = test_result.coverage_items if test_result else []
+
+    cycles = detect_cycles(graph)
+    layer_violations, layer_reasons = check_structure(config.repo_root, graph, structure_map)
+    duplicates, dup_reasons = check_near_duplicates(
+        graph, threshold=config.duplicate_similarity_threshold
+    )
+
+    coverage_scores: dict[str, float] = {}
+    for nid, node in graph.nodes.items():
+        if node.kind == "function":
+            cov = summarize_coverage(coverage_items, nid)
+            if cov.acceptance_total > 0:
+                coverage_scores[nid] = cov.acceptance_passing / cov.acceptance_total
+            elif cov.developer_total > 0:
+                coverage_scores[nid] = 0.5 * (cov.developer_passing / cov.developer_total)
+            else:
+                coverage_scores[nid] = 0.0
+
+    metrics = compute_all_metrics(
+        run_id=run_id,
+        graph=graph,
+        repo_root=config.repo_root,
+        coverage_scores=coverage_scores,
+    )
+
+    is_summaries: dict[str, SummaryRecord] = {}
+    ought_summaries: dict[str, SummaryRecord] = {
+        nid: SummaryRecord(
+            node_id=nid,
+            content_hash="",
+            kind="ought",
+            text=e.text,
+            model="human",
+            prompt_version="ought",
+            design_version=e.design_version,
+            ratified_by=e.ratified_by,
+        )
+        for nid, e in ought_entries.items()
+    }
+
+    agent_runs = []
+    with ReviewDatabase(config.index_db_path) as db:
+        db.save_run(
+            RunRecord(
+                run_id=run_id,
+                commit_sha=commit_sha,
+                design_version=design_version,
+                harness_version=harness.version,
+                started_at=started_at,
+                status="running",
+                actions_run_url=_actions_run_url(),
+            )
+        )
+        db.replace_nodes_and_edges(parsed.nodes, parsed.edges)
+        db.replace_acceptance(acceptance)
+        db.replace_coverage(coverage_items)
+        db.save_metrics(metrics)
+
+        db.save_edge_overlays(
+            run_id,
+            "cycles",
+            [(c.src, c.dst, {"cycle_id": c.cycle_id}) for c in cycles],
+        )
+        db.save_edge_overlays(
+            run_id,
+            "layers",
+            [
+                (v.src, v.dst, {"clause_id": v.clause_id, "detail": v.detail})
+                for v in layer_violations
+            ],
+        )
+        db.save_edge_overlays(
+            run_id,
+            "duplicates",
+            [(d.src, d.dst, {"similarity": d.similarity}) for d in duplicates],
+        )
+
+        if run_ai_summaries:
+            llm = make_llm_client(offline=config.offline)
+            style_mem = load_role_memory(config.agents_dir, "blind_summary")
+            new_summaries: list[SummaryRecord] = []
+            for nid in sorted(graph.nodes):
+                node = graph.nodes[nid]
+                if node.kind != "function":
+                    continue
+                cached = db.get_cached_summary(nid, node.content_hash, "is")
+                if cached is not None and (
+                    cached.diverges is not None or nid not in ought_entries
+                ):
+                    is_summaries[nid] = cached
+                    continue
+                ought_txt = ought_entries[nid].text if nid in ought_entries else None
+                summary, ar = run_blind_summary(
+                    run_id=run_id,
+                    node=node,
+                    llm=llm,
+                    style_memory=style_mem,
+                    ought_text=ought_txt,
+                    prompt_version=config.prompt_version_is,
+                )
+                is_summaries[nid] = summary
+                new_summaries.append(summary)
+                agent_runs.append(ar)
+            if new_summaries:
+                db.save_summaries(new_summaries)
+            for ar in agent_runs:
+                db.save_agent_run(ar)
+
+        states = compute_review_states(
+            run_id=run_id,
+            graph=graph,
+            is_summaries=is_summaries,
+            ought_summaries=ought_summaries,
+            acceptance=acceptance,
+            coverage=coverage_items,
+            layer_violation_nodes=layer_reasons,
+            duplicate_nodes=dup_reasons,
+        )
+        db.save_review_states(states)
+        db.save_run(
+            RunRecord(
+                run_id=run_id,
+                commit_sha=commit_sha,
+                design_version=design_version,
+                harness_version=harness.version,
+                started_at=started_at,
+                status="completed",
+                actions_run_url=_actions_run_url(),
+            )
+        )
+
+    counts: dict[str, int] = {}
+    for st in states:
+        counts[st.state] = counts.get(st.state, 0) + 1
+
+    return AnalysisSummary(
+        run_id=run_id,
+        commit_sha=commit_sha,
+        node_count=len(parsed.nodes),
+        edge_count=len(parsed.edges),
+        state_counts=dict(sorted(counts.items())),
+        cycles_count=len(cycles),
+        layer_violations_count=len(layer_violations),
+        duplicates_count=len(duplicates),
+    )
+
+
+def accept_node(
+    config: EngineConfig,
+    node_id: str,
+    reviewer: str = "human",
+) -> AcceptanceRecord:
+    """Record human acceptance for node_id keyed to its current content hash."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    target = next((n for n in parsed.nodes if n.node_id == node_id), None)
+    if target is None:
+        raise KeyError(f"Node not found: {node_id}")
+    records = load_acceptance(config.acceptance_path)
+    rec = AcceptanceRecord(
+        node_id=node_id,
+        accepted_hash=target.content_hash,
+        reviewer=reviewer,
+        accepted_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    )
+    records[node_id] = rec
+    save_acceptance(config.acceptance_path, records)
+    return rec
+
+
+def run_task_loop(
+    config: EngineConfig,
+    node_id: str,
+    objective: str,
+    thread_id: str | None = None,
+) -> LoopResult:
+    """Run one slice of the QA -> developer -> manager verify loop and persist traces."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    graph = build_graph(parsed.nodes, parsed.edges)
+    ought_entries = load_ought_entries(config.ought_dir)
+    structure_map = load_structure_map(config.structure_path)
+
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        run_id = run.run_id if run else "r_loop"
+
+        ought = ought_entries.get(node_id)
+        design = DesignDoc(
+            version=ought.design_version if ought else config.design_version,
+            text=ought.text if ought else f"Design specification for {node_id}",
+        )
+        policy = Policy(
+            version="p1",
+            text="Acceptance tests are read-only. Never violate structure.yaml layer rules.",
+        )
+        task = TaskSpec(objective=objective, node_id=node_id)
+        target_node = graph.nodes.get(node_id)
+        target_path = target_node.path if target_node else ""
+
+        utility_lines = [
+            f"- {n.node_id}: {n.signature}"
+            for n in sorted(graph.nodes.values(), key=lambda x: x.node_id)
+            if n.kind == "function"
+        ]
+
+        llm = make_llm_client(offline=config.offline)
+        result = run_delegation_loop(
+            run_id=run_id,
+            thread_id=thread_id or f"thread_{node_id}",
+            repo_root=config.repo_root,
+            loop_db_path=config.loop_db_path,
+            graph=graph,
+            structure_map=structure_map,
+            design=design,
+            policy=policy,
+            task=task,
+            llm=llm,
+            qa_memory=load_role_memory(config.agents_dir, "qa"),
+            dev_memory=load_role_memory(config.agents_dir, "developer"),
+            manager_memory=load_role_memory(config.agents_dir, "manager"),
+            target_path=target_path,
+            utility_index_text="\n".join(utility_lines),
+            max_retries=config.max_developer_retries,
+        )
+        for ar in result.agent_runs:
+            db.save_agent_run(ar)
+        return result

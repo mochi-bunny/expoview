@@ -1,0 +1,6 @@
+version: "h1"
+hooks:
+  before_task: ["load_role_memory", "load_structure_map", "load_utility_index"]
+  after_iteration: ["run_tests", "check_structure", "check_near_duplicates"]
+  on_back_edge: ["record_assumption_wrong_candidate"]
+  on_demand: ["harness_improver_plugin"]

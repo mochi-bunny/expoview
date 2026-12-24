@@ -1,0 +1,15 @@
+version: "v1"
+owners:
+  billing: "payments-team"
+  ledger: "accounting-team"
+writable_paths:
+  billing: ["billing"]
+  ledger: ["ledger"]
+forbidden_imports:
+  - from: "ledger.reconcile"
+    to: "billing.retry"
+    clause_id: "S-LAYER-01"
+    reason: "Ledger reconciliation must not import internal billing retry logic"
+prohibited_dirs:
+  - "misc"
+  - "tmp_helpers"

@@ -1,0 +1,46 @@
+[importlinter]
+root_package = revsurf
+
+[importlinter:contract:layering]
+name = Core package layering
+type = layers
+layers =
+    revsurf.cli
+    revsurf.export
+    revsurf.agents
+    revsurf.checks
+    revsurf.state
+    revsurf.store
+    revsurf.graph
+    revsurf.parse
+    revsurf.model
+    revsurf.config
+
+[importlinter:contract:parse-no-agents]
+name = parse may not import agents
+type = forbidden
+source_modules =
+    revsurf.parse
+forbidden_modules =
+    revsurf.agents
+    revsurf.store
+    revsurf.export
+
+[importlinter:contract:roles-no-store]
+name = agent roles may not import store
+type = forbidden
+source_modules =
+    revsurf.agents.roles
+forbidden_modules =
+    revsurf.store
+    revsurf.export
+
+[importlinter:contract:prompts-pure]
+name = prompt builder stays pure and blinded
+type = forbidden
+source_modules =
+    revsurf.agents.prompts
+forbidden_modules =
+    revsurf.store
+    revsurf.parse
+    revsurf.checks

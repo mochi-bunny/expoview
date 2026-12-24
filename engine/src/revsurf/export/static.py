@@ -1,0 +1,275 @@
+"""Export the SQLite index as static JSON files matching the API layout in docs/02_architecture.md."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from revsurf.config import EngineConfig
+from revsurf.export.shapes import (
+    AcceptanceShape,
+    AgentRunShape,
+    CoverageBucketShape,
+    GraphEdgeShape,
+    GraphNodeShape,
+    GraphResponseShape,
+    NodeCoverageShape,
+    NodeDetailShape,
+    OverlayDataShape,
+    OverlayRegistryItemShape,
+    ReasonShape,
+    RunMetadataShape,
+    SummarySideShape,
+    ToolCallShape,
+    TreeResponseShape,
+    node_detail_to_api_dict,
+)
+from revsurf.graph.overlays import list_overlays
+from revsurf.state.review_state import summarize_coverage
+from revsurf.store.db import ReviewDatabase
+from revsurf.store.repo_files import load_acceptance, load_ought_entries
+
+
+def _write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _safe_filename(node_id: str) -> str:
+    return node_id.replace("/", "_").replace(":", "__")
+
+
+def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
+    """Write site/data/ matching every endpoint documented in docs/02_architecture.md section 6."""
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        if run is None:
+            raise RuntimeError("No analysis run found in SQLite index. Run `revsurf analyse` first.")
+
+        nodes, edges = db.get_graph("root")
+        states = db.get_review_states(run.run_id)
+        coverage_items = db.get_coverage()
+        agent_runs = db.get_agent_runs(run.run_id)
+        acceptance = load_acceptance(config.acceptance_path)
+        ought_entries = load_ought_entries(config.ought_dir)
+
+        children_map: dict[str | None, list[str]] = {}
+        for n in nodes:
+            children_map.setdefault(n.parent_id, []).append(n.node_id)
+
+        state_counts: dict[str, int] = {}
+        for n in nodes:
+            st = states[n.node_id].state if n.node_id in states else "unverified"
+            state_counts[st] = state_counts.get(st, 0) + 1
+
+        # 1. runs/latest.json
+        latest = RunMetadataShape(
+            run_id=run.run_id,
+            commit_sha=run.commit_sha,
+            design_version=run.design_version,
+            harness_version=run.harness_version,
+            started_at=run.started_at,
+            status=run.status,
+            actions_run_url=run.actions_run_url,
+            node_count=len(nodes),
+            state_counts=dict(sorted(state_counts.items())),
+        )
+        _write_json(out_dir / "runs" / "latest.json", latest.model_dump())
+
+        def to_graph_node(n: Any) -> GraphNodeShape:
+            st = states[n.node_id].state if n.node_id in states else "unverified"
+            return GraphNodeShape(
+                id=n.node_id,
+                kind=n.kind,
+                label=n.label or n.qualname.rsplit(".", 1)[-1],
+                parent=n.parent_id,
+                path=n.path,
+                state=st,
+                has_children=bool(children_map.get(n.node_id)),
+            )
+
+        # 2. graph/root.json + per-package scopes
+        root_graph = GraphResponseShape(
+            run_id=run.run_id,
+            scope="root",
+            nodes=[to_graph_node(n) for n in nodes],
+            edges=[
+                GraphEdgeShape(src=e.src_id, dst=e.dst_id, kind=e.kind, weight=e.weight)
+                for e in edges
+                if e.kind in ("calls", "imports", "contains")
+            ],
+        )
+        _write_json(out_dir / "graph" / "root.json", root_graph.model_dump())
+
+        top_scopes = sorted(
+            {
+                n.node_id.split(".", 1)[0].split(":", 1)[0]
+                for n in nodes
+            }
+        )
+        for scope in top_scopes:
+            snodes, sedges = db.get_graph(scope)
+            sg = GraphResponseShape(
+                run_id=run.run_id,
+                scope=scope,
+                nodes=[to_graph_node(n) for n in snodes],
+                edges=[
+                    GraphEdgeShape(src=e.src_id, dst=e.dst_id, kind=e.kind, weight=e.weight)
+                    for e in sedges
+                    if e.kind in ("calls", "imports", "contains")
+                ],
+            )
+            _write_json(out_dir / "graph" / f"{_safe_filename(scope)}.json", sg.model_dump())
+
+        # 3. tree/root.json + per-node tree files
+        nodes_by_id = {n.node_id: n for n in nodes}
+        root_tree = TreeResponseShape(
+            run_id=run.run_id,
+            root="root",
+            children=[to_graph_node(nodes_by_id[cid]) for cid in sorted(children_map.get(None, []))],
+        )
+        _write_json(out_dir / "tree" / "root.json", root_tree.model_dump())
+
+        for n in nodes:
+            kids = sorted(children_map.get(n.node_id, []))
+            tree_payload = TreeResponseShape(
+                run_id=run.run_id,
+                root=n.node_id,
+                children=[to_graph_node(nodes_by_id[cid]) for cid in kids],
+            )
+            _write_json(
+                out_dir / "tree" / f"{_safe_filename(n.node_id)}.json",
+                tree_payload.model_dump(),
+            )
+
+        # 4. nodes/<id>.json + index map for easy static lookup
+        trace_by_node = {ar.task_node_id: ar.agent_run_id for ar in agent_runs if ar.task_node_id}
+        node_index: dict[str, str] = {}
+        for n in nodes:
+            st_rec = states.get(n.node_id)
+            cov = summarize_coverage(coverage_items, n.node_id)
+            is_rec = db.get_cached_summary(n.node_id, n.content_hash, "is")
+            ought = ought_entries.get(n.node_id)
+            acc = acceptance.get(n.node_id)
+            ar_id = trace_by_node.get(n.node_id, "")
+
+            detail = NodeDetailShape(
+                id=n.node_id,
+                kind=n.kind,
+                label=n.label or n.node_id,
+                path=n.path,
+                span=[n.start_line, n.end_line],
+                content_hash=n.content_hash,
+                signature=n.signature,
+                state=st_rec.state if st_rec else "unverified",
+                all_states=list(st_rec.all_states) if st_rec else ["unverified"],
+                reasons=[
+                    ReasonShape(
+                        kind=r.kind,
+                        detail=r.detail,
+                        test_id=r.test_id,
+                        clause_id=r.clause_id,
+                    )
+                    for r in (st_rec.reasons if st_rec else ())
+                ],
+                is_summary=(
+                    SummarySideShape(
+                        text=is_rec.text,
+                        model=is_rec.model,
+                        prompt_version=is_rec.prompt_version,
+                    )
+                    if is_rec
+                    else None
+                ),
+                ought_summary=(
+                    SummarySideShape(
+                        text=ought.text,
+                        design_version=ought.design_version,
+                        ratified_by=list(ought.ratified_by),
+                    )
+                    if ought
+                    else None
+                ),
+                coverage=NodeCoverageShape(
+                    acceptance=CoverageBucketShape(
+                        passing=cov.acceptance_passing,
+                        failing=cov.acceptance_failing,
+                    ),
+                    developer=CoverageBucketShape(
+                        passing=cov.developer_passing,
+                        failing=cov.developer_failing,
+                    ),
+                ),
+                acceptance=(
+                    AcceptanceShape(
+                        accepted_hash=acc.accepted_hash,
+                        reviewer=acc.reviewer,
+                        accepted_at=acc.accepted_at,
+                        contested=acc.contested,
+                        contested_reason=acc.contested_reason,
+                    )
+                    if acc
+                    else None
+                ),
+                trace_ref=f"/runs/{run.run_id}/agents#{ar_id}" if ar_id else "",
+            )
+            fname = f"{_safe_filename(n.node_id)}.json"
+            node_index[n.node_id] = f"nodes/{fname}"
+            _write_json(out_dir / "nodes" / fname, node_detail_to_api_dict(detail))
+
+        _write_json(out_dir / "nodes" / "index.json", node_index)
+
+        # 5. overlays/index.json + overlays/<name>/root.json
+        registry_items = [
+            OverlayRegistryItemShape(
+                name=ov.name,
+                label=ov.label,
+                type=ov.type,
+                channel=ov.channel,
+                levels=list(ov.levels),
+                rollup=ov.rollup,
+                range=list(ov.value_range) if ov.value_range else None,
+                principle=ov.principle,
+            ).model_dump()
+            for ov in list_overlays()
+        ]
+        _write_json(out_dir / "overlays" / "index.json", registry_items)
+
+        for ov in list_overlays():
+            raw = db.get_overlay(run.run_id, ov.name)
+            payload = OverlayDataShape(
+                name=ov.name,
+                run_id=run.run_id,
+                values=raw.get("values") if "values" in raw else None,  # type: ignore[arg-type]
+                edges=raw.get("edges") if "edges" in raw else None,  # type: ignore[arg-type]
+            )
+            _write_json(out_dir / "overlays" / ov.name / "root.json", payload.model_dump())
+
+        # 6. runs/<run_id>/agents.json
+        agents_payload = [
+            AgentRunShape(
+                agent_run_id=ar.agent_run_id,
+                role=ar.role,
+                model=ar.model,
+                prefix_hash=ar.prefix_hash,
+                input_tokens=ar.input_tokens,
+                cache_creation_tokens=ar.cache_creation_tokens,
+                cache_read_tokens=ar.cache_read_tokens,
+                cost=ar.cost,
+                task_node_id=ar.task_node_id,
+                tool_calls=[
+                    ToolCallShape(
+                        seq=tc.seq,
+                        tool=tc.tool,
+                        args=dict(tc.args),
+                        result_ref=tc.result_ref,
+                    )
+                    for tc in ar.tool_calls
+                ],
+            ).model_dump()
+            for ar in agent_runs
+        ]
+        _write_json(out_dir / "runs" / run.run_id / "agents.json", agents_payload)
+
+    return out_dir

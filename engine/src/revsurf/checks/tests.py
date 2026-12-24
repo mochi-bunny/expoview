@@ -1,0 +1,135 @@
+"""Run acceptance and developer tests and map outcomes to node ids."""
+
+from __future__ import annotations
+
+import ast
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from revsurf.model.types import CoverageItem, TestOrigin
+
+_NODE_MARKER_RE = re.compile(r"#\s*revsurf:\s*node=([^\s]+)")
+
+
+@dataclass
+class TestRunResult:
+    passed: int = 0
+    failed: int = 0
+    coverage_items: list[CoverageItem] = field(default_factory=list)
+    stdout: str = ""
+    stderr: str = ""
+    exit_code: int = 0
+
+    @property
+    def ok(self) -> bool:
+        return self.exit_code == 0 and self.failed == 0
+
+
+def _extract_test_targets(test_file: Path, origin: TestOrigin) -> list[tuple[str, str]]:
+    """Find (test_func_name, target_node_id) pairs declared via '# revsurf: node=<id>' comments."""
+    text = test_file.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    try:
+        tree = ast.parse(text, filename=str(test_file))
+    except SyntaxError:
+        return []
+
+    out: list[tuple[str, str]] = []
+    for stmt in tree.body:
+        if isinstance(stmt, ast.FunctionDef) and stmt.name.startswith("test_"):
+            # Look at the 3 lines above the def and the docstring/first body line.
+            lo = max(stmt.lineno - 4, 0)
+            hi = min((stmt.end_lineno or stmt.lineno), len(lines))
+            snippet = "\n".join(lines[lo:hi])
+            for match in _NODE_MARKER_RE.finditer(snippet):
+                node_id = match.group(1).strip()
+                out.append((f"{test_file.stem}::{stmt.name}", node_id))
+    return out
+
+
+def discover_and_run_tests(repo_root: Path) -> TestRunResult:
+    """Execute tests/acceptance and tests/developer via pytest or stdlib unittest runner."""
+    tests_dir = repo_root / "tests"
+    if not tests_dir.exists():
+        return TestRunResult()
+
+    coverage_items: list[CoverageItem] = []
+    passed_total = 0
+    failed_total = 0
+    stdout_chunks: list[str] = []
+    stderr_chunks: list[str] = []
+
+    for origin in ("acceptance", "developer"):
+        suite_dir = tests_dir / origin
+        if not suite_dir.exists():
+            continue
+        test_files = sorted(suite_dir.glob("test_*.py"))
+        for tf in test_files:
+            targets = _extract_test_targets(tf, origin)  # type: ignore[arg-type]
+            # Try executing each test function directly in an isolated subprocess
+            # so it works identically with or without pytest installed.
+            runner_code = f"""
+import importlib.util, json, sys, traceback
+sys.path.insert(0, {str(repo_root)!r})
+spec = importlib.util.spec_from_file_location("mod", {str(tf)!r})
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+results = {{}}
+for name in sorted(dir(mod)):
+    if name.startswith("test_") and callable(getattr(mod, name)):
+        fn = getattr(mod, name)
+        try:
+            fn()
+            results[name] = {{"passed": True, "error": ""}}
+        except BaseException as exc:
+            results[name] = {{"passed": False, "error": f"{{type(exc).__name__}}: {{exc}}"}}
+print("REVSURF_RESULTS=" + json.dumps(results))
+"""
+            proc = subprocess.run(
+                [sys.executable, "-c", runner_code],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            stdout_chunks.append(proc.stdout)
+            if proc.stderr:
+                stderr_chunks.append(proc.stderr)
+
+            parsed_results: dict[str, dict[str, object]] = {}
+            for line in proc.stdout.splitlines():
+                if line.startswith("REVSURF_RESULTS="):
+                    import json
+
+                    parsed_results = json.loads(line.split("=", 1)[1])
+
+            for fn_name, info in sorted(parsed_results.items()):
+                if info.get("passed"):
+                    passed_total += 1
+                else:
+                    failed_total += 1
+
+            for test_id, node_id in targets:
+                fn_name = test_id.split("::", 1)[1]
+                ok = bool(parsed_results.get(fn_name, {}).get("passed", False))
+                coverage_items.append(
+                    CoverageItem(
+                        node_id=node_id,
+                        test_id=test_id,
+                        origin=origin,  # type: ignore[arg-type]
+                        passed=ok,
+                    )
+                )
+
+    return TestRunResult(
+        passed=passed_total,
+        failed=failed_total,
+        coverage_items=coverage_items,
+        stdout="\n".join(stdout_chunks),
+        stderr="\n".join(stderr_chunks),
+        exit_code=0 if failed_total == 0 else 1,
+    )

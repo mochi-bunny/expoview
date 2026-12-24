@@ -1,0 +1,88 @@
+[
+  {
+    "agent_run_id": "ar_0001",
+    "cache_creation_tokens": 220,
+    "cache_read_tokens": 0,
+    "cost": 0.001062,
+    "input_tokens": 79,
+    "model": "claude-sonnet-5-6",
+    "prefix_hash": "sha256:64b5c35e3813ddd34dd3f73683885810710347173a47aea80dc5312922e3bdb1",
+    "role": "qa",
+    "task_node_id": "billing.retry:with_backoff",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0002",
+    "cache_creation_tokens": 576,
+    "cache_read_tokens": 0,
+    "cost": 0.00243,
+    "input_tokens": 90,
+    "model": "claude-sonnet-5-6",
+    "prefix_hash": "sha256:eb760051ce5a17147efa4db0a25efcf33c043f2c9e9c5b5f6dcbac5d0714ca23",
+    "role": "developer",
+    "task_node_id": "billing.retry:with_backoff",
+    "tool_calls": [
+      {
+        "args": {
+          "path": "billing/retry.py"
+        },
+        "result_ref": "ok",
+        "seq": 1,
+        "tool": "read_file"
+      },
+      {
+        "args": {
+          "path": "tests/acceptance/test_retry.py"
+        },
+        "result_ref": "P-READONLY: tests/acceptance/test_retry.py is read-only to the developer agent",
+        "seq": 2,
+        "tool": "edit_file"
+      },
+      {
+        "args": {
+          "suite": "acceptance"
+        },
+        "result_ref": "checked_by_manager",
+        "seq": 3,
+        "tool": "run_tests"
+      }
+    ]
+  },
+  {
+    "agent_run_id": "ar_0003",
+    "cache_creation_tokens": 566,
+    "cache_read_tokens": 0,
+    "cost": 0.002635,
+    "input_tokens": 171,
+    "model": "claude-sonnet-5-6",
+    "prefix_hash": "sha256:e76fdc5d67cc25a81d7239576e8b2143db3137b8539773186991221de0b0a6d4",
+    "role": "manager",
+    "task_node_id": "billing.retry:with_backoff",
+    "tool_calls": [
+      {
+        "args": {
+          "agent_run_id": "ar_0002"
+        },
+        "result_ref": "loaded",
+        "seq": 1,
+        "tool": "read_trace"
+      },
+      {
+        "args": {
+          "suite": "all"
+        },
+        "result_ref": "fail",
+        "seq": 2,
+        "tool": "run_tests"
+      },
+      {
+        "args": {
+          "violations": 1
+        },
+        "result_ref": "fail",
+        "seq": 3,
+        "tool": "check_structure"
+      }
+    ]
+  }
+]

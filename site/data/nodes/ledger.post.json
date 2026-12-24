@@ -1,0 +1,31 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:636fb2d55cb9aad89762b313dacb586582260a67a482192ea5f7c5c66f05df66",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "id": "ledger.post",
+  "is": null,
+  "kind": "module",
+  "label": "post",
+  "ought": null,
+  "path": "ledger/post.py",
+  "reasons": [],
+  "signature": "module ledger.post",
+  "span": [
+    1,
+    28
+  ],
+  "state": "unverified",
+  "trace_ref": ""
+}

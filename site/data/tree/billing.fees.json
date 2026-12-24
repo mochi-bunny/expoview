@@ -1,0 +1,24 @@
+{
+  "children": [
+    {
+      "has_children": false,
+      "id": "billing.fees:compute_fee",
+      "kind": "function",
+      "label": "compute_fee",
+      "parent": "billing.fees",
+      "path": "billing/fees.py",
+      "state": "created"
+    },
+    {
+      "has_children": false,
+      "id": "billing.fees:fee_preview_with_ledger",
+      "kind": "function",
+      "label": "fee_preview_with_ledger",
+      "parent": "billing.fees",
+      "path": "billing/fees.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "billing.fees",
+  "run_id": "r_20261224_141609"
+}

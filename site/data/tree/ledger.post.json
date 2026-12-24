@@ -1,0 +1,15 @@
+{
+  "children": [
+    {
+      "has_children": false,
+      "id": "ledger.post:post_entry",
+      "kind": "function",
+      "label": "post_entry",
+      "parent": "ledger.post",
+      "path": "ledger/post.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "ledger.post",
+  "run_id": "r_20261224_141609"
+}
