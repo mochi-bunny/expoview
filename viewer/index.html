@@ -34,9 +34,13 @@
       <div class="overlay-bar">
         <span class="overlay-title">Show (up to 2)</span>
         <div id="overlay-toggles" class="overlay-toggles"></div>
+        <button type="button" id="collapse-all" hidden>Close all cards</button>
       </div>
       <div class="graph-stage">
-        <svg id="graph-svg" width="900" height="520" role="img" aria-label="Dependency and review state graph"></svg>
+        <div id="graph-canvas">
+          <div id="graph-columns"></div>
+          <svg id="graph-edges" aria-hidden="true"></svg>
+        </div>
       </div>
       <div class="legend" id="legend">
       </div>

@@ -62,6 +62,21 @@ class SummaryRecord:
     divergence_detail: str = ""
 
 
+FeedbackKind = Literal["accept", "contest", "comment"]
+
+
+@dataclass(frozen=True)
+class FeedbackEntry:
+    """One human review action, tied to the version of the code it was made on."""
+
+    node_id: str
+    kind: FeedbackKind
+    author: str
+    created_at: str
+    content_hash: str
+    text: str = ""
+
+
 @dataclass(frozen=True)
 class AcceptanceRecord:
     node_id: str

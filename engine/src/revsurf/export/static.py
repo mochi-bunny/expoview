@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,7 @@ from revsurf.export.shapes import (
 from revsurf.graph.overlays import list_overlays
 from revsurf.state.review_state import summarize_coverage
 from revsurf.store.db import ReviewDatabase
-from revsurf.store.repo_files import load_acceptance, load_ought_entries
+from revsurf.store.repo_files import load_acceptance, load_feedback, load_ought_entries
 
 
 def _write_json(path: Path, payload: Any) -> None:
@@ -53,6 +54,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         agent_runs = db.get_agent_runs(run.run_id)
         acceptance = load_acceptance(config.acceptance_path)
         ought_entries = load_ought_entries(config.ought_dir)
+        feedback_by_node: dict[str, list[dict[str, str]]] = {}
+        for entry in load_feedback(config.feedback_path):
+            feedback_by_node.setdefault(entry.node_id, []).append(asdict(entry))
 
         children_map: dict[str | None, list[str]] = {}
         for n in nodes:
@@ -76,6 +80,8 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
             state_counts=dict(sorted(state_counts.items())),
         )
         _write_json(out_dir / "runs" / "latest.json", latest.model_dump())
+        # A static site cannot save feedback. `revsurf serve` answers this path itself.
+        _write_json(out_dir / "session.json", {"writable": False, "reviewer": ""})
 
         def to_graph_node(n: Any, external: bool = False) -> GraphNodeShape:
             st = states[n.node_id].state if n.node_id in states else "unverified"
@@ -223,6 +229,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                     else None
                 ),
                 trace_ref=f"/runs/{run.run_id}/agents#{ar_id}" if ar_id else "",
+                feedback=feedback_by_node.get(n.node_id, []),
             )
             fname = f"{_safe_filename(n.node_id)}.json"
             node_index[n.node_id] = f"nodes/{fname}"

@@ -171,6 +171,10 @@ class EngineConfig:
         return self.review_dir / "acceptance.json"
 
     @property
+    def feedback_path(self) -> Path:
+        return self.review_dir / "feedback.json"
+
+    @property
     def structure_path(self) -> Path:
         return self.review_dir / "structure.yaml"
 

@@ -306,6 +306,70 @@ class TestReviewSurface(unittest.TestCase):
         self.assertNotIn("SECRET_BODY", large.task_text)
         self.assertIn("def f(x):", large.task_text)
 
+    def test_feedback_is_saved_and_updates_states(self) -> None:
+        from fastapi.testclient import TestClient
+
+        from revsurf.export.server import create_app
+
+        nid = "billing.fees:compute_fee"
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(
+                DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__")
+            )
+            cfg = EngineConfig(repo_root=repo, offline=True)
+            run_id = analyse_repository(cfg).run_id
+            app = create_app(repo, reviewer="Ana")
+            web = TestClient(
+                app, base_url="http://localhost", headers={"x-review-surface": "1"}
+            )
+            seen = web.get(f"/nodes/{nid}").json()["content_hash"]
+
+            def states() -> dict[str, str]:
+                graph = web.get("/data/graph/root.json").json()
+                return {n["id"]: n["state"] for n in graph["nodes"]}
+
+            before = states()
+            self.assertEqual(before[nid], "created")
+            with mock.patch.object(
+                FakeLLMClient, "complete", side_effect=AssertionError("unexpected model call")
+            ):
+                accepted = web.post(f"/nodes/{nid}/accept", json={"hash": seen}).json()
+                self.assertEqual(accepted["state"], "accepted")
+                note = web.post(f"/nodes/{nid}/comments", json={"hash": seen, "text": "Why 500?"})
+                self.assertEqual(note.json()["state"], "accepted")
+                contested = web.post(
+                    f"/nodes/{nid}/contest", json={"hash": seen, "reason": "Cap is wrong"}
+                ).json()
+            self.assertEqual(contested["state"], "contested")
+            self.assertEqual(
+                [(f["kind"], f["author"], f["text"]) for f in contested["feedback"]],
+                [("accept", "Ana", ""), ("comment", "Ana", "Why 500?"),
+                 ("contest", "Ana", "Cap is wrong")],
+            )
+            # Contesting changes this item only, and keeps the run and its AI call log.
+            after = states()
+            self.assertEqual({k for k in before if before[k] != after[k]}, {nid})
+            self.assertEqual(web.get("/runs/latest").json()["run_id"], run_id)
+            self.assertTrue(web.get(f"/runs/{run_id}/agents").json())
+            # A later analysis reads the same files and agrees.
+            analyse_repository(cfg)
+            self.assertEqual(states(), after)
+
+            # Refused: no reason, another site, a spoofed host, and outdated code.
+            url = f"/nodes/{nid}/contest"
+            self.assertEqual(web.post(url, json={"hash": seen, "reason": " "}).status_code, 422)
+            outsider = TestClient(app, base_url="http://localhost")
+            refused = outsider.post(url, json={"hash": seen, "reason": "x"})
+            self.assertEqual(refused.status_code, 403)
+            spoofed = web.get("/runs/latest", headers={"host": "evil.test"})
+            self.assertEqual(spoofed.status_code, 403)
+            fees = repo / "billing" / "fees.py"
+            fees.write_text(fees.read_text() + "\nEXTRA = 1\n", encoding="utf-8")
+            late = web.post(f"/nodes/{nid}/accept", json={"hash": seen})
+            self.assertEqual(late.status_code, 409)
+            self.assertEqual(len(json.loads(cfg.feedback_path.read_text())), 3)
+
     def test_design_edit_rechecks_drift_without_new_model_calls(self) -> None:
         nid = "billing.retry:with_backoff"
         original = "Retries 3× with exponential backoff and re-raises on final failure."
@@ -343,8 +407,8 @@ class TestReviewSurface(unittest.TestCase):
             cfg = EngineConfig(repo_root=DEMO_REPO, offline=True)
             loop_db = Path(tmp) / "loop.db"
             # Run once
-            from revsurf.agents.loop import run_delegation_loop
             from revsurf.agents.llm import FakeLLMClient as _Fake
+            from revsurf.agents.loop import run_delegation_loop
             from revsurf.graph.build import build_graph
             from revsurf.parse.walker import parse_repository
             from revsurf.store.repo_files import load_structure_map

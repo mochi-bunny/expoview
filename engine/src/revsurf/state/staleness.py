@@ -14,7 +14,8 @@ def find_stale_nodes(
     changed: set[str] = set()
     for nid, node in graph.nodes.items():
         acc = acceptance.get(nid)
-        if acc is not None and acc.accepted_hash != node.content_hash:
+        # A contested node that was never accepted has no hash, so nothing changed under it.
+        if acc is not None and acc.accepted_hash and acc.accepted_hash != node.content_hash:
             changed.add(nid)
     if not changed:
         return set()

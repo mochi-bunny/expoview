@@ -24,6 +24,8 @@ from revsurf.hashing import canonical_json, sha256_prefixed
 from revsurf.model.types import (
     AcceptanceRecord,
     AgentRunRecord,
+    FeedbackEntry,
+    FeedbackKind,
     Node,
     RunRecord,
     SummaryRecord,
@@ -32,6 +34,8 @@ from revsurf.parse.walker import parse_repository
 from revsurf.state.review_state import compute_review_states, summarize_coverage
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import (
+    OughtEntry,
+    append_feedback,
     load_acceptance,
     load_harness_profile,
     load_ought_entries,
@@ -97,6 +101,22 @@ def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
     return [(n.path, n.source) for n in covered if executable_code_only(n.source).strip()]
 
 
+def _ought_summaries(entries: dict[str, OughtEntry]) -> dict[str, SummaryRecord]:
+    return {
+        nid: SummaryRecord(
+            node_id=nid,
+            content_hash="",
+            kind="ought",
+            text=e.text,
+            model="human",
+            prompt_version="ought",
+            design_version=e.design_version,
+            ratified_by=e.ratified_by,
+        )
+        for nid, e in entries.items()
+    }
+
+
 def analyse_repository(
     config: EngineConfig,
     run_ai_summaries: bool = True,
@@ -150,19 +170,7 @@ def analyse_repository(
     )
 
     is_summaries: dict[str, SummaryRecord] = {}
-    ought_summaries: dict[str, SummaryRecord] = {
-        nid: SummaryRecord(
-            node_id=nid,
-            content_hash="",
-            kind="ought",
-            text=e.text,
-            model="human",
-            prompt_version="ought",
-            design_version=e.design_version,
-            ratified_by=e.ratified_by,
-        )
-        for nid, e in ought_entries.items()
-    }
+    ought_summaries = _ought_summaries(ought_entries)
 
     agent_runs = []
     with ReviewDatabase(config.index_db_path) as db:
@@ -303,26 +311,106 @@ def analyse_repository(
     )
 
 
+class ReviewConflictError(RuntimeError):
+    """The code changed since the reviewer looked at it, so the review cannot be recorded."""
+
+
+def record_feedback(
+    config: EngineConfig,
+    node_id: str,
+    kind: FeedbackKind,
+    text: str = "",
+    reviewer: str = "human",
+    expected_hash: str | None = None,
+) -> FeedbackEntry:
+    """Save a human's accept, contest or comment on node_id at its current content hash.
+
+    Accepting clears a contest; contesting withdraws acceptance. Comments change no state.
+    `expected_hash` is the version the reviewer saw: a mismatch is refused.
+    """
+    text = text.strip()
+    if kind != "accept" and not text:
+        raise ValueError("A contest needs a reason." if kind == "contest" else "Comment is empty.")
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    target = next((n for n in parsed.nodes if n.node_id == node_id), None)
+    if target is None:
+        raise KeyError(f"Node not found: {node_id}")
+    if expected_hash is not None and expected_hash != target.content_hash:
+        raise ReviewConflictError("This code changed after it was analysed. Run analyse again.")
+
+    entry = FeedbackEntry(
+        node_id=node_id,
+        kind=kind,
+        author=reviewer,
+        created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        content_hash=target.content_hash,
+        text=text,
+    )
+    if kind != "comment":
+        records = load_acceptance(config.acceptance_path)
+        contested = kind == "contest"
+        records[node_id] = AcceptanceRecord(
+            node_id=node_id,
+            accepted_hash="" if contested else target.content_hash,
+            reviewer=reviewer,
+            accepted_at=entry.created_at,
+            contested=contested,
+            contested_reason=text if contested else "",
+        )
+        save_acceptance(config.acceptance_path, records)
+    append_feedback(config.feedback_path, entry)
+    return entry
+
+
 def accept_node(
     config: EngineConfig,
     node_id: str,
     reviewer: str = "human",
 ) -> AcceptanceRecord:
     """Record human acceptance for node_id keyed to its current content hash."""
+    record_feedback(config, node_id, "accept", reviewer=reviewer)
+    return load_acceptance(config.acceptance_path)[node_id]
+
+
+def ensure_analysis_is_current(config: EngineConfig) -> None:
+    """Raise ReviewConflictError if any code changed since the latest analysis."""
     parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
-    target = next((n for n in parsed.nodes if n.node_id == node_id), None)
-    if target is None:
-        raise KeyError(f"Node not found: {node_id}")
-    records = load_acceptance(config.acceptance_path)
-    rec = AcceptanceRecord(
-        node_id=node_id,
-        accepted_hash=target.content_hash,
-        reviewer=reviewer,
-        accepted_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    with ReviewDatabase(config.index_db_path) as db:
+        analysed = {n.node_id: n.content_hash for n in db.get_graph("root")[0]}
+    if analysed != {n.node_id: n.content_hash for n in parsed.nodes}:
+        raise ReviewConflictError("The code changed since the last analysis. Run analyse again.")
+
+
+def refresh_review_states(config: EngineConfig) -> None:
+    """Recompute states for the latest run after feedback, with no tests and no model calls."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    graph = build_graph(parsed.nodes, parsed.edges)
+    acceptance = load_acceptance(config.acceptance_path)
+    _, layer_reasons = check_structure(
+        config.repo_root, graph, load_structure_map(config.structure_path)
     )
-    records[node_id] = rec
-    save_acceptance(config.acceptance_path, records)
-    return rec
+    _, dup_reasons = check_near_duplicates(graph, threshold=config.duplicate_similarity_threshold)
+    ought_summaries = _ought_summaries(load_ought_entries(config.ought_dir))
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        if run is None:
+            return
+        cached = {
+            nid: db.get_cached_summary(nid, n.content_hash, "is") for nid, n in graph.nodes.items()
+        }
+        db.replace_acceptance(acceptance)
+        db.save_review_states(
+            compute_review_states(
+                run_id=run.run_id,
+                graph=graph,
+                is_summaries={nid: s for nid, s in cached.items() if s is not None},
+                ought_summaries=ought_summaries,
+                acceptance=acceptance,
+                coverage=db.get_coverage(),
+                layer_violation_nodes=layer_reasons,
+                duplicate_nodes=dup_reasons,
+            )
+        )
 
 
 def run_task_loop(

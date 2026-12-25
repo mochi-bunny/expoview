@@ -1,5 +1,6 @@
 // The Review Surface — zero-CDN static graph viewer.
-// Key invariant: lay out ONCE, then toggle overlays by node id with NO re-layout.
+// Key invariant: columns are rigid. Overlays never move anything, and opening a card only pushes
+// down the cards below it in the same column.
 
 const BADGES = {
   needs_correction: "!",
@@ -44,6 +45,10 @@ const REASON_LABEL = {
   developer_tests_only: "Developer tests only",
   no_eval_coverage: "No tests",
   unaccepted: "Not accepted yet",
+  contested: "Contested",
+  accepted: "Accepted",
+  content_changed: "Changed since it was accepted",
+  stale_dependency: "Something it uses has changed",
 };
 
 const state = {
@@ -52,12 +57,13 @@ const state = {
   graph: null,
   rootNodes: new Map(), // every node in the project, by id
   nodeIndex: {},
-  layout: { pos: new Map(), titles: [] }, // computed once per scope; overlays never move it
   overlaysRegistry: [],
   activeOverlays: [],
   overlayData: new Map(),
   selectedNodeId: null,
+  cards: new Map(), // node id -> elements of its card in the graph
   agents: [],
+  session: { writable: false, reviewer: "" },
 };
 
 function safeFilename(nodeId) {
@@ -78,44 +84,6 @@ const byId = (a, b) => a.id.localeCompare(b.id);
 
 // ---------- Main graph: packages are columns, modules are cards, functions sit inside ----------
 
-const CARD_W = 220;
-const COL_GAP = 130;
-const HEADER_H = 32;
-const FN_H = 28;
-const FN_GAP = 10;
-const PAD = 12;
-
-function computeStableLayout(graph) {
-  const pos = new Map();
-  const titles = [];
-  const modules = graph.nodes.filter((n) => n.kind === "module").sort(byId);
-  const packages = [...new Set(graph.nodes.map((n) => packageOf(n.id)))].sort();
-
-  packages.forEach((pkg, col) => {
-    const x = 30 + col * (CARD_W + COL_GAP);
-    let y = 58;
-    titles.push({ id: pkg, x, y: 18 });
-    for (const mod of modules.filter((m) => packageOf(m.id) === pkg)) {
-      const parts = graph.nodes
-        .filter((n) => n.kind !== "module" && moduleOf(n.id) === mod.id)
-        .sort(byId);
-      if (mod.id === pkg && !parts.length) continue; // the column title stands for the package
-      const h = HEADER_H + (parts.length ? parts.length * (FN_H + FN_GAP) + PAD - FN_GAP : 0);
-      pos.set(mod.id, { x, y, w: CARD_W, h, header: true });
-      parts.forEach((n, i) => {
-        pos.set(n.id, {
-          x: x + PAD,
-          y: y + HEADER_H + i * (FN_H + FN_GAP),
-          w: CARD_W - 2 * PAD,
-          h: FN_H,
-        });
-      });
-      y += h + 22;
-    }
-  });
-  return { pos, titles };
-}
-
 // Imports repeat what calls already show, so keep only those with no call between the modules.
 // "from ledger import post" also records an import of `ledger`; keep only the specific one.
 function visibleEdges(graph, forced = new Set()) {
@@ -132,21 +100,18 @@ function visibleEdges(graph, forced = new Set()) {
   });
 }
 
+// Boxes are card headers, so lines stay attached to the title when a card is open.
 function edgePath(a, b) {
-  const ay = a.y + (a.header ? HEADER_H : a.h) / 2;
-  const by = b.y + (b.header ? HEADER_H : b.h) / 2;
-  if (Math.abs(a.x - b.x) < CARD_W) {
-    // Same column: bow out to the right so the line never crosses a card.
-    const ax = a.x + a.w;
-    const bx = b.x + b.w;
-    const out = Math.max(ax, bx) + Math.min(70, 24 + Math.abs(by - ay) * 0.12);
-    return `M ${ax} ${ay} C ${out} ${ay}, ${out} ${by}, ${bx + 3} ${by}`;
+  if (a.col === b.col) {
+    // Same column: bow out into the gap on the right so the line never crosses a card.
+    const out = Math.max(a.right, b.right) + Math.min(56, 22 + Math.abs(b.y - a.y) * 0.1);
+    return `M ${a.right} ${a.y} C ${out} ${a.y}, ${out} ${b.y}, ${b.right + 3} ${b.y}`;
   }
-  const right = b.x > a.x;
-  const ax = right ? a.x + a.w : a.x;
-  const bx = right ? b.x - 3 : b.x + b.w + 3;
+  const right = b.left > a.left;
+  const ax = right ? a.right : a.left;
+  const bx = right ? b.left - 3 : b.right + 3;
   const mid = (ax + bx) / 2;
-  return `M ${ax} ${ay} C ${mid} ${ay}, ${mid} ${by}, ${bx} ${by}`;
+  return `M ${ax} ${a.y} C ${mid} ${a.y}, ${mid} ${b.y}, ${bx} ${b.y}`;
 }
 
 function arrowDefs(prefix) {
@@ -201,117 +166,121 @@ function overlayEdges(name) {
   return state.activeOverlays.includes(name) ? state.overlayData.get(name)?.edges || [] : [];
 }
 
-function renderGraph() {
-  const svg = document.getElementById("graph-svg");
-  svg.innerHTML = "";
-  const { pos, titles } = state.layout;
-  const sel = state.selectedNodeId;
+function makeCard(n, kind) {
+  const root = document.createElement("div");
+  root.className = `node ${kind}${n.external ? " external" : ""}`;
+  root.dataset.id = n.id;
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "node-head-row";
+  head.setAttribute("aria-expanded", "false");
+  head.innerHTML =
+    '<span class="chevron" aria-hidden="true"></span><span class="node-label"></span>' +
+    '<span class="metric"></span><span class="badge"></span>';
+  head.querySelector(".node-label").textContent = n.label;
+  head.onclick = () => toggleCard(n.id);
+  const drop = document.createElement("div");
+  drop.className = "drop";
+  drop.hidden = true;
+  drop.onkeydown = (ev) => {
+    if (ev.key === "Escape") {
+      setOpen(n.id, false);
+      head.focus();
+    }
+  };
+  root.append(head, drop);
+  state.cards.set(n.id, { root, head, drop });
+  return root;
+}
 
-  let maxX = 0;
-  let maxY = 0;
-  for (const p of pos.values()) {
-    maxX = Math.max(maxX, p.x + p.w + 80);
-    maxY = Math.max(maxY, p.y + p.h + 24);
+// Builds the cards once per scope. Everything after that only updates them.
+function buildGraph() {
+  const host = document.getElementById("graph-columns");
+  host.innerHTML = "";
+  state.cards = new Map();
+  const nodes = [...state.graph.nodes].sort(byId);
+  for (const pkg of [...new Set(nodes.map((n) => packageOf(n.id)))]) {
+    const column = document.createElement("div");
+    column.className = "column";
+    for (const mod of nodes.filter((n) => n.kind === "module" && packageOf(n.id) === pkg)) {
+      const card = makeCard(mod, mod.id === pkg ? "package" : "module");
+      const parts = nodes.filter((n) => n.kind !== "module" && moduleOf(n.id) === mod.id);
+      if (parts.length) {
+        const list = document.createElement("div");
+        list.className = "parts";
+        list.append(...parts.map((n) => makeCard(n, "part")));
+        card.append(list);
+      }
+      column.append(card);
+    }
+    host.append(column);
   }
-  svg.setAttribute("viewBox", `0 0 ${maxX} ${maxY}`);
-  svg.setAttribute("width", maxX);
-  svg.setAttribute("height", maxY);
-  svg.append(arrowDefs("arrow"));
+}
 
+function renderGraph() {
   const complexity = overlayValues("complexity");
   const coupling = overlayValues("coupling");
   const cohesion = overlayValues("cohesion");
   const hotspots = overlayValues("hotspots");
   const coverage = overlayValues("coverage");
+  for (const n of state.graph.nodes) {
+    const card = state.cards.get(n.id);
+    if (!card) continue;
+    const { root, head } = card;
+    const css = STATE_CSS[n.state] || STATE_CSS.unverified;
+    const isPart = root.classList.contains("part");
+    root.style.setProperty("--state", css.stroke);
+    root.style.setProperty("--state-bg", css.fill);
+    root.classList.toggle("selected", state.selectedNodeId === n.id);
+    // One visual channel per overlay, drawn with shadows and outlines so nothing moves.
+    const grow = complexity && isPart ? Math.min(6, Number(complexity[n.id] || 1)) : 0;
+    const thick = coupling ? Math.min(5, 1 + Number(coupling[n.id] || 0) * 0.6) : 0;
+    root.style.setProperty("--grow", `${grow}px`);
+    root.style.setProperty("--thick", `${thick}px`);
+    root.style.setProperty("--tint", cohesion ? Math.max(0.2, Number(cohesion[n.id] ?? 1)) : 1);
+    root.classList.toggle("hot", Boolean(hotspots) && Number(hotspots[n.id] || 0) >= 6);
+    const metrics = [];
+    if (complexity && isPart) metrics.push(`cc ${complexity[n.id] ?? 1}`);
+    if (coverage && isPart) metrics.push(`${Math.round(Number(coverage[n.id] || 0) * 100)}%`);
+    head.querySelector(".metric").textContent = metrics.join(" · ");
+    const badge = head.querySelector(".badge");
+    badge.className = `badge ${n.state}`;
+    badge.textContent = BADGES[n.state] || "?";
+    head.title = `${n.id}: ${STATE_LABEL[n.state] || n.state}`;
+  }
+  drawEdges();
+}
+
+function drawEdges() {
+  const svg = document.getElementById("graph-edges");
+  const origin = document.getElementById("graph-canvas").getBoundingClientRect();
+  svg.innerHTML = "";
+  svg.append(arrowDefs("arrow"));
+  const box = (id) => {
+    const card = state.cards.get(id);
+    if (!card) return null;
+    const h = card.head.getBoundingClientRect();
+    return {
+      left: h.left - origin.left,
+      right: h.right - origin.left,
+      y: h.top - origin.top + h.height / 2,
+      col: packageOf(id),
+    };
+  };
   const cycles = new Set(overlayEdges("cycles").map((e) => `${e.src}->${e.dst}`));
   const layers = new Set(overlayEdges("layers").map((e) => `${e.src}->${e.dst}`));
-
-  for (const t of titles) {
-    const node = state.rootNodes.get(t.id);
-    const g = svgEl("g");
-    const text = svgEl("text", { x: t.x, y: t.y + 16, class: "pkg-title" });
-    text.textContent = t.id;
-    g.append(text);
-    if (sel === t.id) {
-      g.append(
-        svgEl("line", { x1: t.x, y1: t.y + 24, x2: t.x + CARD_W, y2: t.y + 24, class: "pkg-line" })
-      );
-    }
-    if (node) makeClickable(g, t.id, `Package ${t.id}: ${STATE_LABEL[node.state]}`);
-    svg.append(g);
-  }
-
-  const cards = svgEl("g");
-  const lines = svgEl("g");
-  const boxes = svgEl("g");
-  svg.append(cards, lines, boxes);
-
-  for (const n of state.graph.nodes) {
-    const p = pos.get(n.id);
-    if (!p) continue;
-    const css = STATE_CSS[n.state] || STATE_CSS.unverified;
-    const isModule = n.kind === "module";
-    const g = svgEl("g", { class: n.external ? "external" : "" });
-    // One visual channel per overlay; positions never change.
-    const grow = complexity && !isModule ? Math.min(8, Number(complexity[n.id] || 1) * 1.2) : 0;
-    const width = coupling ? Math.min(5, 1 + Number(coupling[n.id] || 0) * 0.6) : 1.2;
-    const rect = {
-      x: p.x - grow / 2,
-      y: p.y - grow / 2,
-      width: p.w + grow,
-      height: p.h + grow,
-      rx: isModule ? 10 : 6,
-    };
-    if (hotspots && Number(hotspots[n.id] || 0) >= 6) {
-      g.append(
-        svgEl("rect", {
-          x: rect.x - 4,
-          y: rect.y - 4,
-          width: rect.width + 8,
-          height: rect.height + 8,
-          rx: 12,
-          class: "halo",
-        })
-      );
-    }
-    g.append(
-      svgEl("rect", {
-        ...rect,
-        fill: isModule ? "var(--rs-surface)" : css.fill,
-        "fill-opacity": cohesion ? Math.max(0.25, Number(cohesion[n.id] ?? 1)) : 1,
-        stroke: sel === n.id ? "var(--rs-stale)" : isModule ? "var(--rs-border)" : css.stroke,
-        "stroke-width": sel === n.id ? width + 1.4 : width,
-      })
-    );
-    const midY = p.y + (isModule ? HEADER_H : p.h) / 2 + 4;
-    const label = svgEl("text", { x: p.x + 10, y: midY, class: isModule ? "mod-label" : "fn-label" });
-    label.textContent = clip(n.label, isModule ? 24 : 22);
-    const metrics = [];
-    if (complexity && !isModule) metrics.push(`cc ${complexity[n.id] ?? 1}`);
-    if (coverage && !isModule) metrics.push(`${Math.round(Number(coverage[n.id] || 0) * 100)}%`);
-    const badge = svgEl("text", {
-      x: p.x + p.w - 10,
-      y: midY,
-      "text-anchor": "end",
-      fill: css.stroke,
-      class: "node-badge",
-    });
-    badge.textContent = [...metrics, BADGES[n.state] || "?"].join("  ");
-    g.append(label, badge);
-    makeClickable(g, n.id, `${n.id}: ${STATE_LABEL[n.state] || n.state}`);
-    (isModule ? cards : boxes).append(g);
-  }
-
+  const sel = state.selectedNodeId;
   const touchesSelection = (e) => sel && (isInside(e.src, sel) || isInside(e.dst, sel));
-  const anySelected = state.graph.edges.some((e) => e.kind !== "contains" && touchesSelection(e));
-  for (const e of visibleEdges(state.graph, new Set([...cycles, ...layers]))) {
-    const a = pos.get(e.src);
-    const b = pos.get(e.dst);
+  const edges = visibleEdges(state.graph, new Set([...cycles, ...layers]));
+  const anySelected = edges.some(touchesSelection);
+  for (const e of edges) {
+    const a = box(e.src);
+    const b = box(e.dst);
     if (!a || !b) continue;
     const key = `${e.src}->${e.dst}`;
     const alert = cycles.has(key) || layers.has(key);
     const kind = alert ? "alert" : touchesSelection(e) ? "focus" : "base";
-    lines.append(
+    svg.append(
       svgEl("path", {
         d: edgePath(a, b),
         class: `edge ${kind}${kind === "base" && anySelected ? " dim" : ""}`,
@@ -321,10 +290,50 @@ function renderGraph() {
     );
   }
   for (const d of overlayEdges("duplicates")) {
-    const a = pos.get(d.src);
-    const b = pos.get(d.dst);
-    if (a && b) lines.append(svgEl("path", { d: edgePath(a, b), class: "edge duplicate" }));
+    const a = box(d.src);
+    const b = box(d.dst);
+    if (a && b) svg.append(svgEl("path", { d: edgePath(a, b), class: "edge duplicate" }));
   }
+}
+
+// ---------- Dropdown inside a card ----------
+
+const isOpen = (id) => Boolean(state.cards.get(id) && !state.cards.get(id).drop.hidden);
+
+function setOpen(id, open) {
+  const { root, head, drop } = state.cards.get(id);
+  drop.hidden = !open;
+  head.setAttribute("aria-expanded", String(open));
+  root.classList.toggle("open", open);
+  document.getElementById("collapse-all").hidden = ![...state.cards.keys()].some(isOpen);
+}
+
+function fillCard(detail) {
+  const { drop } = state.cards.get(detail.id);
+  const drift = (detail.reasons || []).find((r) => r.kind === "diverges");
+  drop.innerHTML =
+    (detail.is ? renderSummary(detail.is.text) : '<div class="muted">No summary yet.</div>') +
+    (drift
+      ? `<div class="drift"><strong>Differs from design</strong>${drift.detail
+          .split("; ")
+          .map((p) => `<div>${escapeHtml(p)}</div>`)
+          .join("")}</div>`
+      : "") +
+    `<div class="card-review">${reviewHtml(detail, { history: false })}</div>`;
+  bindReview(drop.querySelector(".card-review"), detail);
+}
+
+async function toggleCard(nodeId) {
+  if (isOpen(nodeId)) {
+    setOpen(nodeId, false);
+    if (state.selectedNodeId !== nodeId) selectNode(nodeId);
+    return;
+  }
+  const detail = await selectNode(nodeId);
+  if (!detail || !state.cards.has(nodeId)) return;
+  fillCard(detail);
+  setOpen(nodeId, true);
+  state.cards.get(nodeId).drop.scrollIntoView({ block: "nearest" });
 }
 
 // ---------- Outline ----------
@@ -346,7 +355,10 @@ function renderOutline() {
     badge.className = `badge ${n.state}`;
     badge.textContent = BADGES[n.state] || "?";
     item.append(label, badge);
-    item.onclick = () => selectNode(n.id);
+    item.onclick = () => {
+      selectNode(n.id);
+      state.cards.get(n.id)?.head.scrollIntoView({ block: "nearest" });
+    };
     list.append(item);
   }
 }
@@ -379,7 +391,7 @@ async function toggleOverlay(name) {
     state.overlayData.set(name, data);
   }
   renderOverlayToggles();
-  renderGraph(); // uses existing state.positions — zero re-layout
+  renderGraph(); // restyles existing cards; nothing moves
 }
 
 function svgEl(tag, attrs = {}) {
@@ -537,6 +549,120 @@ function renderConnections(host, scope, graph) {
   return true;
 }
 
+// ---------- Review: accept, contest, comment (only when served by `revsurf serve`) ----------
+
+const FEEDBACK_LABEL = { accept: "accepted this", contest: "contested this", comment: "commented" };
+
+function feedbackHtml(detail) {
+  return (detail.feedback || [])
+    .map((f) => {
+      const old = f.content_hash !== detail.content_hash;
+      return `<li class="${escapeHtml(f.kind)}"><strong>${escapeHtml(f.author)}</strong> ${
+        FEEDBACK_LABEL[f.kind] || escapeHtml(f.kind)
+      } <span class="muted">${escapeHtml(f.created_at.slice(0, 10))}${
+        old ? " · on an earlier version" : ""
+      }</span>${f.text ? `<div class="said">${escapeHtml(f.text)}</div>` : ""}</li>`;
+    })
+    .reverse()
+    .join("");
+}
+
+function reviewHtml(detail, { history }) {
+  const items = history ? feedbackHtml(detail) : "";
+  if (!state.session.writable && !items) return "";
+  const acc = detail.acceptance;
+  const accepted = Boolean(acc && !acc.contested && acc.accepted_hash === detail.content_hash);
+  const note =
+    accepted && detail.state !== "accepted"
+      ? '<div class="muted">Accepted, but it still has open findings.</div>'
+      : "";
+  const controls = state.session.writable
+    ? `<div class="review-actions">
+        <button type="button" data-act="accept" ${accepted ? "disabled" : ""}>${accepted ? "Accepted ✓" : "Accept"}</button>
+        <button type="button" data-act="contest">Contest</button>
+        <button type="button" data-act="comment">Comment</button>
+      </div>
+      <form class="review-form" hidden>
+        <label><span></span><textarea rows="3" maxlength="2000" required></textarea></label>
+        <div class="review-actions">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" data-act="cancel">Cancel</button>
+          <span class="muted">as ${escapeHtml(state.session.reviewer)}</span>
+        </div>
+      </form>
+      <div class="review-error bad" role="alert"></div>`
+    : "";
+  return controls + note + (items ? `<ul class="feedback">${items}</ul>` : "");
+}
+
+function bindReview(host, detail) {
+  const form = host.querySelector(".review-form");
+  if (!form) return;
+  const error = host.querySelector(".review-error");
+  const box = form.querySelector("textarea");
+  const main = host.querySelector(".review-actions");
+  let kind = null;
+
+  const send = async (path, body) => {
+    const buttons = host.querySelectorAll(".review-actions button");
+    const wasDisabled = [...buttons].map((b) => b.disabled);
+    buttons.forEach((b) => (b.disabled = true));
+    error.textContent = "";
+    try {
+      const res = await fetch(`../nodes/${encodeURIComponent(detail.id)}/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-review-surface": "1" },
+        body: JSON.stringify({ hash: detail.content_hash, ...body }),
+      });
+      if (!res.ok) {
+        const reply = await res.json().catch(() => ({}));
+        throw new Error(typeof reply.detail === "string" ? reply.detail : "Could not save.");
+      }
+      await reloadAfterReview(detail.id);
+    } catch (err) {
+      error.textContent = err instanceof TypeError ? "Could not reach the local server." : err.message;
+      buttons.forEach((b, i) => (b.disabled = wasDisabled[i]));
+    }
+  };
+  const openForm = (next) => {
+    kind = next;
+    form.querySelector("label span").textContent =
+      next === "contest" ? "What do you disagree with?" : "Comment";
+    main.hidden = true;
+    form.hidden = false;
+    box.focus();
+  };
+  const closeForm = () => {
+    form.hidden = true;
+    main.hidden = false;
+    error.textContent = "";
+  };
+  main.querySelector('[data-act="accept"]').onclick = () => send("accept", {});
+  main.querySelector('[data-act="contest"]').onclick = () => openForm("contest");
+  main.querySelector('[data-act="comment"]').onclick = () => openForm("comment");
+  form.querySelector('[data-act="cancel"]').onclick = closeForm;
+  form.onkeydown = (ev) => {
+    if (ev.key !== "Escape") return;
+    ev.stopPropagation(); // close the form, not the whole card
+    closeForm();
+  };
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const text = box.value.trim();
+    if (!text) return;
+    if (kind === "contest") send("contest", { reason: text });
+    else send("comments", { text });
+  };
+}
+
+async function reloadAfterReview(nodeId) {
+  await loadRun();
+  const scope = document.getElementById("scope-select").value;
+  state.graph = await fetchJson(`graph/${safeFilename(scope)}.json`);
+  const detail = await selectNode(nodeId); // same cards, so open ones stay open
+  if (detail && isOpen(nodeId)) fillCard(detail);
+}
+
 // ---------- Inspector ----------
 
 function escapeHtml(text) {
@@ -607,9 +733,9 @@ async function selectNode(nodeId) {
     fetchJson(state.nodeIndex[nodeId] || `nodes/${safeFilename(nodeId)}.json`),
     isContainer ? fetchJson(`graph/${safeFilename(nodeId)}.json`).catch(() => null) : null,
   ]);
-  if (state.selectedNodeId !== nodeId) return; // a newer click won
+  if (state.selectedNodeId !== nodeId) return null; // a newer click won
 
-  const reasons = detail.reasons || [];
+  const reasons = (detail.reasons || []).filter((r) => r.kind !== "accepted");
   const diverges = reasons.some((r) => r.kind === "diverges");
   const isPackage = [...state.rootNodes.values()].some(
     (n) => n.kind === "module" && n.parent === detail.id
@@ -650,6 +776,8 @@ async function selectNode(nodeId) {
       ? detail.path
       : `${detail.path}:${detail.span[0]}-${detail.span[1]}`;
 
+  const review = reviewHtml(detail, { history: true });
+
   pane.className = "";
   pane.innerHTML = `
     <header class="node-head">
@@ -670,22 +798,51 @@ async function selectNode(nodeId) {
       <h3>Ought <span>approved design</span></h3>
       ${detail.ought ? `<div>${escapeHtml(detail.ought.text)}</div>${ratified}` : '<div class="muted">No approved design.</div>'}
     </section>
+    ${review ? `<section class="card" id="review-card"><h3>Review</h3>${review}</section>` : ""}
     ${isContainer ? "" : `<section class="card"><h3>Tests</h3>${testsHtml(cov)}</section>`}
     ${traces ? `<details class="card"><summary>AI call details</summary>${traces}</details>` : ""}
   `;
   document.querySelector(".inspector-pane").scrollTop = 0;
   for (const b of pane.querySelectorAll("[data-node]")) b.onclick = () => selectNode(b.dataset.node);
+  if (review) bindReview(document.getElementById("review-card"), detail);
   if (scopeGraph) {
     const card = document.getElementById("connections-card");
     card.hidden = !renderConnections(card, nodeId, scopeGraph);
   }
+  return detail;
 }
 
 function showGraph(graph) {
   state.graph = graph;
-  state.layout = computeStableLayout(graph);
+  buildGraph();
+  document.getElementById("collapse-all").hidden = true;
   renderOutline();
   renderGraph();
+}
+
+function renderRunInfo(run, root) {
+  document.getElementById("run-meta").textContent = Object.entries(run.state_counts || {})
+    .map(([s, count]) => `${count} ${(STATE_LABEL[s] || s).toLowerCase()}`)
+    .join(" · ");
+  const present = new Set(root.nodes.map((n) => n.state));
+  document.getElementById("legend").innerHTML =
+    Object.keys(BADGES)
+      .filter((s) => present.has(s))
+      .map((s) => `<span><b class="badge ${s}">${BADGES[s]}</b> ${STATE_LABEL[s]}</span>`)
+      .join("") +
+    "<span>— calls</span><span>┄ imports</span><span class=\"hint\">Click a card to see what it does</span>";
+}
+
+async function loadRun() {
+  const run = await fetchJson("runs/latest.json"); // first: the server refreshes its data here
+  const [root, nodeIndex] = await Promise.all([
+    fetchJson("graph/root.json"),
+    fetchJson("nodes/index.json"),
+  ]);
+  Object.assign(state, { run, nodeIndex });
+  state.rootNodes = new Map(root.nodes.map((n) => [n.id, n]));
+  renderRunInfo(run, root);
+  return { run, root };
 }
 
 async function init() {
@@ -697,32 +854,17 @@ async function init() {
     document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
   };
 
-  const [run, root, nodeIndex, registry] = await Promise.all([
-    fetchJson("runs/latest.json"),
-    fetchJson("graph/root.json"),
-    fetchJson("nodes/index.json"),
-    fetchJson("overlays/index.json"),
-  ]);
-  Object.assign(state, { run, nodeIndex, overlaysRegistry: registry });
-  state.rootNodes = new Map(root.nodes.map((n) => [n.id, n]));
+  const { run, root } = await loadRun();
+  state.overlaysRegistry = await fetchJson("overlays/index.json");
+  state.session = await fetchJson("session.json").catch(() => state.session);
   state.agents = await fetchJson(`runs/${run.run_id}/agents.json`).catch(() => []);
 
-  document.getElementById("run-meta").textContent = Object.entries(run.state_counts || {})
-    .map(([s, count]) => `${count} ${(STATE_LABEL[s] || s).toLowerCase()}`)
-    .join(" · ");
   const runLink = run.actions_run_url
     ? ` · <a href="${escapeHtml(run.actions_run_url)}" target="_blank" rel="noopener">Actions run</a>`
     : "";
   document.getElementById("footer-info").innerHTML =
     `Run <code>${escapeHtml(run.run_id)}</code> · commit <code>${escapeHtml(run.commit_sha)}</code>` +
     ` · design <code>${escapeHtml(run.design_version)}</code> · ${escapeHtml(run.started_at)}${runLink}`;
-
-  const present = new Set(root.nodes.map((n) => n.state));
-  document.getElementById("legend").innerHTML =
-    Object.keys(BADGES)
-      .filter((s) => present.has(s))
-      .map((s) => `<span><b class="badge ${s}">${BADGES[s]}</b> ${STATE_LABEL[s]}</span>`)
-      .join("") + "<span>— calls</span><span>┄ imports</span>";
 
   const scopeSel = document.getElementById("scope-select");
   for (const s of [...new Set(root.nodes.map((n) => packageOf(n.id)))].sort()) {
@@ -732,6 +874,11 @@ async function init() {
     scopeSel.append(opt);
   }
   scopeSel.onchange = async () => showGraph(await fetchJson(`graph/${safeFilename(scopeSel.value)}.json`));
+
+  document.getElementById("collapse-all").onclick = () =>
+    [...state.cards.keys()].filter(isOpen).forEach((id) => setOpen(id, false));
+  // Redraw lines whenever a card opens, a form appears or the window changes size.
+  new ResizeObserver(drawEdges).observe(document.getElementById("graph-columns"));
 
   renderOverlayToggles();
   showGraph(root);

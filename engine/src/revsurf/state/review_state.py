@@ -139,6 +139,8 @@ def compute_review_states(
             if node.kind == "function" and not states:
                 states.add("created")
                 reasons.append(ReviewReason(kind="unaccepted", detail="No acceptance record yet"))
+        elif not acc.accepted_hash:
+            pass  # contested without ever being accepted
         elif acc.accepted_hash != node.content_hash:
             states.add("edited")
             reasons.append(

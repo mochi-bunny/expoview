@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from revsurf.model.types import AcceptanceRecord
+from revsurf.model.types import AcceptanceRecord, FeedbackEntry
 
 _ANCHOR_RE = re.compile(r"<!--\s*node:\s*([^\s>]+)\s*-->")
 
@@ -177,6 +177,21 @@ def save_acceptance(path: Path, records: dict[str, AcceptanceRecord]) -> None:
         for nid, rec in sorted(records.items())
     }
     path.write_text(json.dumps(serializable, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def load_feedback(path: Path) -> list[FeedbackEntry]:
+    """Load the review log, oldest first."""
+    if not path.exists():
+        return []
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return [FeedbackEntry(**item) for item in raw]
+
+
+def append_feedback(path: Path, entry: FeedbackEntry) -> None:
+    items = [asdict(e) for e in [*load_feedback(path), entry]]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(items, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    path.write_text(text, encoding="utf-8")
 
 
 def load_structure_map(path: Path) -> StructureMap:

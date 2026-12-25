@@ -10,7 +10,7 @@ from pathlib import Path
 from revsurf.agents.llm import LLMError
 from revsurf.config import EngineConfig
 from revsurf.export.static import export_static_site_data
-from revsurf.pipeline import accept_node, analyse_repository, run_task_loop
+from revsurf.pipeline import accept_node, analyse_repository, record_feedback, run_task_loop
 from revsurf.store.db import ReviewDatabase
 
 
@@ -42,6 +42,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_accept.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_accept.add_argument("--reviewer", type=str, default="human")
 
+    for name, word in (("contest", "reason"), ("comment", "text")):
+        p_feedback = sub.add_parser(name, help=f"{name.capitalize()} on a node (saved in .review/)")
+        p_feedback.add_argument("node_id", type=str)
+        p_feedback.add_argument("text", metavar=word, type=str)
+        p_feedback.add_argument("repo", type=Path, default=Path("."), nargs="?")
+        p_feedback.add_argument("--reviewer", type=str, default="human")
+
     p_check = sub.add_parser("check", help="Exit non-zero on needs_correction findings")
     p_check.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_check.add_argument("--fail-on-unverified", action="store_true")
@@ -59,9 +66,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login",
     )
 
-    p_serve = sub.add_parser("serve", help="Run optional local FastAPI server")
+    p_serve = sub.add_parser("serve", help="Open the viewer locally and save feedback")
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--reviewer", type=str, default=None, help="Default: your git user.name")
 
     return parser
 
@@ -115,6 +123,12 @@ def _run(args: argparse.Namespace) -> int:
         print(f"Accepted {rec.node_id} @ {rec.accepted_hash}")
         return 0
 
+    if args.command in ("contest", "comment"):
+        cfg = EngineConfig(repo_root=args.repo.resolve())
+        entry = record_feedback(cfg, args.node_id, args.command, args.text, args.reviewer)
+        print(f"Saved {entry.kind} on {entry.node_id} @ {entry.content_hash}")
+        return 0
+
     if args.command == "check":
         cfg = EngineConfig(repo_root=args.repo.resolve())
         with ReviewDatabase(cfg.index_db_path) as db:
@@ -162,11 +176,13 @@ def _run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "serve":
-        import uvicorn  # type: ignore[import-untyped]
+        import uvicorn
+
         from revsurf.export.server import create_app
 
-        app = create_app(args.repo.resolve())
-        uvicorn.run(app, host="127.0.0.1", port=args.port)
+        app = create_app(args.repo.resolve(), reviewer=args.reviewer)
+        print(f"Review Surface: http://localhost:{args.port}/")
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
         return 0
 
     return 1

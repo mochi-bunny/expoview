@@ -15,6 +15,7 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "ledger.reconcile",
   "is": {
     "design_version": "",

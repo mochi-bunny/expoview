@@ -10,7 +10,7 @@ Divergence between them is the finding.
 
 ## Repository Layout
 
-- `engine/` — Python library `revsurf` + thin CLI (`analyse`, `export`, `accept`, `check`, `loop`, `serve`).
+- `engine/` — Python library `revsurf` + thin CLI (`analyse`, `export`, `accept`, `contest`, `comment`, `check`, `loop`, `serve`).
 - `viewer/` — Standalone HTML/CSS/JS graph viewer (zero CDN loads) shared by the VS Code extension and GitHub Pages site.
 - `site/` — Landing page deployed to GitHub Pages by CI with generated `site/data/`.
 - `extension/` — Minimal TypeScript VS Code extension (Analyse command, tree view, file decorations, graph webview).
@@ -38,3 +38,14 @@ cd engine && uv sync --extra dev
 uv run pytest
 uv run lint-imports
 ```
+
+## Review Locally
+
+```bash
+cd engine
+uv run --extra dev revsurf serve ../demo-repo   # then open http://localhost:8000
+```
+
+Accept, contest or comment on any item. Feedback is saved in the reviewed repository, in
+`.review/acceptance.json` (current state) and `.review/feedback.json` (history), so it can be
+committed. The published site shows feedback but cannot save it.

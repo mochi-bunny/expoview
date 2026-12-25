@@ -101,6 +101,7 @@ if _USE_PYDANTIC:
         coverage: NodeCoverageShape = Field(default_factory=NodeCoverageShape)
         acceptance: AcceptanceShape | None = None
         trace_ref: str = ""
+        feedback: list[dict[str, str]] = Field(default_factory=list)
 
     class OverlayRegistryItemShape(BaseModel):
         name: str
@@ -235,6 +236,7 @@ else:
         coverage: NodeCoverageShape = field(default_factory=NodeCoverageShape)
         acceptance: AcceptanceShape | None = None
         trace_ref: str = ""
+        feedback: list[dict[str, str]] = field(default_factory=list)
 
     @dataclass
     class OverlayRegistryItemShape(_CompatBase):  # type: ignore[no-redef]
