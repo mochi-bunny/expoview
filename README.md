@@ -39,6 +39,25 @@ uv run pytest
 uv run lint-imports
 ```
 
+## Choose the AI Provider
+
+`analyse` and `loop` take `--provider`:
+
+| Provider | Needs | Models |
+|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | Claude Haiku and Sonnet |
+| `claude-code` | A local Claude Code login | Claude Haiku and Sonnet |
+| `gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) | Gemini Flash-Lite and Flash |
+
+```bash
+cd engine
+uv run --extra dev revsurf analyse ../demo-repo --provider gemini
+```
+
+Gemini models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
+may use what you send to improve its products, so use a paid key for private code. Summaries are
+regenerated when the provider changes.
+
 ## Review Locally
 
 ```bash

@@ -18,6 +18,7 @@ from revsurf.agents.guards import PathGuard  # noqa: E402
 from revsurf.agents.llm import (  # noqa: E402
     BuiltPrompt,
     ClaudeCodeLLMClient,
+    GeminiLLMClient,
     FakeLLMClient,
     LLMError,
     LLMResponse,
@@ -37,7 +38,11 @@ from revsurf.agents.prompts.builder import (  # noqa: E402
     qa_prompt,
 )
 from revsurf.agents.roles.blind_summary import detect_divergence  # noqa: E402
-from revsurf.config import EngineConfig  # noqa: E402
+from revsurf.config import (  # noqa: E402
+    DEFAULT_MODELS,
+    GEMINI_PRICING_PER_MTOK,
+    EngineConfig,
+)
 from revsurf.export.static import export_static_site_data  # noqa: E402
 from revsurf.pipeline import analyse_repository, run_task_loop  # noqa: E402
 from revsurf.store.db import ReviewDatabase  # noqa: E402
@@ -74,8 +79,9 @@ class TestReviewSurface(unittest.TestCase):
         self.assertEqual(r2.cache_creation_tokens, 0)
 
     def test_missing_key_is_an_error_not_a_silent_fake(self) -> None:
-        with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}), self.assertRaises(LLMError):
-            make_llm_client("anthropic")
+        for provider, name in (("anthropic", "ANTHROPIC_API_KEY"), ("gemini", "GEMINI_API_KEY")):
+            with mock.patch.dict("os.environ", {name: ""}), self.assertRaises(LLMError):
+                make_llm_client(provider)
 
     def test_claude_code_call_is_isolated(self) -> None:
         done = mock.Mock(returncode=0, stdout='{"result": "Adds one.", "usage": {}}', stderr="")
@@ -99,6 +105,69 @@ class TestReviewSurface(unittest.TestCase):
         self.assertEqual(seen["files"], [])
         self.assertNotIn("ANTHROPIC_API_KEY", seen["env"])  # type: ignore[arg-type]
         self.assertTrue(resp.model.startswith("claude-code:"))
+
+    def _gemini(self, *replies: tuple[int, dict[str, object]]) -> tuple[GeminiLLMClient, mock.Mock]:
+        client = GeminiLLMClient(api_key="secret-key")
+        post = mock.Mock(
+            side_effect=[
+                mock.Mock(status_code=code, json=mock.Mock(return_value=body))
+                for code, body in replies
+            ]
+        )
+        client._client = mock.Mock(post=post)
+        return client, post
+
+    def test_gemini_sends_only_the_prompt_and_reads_the_answer(self) -> None:
+        reply = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [{"text": "hidden", "thought": True}, {"text": "Adds one."}]
+                    },
+                    "finishReason": "STOP",
+                }
+            ],
+            "usageMetadata": {
+                "promptTokenCount": 1000,
+                "cachedContentTokenCount": 400,
+                "candidatesTokenCount": 10,
+                "thoughtsTokenCount": 90,
+            },
+        }
+        client, post = self._gemini((200, reply))
+        prompt = blind_summary_prompt("def a(x): return x + 1")
+        resp = client.complete(prompt)
+        self.assertEqual(resp.text, "Adds one.")
+        self.assertEqual(resp.model, client.model_label(prompt.model))
+        self.assertEqual((resp.input_tokens, resp.cache_read_tokens), (600, 400))
+        self.assertAlmostEqual(resp.cost, (600 * 0.30 + 400 * 0.03 + 100 * 2.50) / 1e6, places=6)
+        self.assertNotIn("secret-key", post.call_args.args[0])
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(set(body), {"systemInstruction", "contents", "generationConfig"})
+        self.assertEqual(body["contents"][0]["parts"], [{"text": prompt.task_text}])
+
+    def test_gemini_retries_rate_limits_and_rejects_incomplete_answers(self) -> None:
+        prompt = blind_summary_prompt("def a(): return 1")
+        ok = {"candidates": [{"content": {"parts": [{"text": "A."}]}, "finishReason": "STOP"}]}
+        limited = {"error": {"message": "slow down", "details": [{"retryDelay": "17s"}]}}
+        client, _ = self._gemini((429, limited), (200, ok))
+        with mock.patch("revsurf.agents.llm.time.sleep") as sleep:
+            self.assertEqual(client.complete(prompt).text, "A.")
+        sleep.assert_called_once_with(18.0)
+
+        cut = {"candidates": [{"content": {"parts": [{"text": "A"}]}, "finishReason": "MAX_TOKENS"}]}
+        blocked = {"promptFeedback": {"blockReason": "SAFETY"}}
+        for code, body in ((200, cut), (200, blocked), (400, {"error": {"message": "bad key"}})):
+            client, post = self._gemini((code, body))
+            with self.assertRaises(LLMError) as caught:
+                client.complete(prompt)
+            self.assertNotIn("secret-key", str(caught.exception))
+            self.assertEqual(post.call_count, 1)
+
+    def test_gemini_covers_every_role(self) -> None:
+        client = GeminiLLMClient(api_key="k")
+        for model in DEFAULT_MODELS.values():
+            self.assertIn(client.model_label(model), GEMINI_PRICING_PER_MTOK)
 
     def test_path_guard_blocks_acceptance_test_writes(self) -> None:
         guard = PathGuard(repo_root=DEMO_REPO, writable_prefixes=("billing",))

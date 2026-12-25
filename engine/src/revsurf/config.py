@@ -13,6 +13,25 @@ DEFAULT_MODELS: dict[str, str] = {
     "manager": "claude-sonnet-5-6",
 }
 
+PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini")
+PROVIDER_HELP = (
+    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; gemini: GEMINI_API_KEY"
+)
+
+# Prompts name a Claude model per role; the gemini provider uses the matching tier instead.
+# Both are stable models with a free tier. Values: (model, thinking level).
+GEMINI_MODELS: dict[str, tuple[str, str]] = {
+    "claude-haiku-5-5": ("gemini-3.5-flash-lite", "MINIMAL"),
+    "claude-sonnet-5-6": ("gemini-3.8-flash", "LOW"),
+}
+
+# Paid-tier USD per 1M tokens: (input, cached input, output including thinking). On the free
+# tier nothing is charged. gemini-3.8-flash is listed at its price from 2027-01-01.
+GEMINI_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
+    "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
+    "gemini-3.8-flash": (1.50, 0.15, 7.50),
+}
+
 DEFAULT_CACHE_TTLS: dict[str, str] = {
     "policy": "1h",
     "design": "1h",
@@ -126,7 +145,7 @@ class EngineConfig:
     cache_ttls: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_CACHE_TTLS))
     prompt_version_is: str = "is-v4"  # bump whenever the prompt changes
     offline: bool = False
-    provider: str = "anthropic"  # "anthropic" | "claude-code"; ignored when offline
+    provider: str = "anthropic"  # one of PROVIDERS; ignored when offline
     prompt_version_container: str = "is-container-v1"
     summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
     max_developer_retries: int = 3

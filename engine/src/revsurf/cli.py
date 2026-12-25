@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from revsurf.agents.llm import LLMError
-from revsurf.config import EngineConfig
+from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
 from revsurf.export.static import export_static_site_data
 from revsurf.pipeline import accept_node, analyse_repository, record_feedback, run_task_loop
 from revsurf.store.db import ReviewDatabase
@@ -26,9 +26,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_analyse.add_argument("--offline", action="store_true", help="Use recorded-response fake LLM")
     p_analyse.add_argument(
         "--provider",
-        choices=("anthropic", "claude-code"),
+        choices=PROVIDERS,
         default="anthropic",
-        help="anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login",
+        help=PROVIDER_HELP,
     )
     p_analyse.add_argument("--no-ai", action="store_true", help="Skip blind summary generation")
     p_analyse.add_argument("--no-tests", action="store_true", help="Skip running test suites")
@@ -61,9 +61,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_loop.add_argument("--offline", action="store_true")
     p_loop.add_argument(
         "--provider",
-        choices=("anthropic", "claude-code"),
+        choices=PROVIDERS,
         default="anthropic",
-        help="anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login",
+        help=PROVIDER_HELP,
     )
 
     p_serve = sub.add_parser("serve", help="Open the viewer locally and save feedback")

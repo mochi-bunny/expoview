@@ -8,10 +8,11 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
 
-from revsurf.config import MODEL_PRICING_PER_MTOK
+from revsurf.config import GEMINI_MODELS, GEMINI_PRICING_PER_MTOK, MODEL_PRICING_PER_MTOK
 from revsurf.hashing import canonical_json, sha256_prefixed
 
 
@@ -102,7 +103,8 @@ class AnthropicLLMClient:
         if not self._api_key:
             raise LLMError(
                 "ANTHROPIC_API_KEY is not set. Use --provider claude-code to use your local "
-                "Claude Code login, or --offline for fake responses."
+                "Claude Code login, --provider gemini to use a GEMINI_API_KEY, or --offline "
+                "for fake responses."
             )
         import anthropic  # type: ignore[import-untyped]
 
@@ -225,6 +227,116 @@ class ClaudeCodeLLMClient:
         return self.complete(prompt, max_tokens=1)
 
 
+class GeminiLLMClient:
+    """Direct Gemini API client.
+
+    Blinding holds as with the Anthropic API: each call sends only the BuiltPrompt, with no tools
+    and no history. The key travels in a header, never in the URL, so it cannot end up in logs.
+    """
+
+    BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    RETRY_STATUSES = (429, 500, 502, 503, 504)
+    MAX_ATTEMPTS = 6
+    # Thinking counts toward the output limit, so it gets room on top of the answer.
+    THINKING_HEADROOM = 4096
+
+    def __init__(self, api_key: str | None = None, timeout_s: float = 120.0) -> None:
+        self._api_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
+        if not self._api_key:
+            raise LLMError(
+                "GEMINI_API_KEY is not set. Create a key at https://aistudio.google.com/apikey "
+                "and export it, or choose another --provider."
+            )
+        import httpx
+
+        self._httpx = httpx
+        self._client = httpx.Client(timeout=timeout_s)
+
+    def _model_for(self, model: str) -> tuple[str, str]:
+        try:
+            return GEMINI_MODELS[model]
+        except KeyError:
+            raise LLMError(f"No Gemini model is configured for {model}") from None
+
+    def model_label(self, model: str) -> str:
+        return self._model_for(model)[0]
+
+    def build_body(self, prompt: BuiltPrompt, max_tokens: int) -> dict[str, Any]:
+        _, thinking = self._model_for(prompt.model)
+        return {
+            "systemInstruction": {"parts": [{"text": b.text} for b in prompt.system_blocks]},
+            "contents": [{"role": "user", "parts": [{"text": prompt.task_text}]}],
+            "generationConfig": {
+                "maxOutputTokens": max_tokens + self.THINKING_HEADROOM,
+                "thinkingConfig": {"thinkingLevel": thinking},
+            },
+        }
+
+    def _post(self, model: str, body: dict[str, Any]) -> dict[str, Any]:
+        for attempt in range(1, self.MAX_ATTEMPTS + 1):
+            delay = min(2.0**attempt, 30.0)
+            try:
+                resp = self._client.post(
+                    f"{self.BASE_URL}/{model}:generateContent",
+                    headers={"x-goog-api-key": self._api_key},
+                    json=body,
+                )
+            except self._httpx.HTTPError as exc:
+                failure = f"Could not reach the Gemini API ({type(exc).__name__})"
+            else:
+                try:
+                    payload = resp.json()
+                except ValueError:
+                    payload = {}
+                if resp.status_code == 200 and payload:
+                    return dict(payload)
+                error = payload.get("error") or {}
+                failure = f"Gemini API error {resp.status_code}: {error.get('message', '')[:500]}"
+                if resp.status_code not in self.RETRY_STATUSES:
+                    raise LLMError(failure)
+                # Rate limits say how long to wait, e.g. {"retryDelay": "17s"}.
+                for item in error.get("details") or []:
+                    match = re.fullmatch(r"([\d.]+)s", str(item.get("retryDelay", "")))
+                    if match:
+                        delay = min(float(match.group(1)) + 1.0, 65.0)
+            if attempt < self.MAX_ATTEMPTS:
+                time.sleep(delay)
+        raise LLMError(f"{failure} (gave up after {self.MAX_ATTEMPTS} attempts)")
+
+    def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+        model = self.model_label(prompt.model)
+        payload = self._post(model, self.build_body(prompt, max_tokens))
+        blocked = (payload.get("promptFeedback") or {}).get("blockReason")
+        candidate = (payload.get("candidates") or [{}])[0]
+        parts = (candidate.get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        finish = candidate.get("finishReason", "")
+        # A cut-off or filtered answer must not be stored as if it were complete.
+        if blocked or finish != "STOP" or not text:
+            reason = blocked or finish or "empty response"
+            raise LLMError(f"Gemini ({model}) returned no complete answer: {reason}")
+        usage = payload.get("usageMetadata") or {}
+        cached = int(usage.get("cachedContentTokenCount") or 0)
+        uncached = max(int(usage.get("promptTokenCount") or 0) - cached, 0)
+        output = int(usage.get("candidatesTokenCount") or 0) + int(
+            usage.get("thoughtsTokenCount") or 0
+        )
+        in_rate, cache_rate, out_rate = GEMINI_PRICING_PER_MTOK[model]
+        cost = (uncached * in_rate + cached * cache_rate + output * out_rate) / 1_000_000.0
+        return LLMResponse(
+            text=text,
+            model=model,
+            prefix_hash=prompt.prefix_hash,
+            input_tokens=uncached,
+            cache_creation_tokens=0,  # Gemini caches implicitly and reports only reads
+            cache_read_tokens=cached,
+            cost=round(cost, 6),
+        )
+
+    def warm(self, prompt: BuiltPrompt) -> LLMResponse:
+        return self.complete(prompt, max_tokens=1)
+
+
 @dataclass
 class FakeLLMClient:
     """Deterministic recorded-response fake with realistic prompt cache accounting."""
@@ -325,6 +437,8 @@ def make_llm_client(provider: str = "anthropic", offline: bool = False) -> LLMCl
         return FakeLLMClient()
     if provider == "claude-code":
         return ClaudeCodeLLMClient()
+    if provider == "gemini":
+        return GeminiLLMClient()
     if provider == "anthropic":
         return AnthropicLLMClient()
     raise LLMError(f"Unknown provider: {provider}")
