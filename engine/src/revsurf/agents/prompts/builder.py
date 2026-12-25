@@ -1,19 +1,25 @@
 """Per-role cached prompt builders where blinding is enforced by typed parameters.
 
 - blind_summary_prompt has NO parameter for design text, structure map, or project memory.
-- qa_prompt has NO parameter for source code or developer tests.
+  Comments and docstrings are stripped, because they can state the design.
+- qa_prompt has NO parameter for source code, developer tests, or the task objective, because an
+  objective can describe what is wrong with the code.
 - developer_prompt receives design slice, read-only acceptance tests, structure map, and utility index.
 - manager_prompt receives policy, design doc, role memory, structure map, and trace summary.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from revsurf.agents.llm import BuiltPrompt, CacheBlock
-from revsurf.config import DEFAULT_CACHE_TTLS, DEFAULT_MODELS
-from revsurf.parse.hashing import sha256_prefixed
+from revsurf.agents.prompts.sanitize import executable_code_only, outline_only
+from revsurf.config import CONTAINER_SOURCE_CHAR_CAP, DEFAULT_CACHE_TTLS, DEFAULT_MODELS
+from revsurf.hashing import sha256_prefixed
+
+QA_OBJECTIVE = "Write acceptance tests for this node from its ratified design"
 
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -79,7 +85,10 @@ def blind_summary_prompt(
     if style_memory.strip():
         role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
     bp1 = CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"])
-    task = f"Summarize what this Python unit actually does based strictly on the code below:\n\n```python\n{node_source.strip()}\n```"
+    task = (
+        "Summarize what this Python unit actually does based strictly on the code below:\n\n"
+        f"```python\n{executable_code_only(node_source)}\n```"
+    )
     return BuiltPrompt(
         role="blind_summary",
         model=model or DEFAULT_MODELS["blind_summary"],
@@ -89,16 +98,47 @@ def blind_summary_prompt(
     )
 
 
+def blind_container_prompt(
+    kind: str,
+    name: str,
+    files: Sequence[tuple[str, str]],
+    style_memory: str = "",
+    model: str | None = None,
+) -> BuiltPrompt:
+    """Build a blind IS summary prompt for a class, module or package.
+
+    Accepts only (path, source) pairs. Like blind_summary_prompt, it has no design parameter and
+    strips comments and docstrings.
+    """
+    role_text = _load_template("blind_container")
+    if style_memory.strip():
+        role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
+    too_big = sum(len(source) for _, source in files) > CONTAINER_SOURCE_CHAR_CAP
+    reduce_source = outline_only if too_big else executable_code_only
+    blocks = [(path, reduce_source(source)) for path, source in files]
+    code = "\n\n".join(f"File {path}:\n```python\n{text}\n```" for path, text in blocks if text)
+    return BuiltPrompt(
+        role="blind_summary",
+        model=model or DEFAULT_MODELS["blind_summary"],
+        system_blocks=(CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"]),),
+        task_text=(
+            f"Summarize the Python {kind} `{name}` based strictly on the code below:\n\n{code}"
+        ),
+        tools=(),
+    )
+
+
 def qa_prompt(
     design: DesignDoc,
     policy: Policy,
-    task: TaskSpec,
+    node_id: str,
     role_memory: str = "",
     model: str | None = None,
 ) -> BuiltPrompt:
     """Build a blind QA prompt.
 
-    By construction, this function accepts NO implementation source code.
+    By construction, this function accepts NO implementation source code and NO caller-written
+    objective: QA always gets the same neutral one.
     """
     role_text = f"{_load_template('qa')}\n\n{policy.render()}"
     bp1 = CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"])
@@ -110,7 +150,7 @@ def qa_prompt(
         role="qa",
         model=model or DEFAULT_MODELS["qa"],
         system_blocks=(bp1, bp2),
-        task_text=_render_focus_block(task),
+        task_text=_render_focus_block(TaskSpec(objective=QA_OBJECTIVE, node_id=node_id)),
         tools=(),
     )
 

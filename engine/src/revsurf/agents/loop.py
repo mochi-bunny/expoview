@@ -121,7 +121,7 @@ def run_delegation_loop(
             run_id=run_id,
             design=design,
             policy=policy,
-            task=task,
+            node_id=task.node_id,
             llm=llm,
             role_memory=qa_memory,
         )

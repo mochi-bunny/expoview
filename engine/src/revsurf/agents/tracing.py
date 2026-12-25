@@ -30,6 +30,7 @@ class AgentTraceBuilder:
     _cost: float = 0.0
 
     def record_llm(self, response: LLMResponse) -> None:
+        self.model = response.model  # includes the provider label
         self._input_tokens += response.input_tokens
         self._cache_creation_tokens += response.cache_creation_tokens
         self._cache_read_tokens += response.cache_read_tokens

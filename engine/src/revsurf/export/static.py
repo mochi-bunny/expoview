@@ -77,7 +77,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         )
         _write_json(out_dir / "runs" / "latest.json", latest.model_dump())
 
-        def to_graph_node(n: Any) -> GraphNodeShape:
+        def to_graph_node(n: Any, external: bool = False) -> GraphNodeShape:
             st = states[n.node_id].state if n.node_id in states else "unverified"
             return GraphNodeShape(
                 id=n.node_id,
@@ -87,9 +87,10 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 path=n.path,
                 state=st,
                 has_children=bool(children_map.get(n.node_id)),
+                external=external,
             )
 
-        # 2. graph/root.json + per-package scopes
+        # 2. graph/root.json + one graph per package, module and class
         root_graph = GraphResponseShape(
             run_id=run.run_id,
             scope="root",
@@ -102,22 +103,31 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         )
         _write_json(out_dir / "graph" / "root.json", root_graph.model_dump())
 
-        top_scopes = sorted(
-            {
-                n.node_id.split(".", 1)[0].split(":", 1)[0]
-                for n in nodes
-            }
-        )
-        for scope in top_scopes:
-            snodes, sedges = db.get_graph(scope)
+        # One graph per package, module and class. Direct neighbours outside the scope are
+        # included and flagged, so each graph shows what the scope uses and what uses it.
+        by_id = {n.node_id: n for n in nodes}
+        for container in nodes:
+            if container.kind == "function":
+                continue
+            scope = container.node_id
+            inside = {n.node_id for n in db.get_graph(scope)[0]}
+            sedges = [
+                e
+                for e in edges
+                if e.kind in ("calls", "imports", "inherits", "contains")
+                and (e.src_id in inside or e.dst_id in inside)
+                and (e.kind != "contains" or {e.src_id, e.dst_id} <= inside)
+                and e.src_id in by_id
+                and e.dst_id in by_id
+            ]
+            shown = sorted(inside | {i for e in sedges for i in (e.src_id, e.dst_id)})
             sg = GraphResponseShape(
                 run_id=run.run_id,
                 scope=scope,
-                nodes=[to_graph_node(n) for n in snodes],
+                nodes=[to_graph_node(by_id[i], external=i not in inside) for i in shown],
                 edges=[
                     GraphEdgeShape(src=e.src_id, dst=e.dst_id, kind=e.kind, weight=e.weight)
                     for e in sedges
-                    if e.kind in ("calls", "imports", "contains")
                 ],
             )
             _write_json(out_dir / "graph" / f"{_safe_filename(scope)}.json", sg.model_dump())

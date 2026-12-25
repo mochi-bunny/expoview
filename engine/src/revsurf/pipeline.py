@@ -4,21 +4,30 @@ from __future__ import annotations
 
 import os
 import subprocess
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 from revsurf.agents.llm import make_llm_client
 from revsurf.agents.loop import LoopResult, run_delegation_loop
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
-from revsurf.agents.roles.blind_summary import run_blind_summary
+from revsurf.agents.prompts.sanitize import executable_code_only
+from revsurf.agents.roles.blind_summary import detect_divergence, run_blind_summary
 from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import discover_and_run_tests
-from revsurf.config import EngineConfig
-from revsurf.graph.build import build_graph
+from revsurf.config import DEFAULT_MODELS, EngineConfig
+from revsurf.graph.build import CodeGraph, build_graph
 from revsurf.graph.metrics.compute import compute_all_metrics, detect_cycles
-from revsurf.model.types import AcceptanceRecord, RunRecord, SummaryRecord
+from revsurf.hashing import canonical_json, sha256_prefixed
+from revsurf.model.types import (
+    AcceptanceRecord,
+    AgentRunRecord,
+    Node,
+    RunRecord,
+    SummaryRecord,
+)
 from revsurf.parse.walker import parse_repository
 from revsurf.state.review_state import compute_review_states, summarize_coverage
 from revsurf.store.db import ReviewDatabase
@@ -74,12 +83,28 @@ def _actions_run_url() -> str:
     return ""
 
 
+def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
+    """Return the (path, source) pairs a class, module or package summary covers."""
+    if node.kind == "function":
+        return []
+    covered = [node]
+    if node.kind == "module":
+        covered += [
+            n
+            for nid, n in sorted(graph.nodes.items())
+            if n.kind == "module" and nid.startswith(f"{node.node_id}.")
+        ]
+    return [(n.path, n.source) for n in covered if executable_code_only(n.source).strip()]
+
+
 def analyse_repository(
     config: EngineConfig,
     run_ai_summaries: bool = True,
     run_tests: bool = True,
 ) -> AnalysisSummary:
     """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state."""
+    # Built first so a missing key or login fails before anything is written.
+    llm = make_llm_client(config.provider, config.offline) if run_ai_summaries else None
     started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     commit_sha = _git_commit_sha(config.repo_root)
     run_id = f"r_{started_at.replace('-', '').replace(':', '').replace('T', '_').rstrip('Z')}"
@@ -176,32 +201,64 @@ def analyse_repository(
             [(d.src, d.dst, {"similarity": d.similarity}) for d in duplicates],
         )
 
-        if run_ai_summaries:
-            llm = make_llm_client(offline=config.offline)
+        if llm is not None:
+            expected_model = llm.model_label(DEFAULT_MODELS["blind_summary"])
             style_mem = load_role_memory(config.agents_dir, "blind_summary")
             new_summaries: list[SummaryRecord] = []
+            cached_by_id: dict[str, SummaryRecord | None] = {}
+            pending: list[tuple[Node, str, list[tuple[str, str]]]] = []
             for nid in sorted(graph.nodes):
                 node = graph.nodes[nid]
-                if node.kind != "function":
-                    continue
+                files = _container_files(node, graph)
+                if node.kind != "function" and not files:
+                    continue  # nothing to describe, e.g. an empty package
+                version = config.prompt_version_is
+                if files:
+                    # A package's own hash does not cover its modules, so the code it was
+                    # summarized from is part of the version.
+                    digest = sha256_prefixed(canonical_json(files)).removeprefix("sha256:")
+                    version = f"{config.prompt_version_container}-{digest[:12]}"
                 cached = db.get_cached_summary(nid, node.content_hash, "is")
-                if cached is not None and (
-                    cached.diverges is not None or nid not in ought_entries
+                cached_by_id[nid] = cached
+                if (
+                    cached is not None
+                    and cached.model == expected_model
+                    and cached.prompt_version == version
                 ):
                     is_summaries[nid] = cached
-                    continue
-                ought_txt = ought_entries[nid].text if nid in ought_entries else None
-                summary, ar = run_blind_summary(
+                else:
+                    pending.append((node, version, files))
+
+            def summarize(
+                job: tuple[Node, str, list[tuple[str, str]]],
+            ) -> tuple[SummaryRecord, AgentRunRecord]:
+                node, version, files = job
+                return run_blind_summary(
                     run_id=run_id,
                     node=node,
                     llm=llm,
                     style_memory=style_mem,
-                    ought_text=ought_txt,
-                    prompt_version=config.prompt_version_is,
+                    prompt_version=version,
+                    files=files,
                 )
-                is_summaries[nid] = summary
-                new_summaries.append(summary)
-                agent_runs.append(ar)
+
+            workers = 1 if config.offline else config.summary_workers
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for summary, ar in pool.map(summarize, pending):
+                    is_summaries[summary.node_id] = summary
+                    agent_runs.append(ar)
+
+            # The design enters only here, after every summary is written. The verdict is
+            # recomputed each run because the design can change when the code does not.
+            for nid, summary in is_summaries.items():
+                ought = ought_entries.get(nid)
+                diverges, detail = (
+                    detect_divergence(summary.text, ought.text) if ought else (None, "")
+                )
+                current = replace(summary, diverges=diverges, divergence_detail=detail)
+                is_summaries[nid] = current
+                if current != cached_by_id[nid]:
+                    new_summaries.append(current)
             if new_summaries:
                 db.save_summaries(new_summaries)
             for ar in agent_runs:
@@ -303,7 +360,7 @@ def run_task_loop(
             if n.kind == "function"
         ]
 
-        llm = make_llm_client(offline=config.offline)
+        llm = make_llm_client(config.provider, config.offline)
         result = run_delegation_loop(
             run_id=run_id,
             thread_id=thread_id or f"thread_{node_id}",

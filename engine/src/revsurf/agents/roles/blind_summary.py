@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from revsurf.agents.llm import LLMClient
-from revsurf.agents.prompts.builder import blind_summary_prompt
+from revsurf.agents.prompts.builder import blind_container_prompt, blind_summary_prompt
 from revsurf.agents.tracing import AgentTraceBuilder
 from revsurf.model.types import AgentRunRecord, Node, SummaryRecord
 
@@ -14,6 +15,11 @@ _STOP_WORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "if", "in",
     "into", "is", "it", "of", "on", "or", "that", "the", "this", "to", "up", "with",
 }
+
+
+def _word_stems(text: str) -> set[str]:
+    """Crude stems, so 'computes'/'compute' and 'caps'/'capped' count as the same word."""
+    return {w[:3] for w in re.findall(r"[a-z]{3,}", text) if w not in _STOP_WORDS}
 
 
 def detect_divergence(is_text: str, ought_text: str) -> tuple[bool, str]:
@@ -44,8 +50,8 @@ def detect_divergence(is_text: str, ought_text: str) -> tuple[bool, str]:
         return True, "; ".join(reasons)
 
     # 4. Very low content-word overlap fallback (only when both descriptions are substantive).
-    is_words = {w for w in re.findall(r"[a-z]{3,}", is_low) if w not in _STOP_WORDS}
-    ought_words = {w for w in re.findall(r"[a-z]{3,}", ought_low) if w not in _STOP_WORDS}
+    is_words = _word_stems(is_low)
+    ought_words = _word_stems(ought_low)
     if len(ought_words) >= 5 and len(is_words) >= 5:
         overlap = len(is_words & ought_words) / len(ought_words)
         if overlap < 0.25:
@@ -59,11 +65,27 @@ def run_blind_summary(
     node: Node,
     llm: LLMClient,
     style_memory: str = "",
-    ought_text: str | None = None,
-    prompt_version: str = "is-v1",
+    prompt_version: str = "is-v4",
+    files: Sequence[tuple[str, str]] = (),
 ) -> tuple[SummaryRecord, AgentRunRecord]:
-    """Generate a blind IS summary from node.source alone and record its trace."""
-    prompt = blind_summary_prompt(node_source=node.source, style_memory=style_memory)
+    """Generate a blind IS summary from source code alone and record its trace.
+
+    Functions are summarized from node.source. Classes, modules and packages pass the
+    (path, source) pairs they cover in `files`. Takes no design text: the caller compares the
+    finished summary with the design.
+    """
+    if files:
+        is_package = node.kind == "module" and (
+            node.path.endswith("__init__.py") or not node.path.endswith(".py")
+        )
+        prompt = blind_container_prompt(
+            kind="package" if is_package else node.kind,
+            name=node.node_id,
+            files=files,
+            style_memory=style_memory,
+        )
+    else:
+        prompt = blind_summary_prompt(node_source=node.source, style_memory=style_memory)
     tracer = AgentTraceBuilder(
         run_id=run_id,
         role="blind_summary",
@@ -71,14 +93,8 @@ def run_blind_summary(
         prefix_hash=prompt.prefix_hash,
         task_node_id=node.node_id,
     )
-    resp = llm.complete(prompt, max_tokens=200)
+    resp = llm.complete(prompt, max_tokens=1000 if files else 500)
     tracer.record_llm(resp)
-
-    diverges: bool | None = None
-    detail = ""
-    if ought_text:
-        diverges, detail = detect_divergence(resp.text, ought_text)
-
     summary = SummaryRecord(
         node_id=node.node_id,
         content_hash=node.content_hash,
@@ -86,7 +102,5 @@ def run_blind_summary(
         text=resp.text,
         model=resp.model,
         prompt_version=prompt_version,
-        diverges=diverges,
-        divergence_detail=detail,
     )
     return summary, tracer.build()

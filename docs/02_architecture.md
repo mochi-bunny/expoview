@@ -600,7 +600,7 @@ def blind_summary_prompt(node_source: str, policy: Policy) -> Prompt:
     return Prompt(system=[policy.block(cache="1h")],
                   task=render("blind_summary", source=node_source))
 
-def qa_prompt(design: DesignDoc, policy: Policy, task: Task) -> Prompt:
+def qa_prompt(design: DesignDoc, policy: Policy, node_id: str) -> Prompt:
     return Prompt(system=[policy.block(cache="1h"), design.block(cache="1h")],
                   task=render("qa", task=task))
 ```

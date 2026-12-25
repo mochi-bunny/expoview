@@ -38,6 +38,7 @@ if _USE_PYDANTIC:
         path: str = ""
         state: str = "unverified"
         has_children: bool = False
+        external: bool = False  # outside the requested scope, shown as a neighbour
 
     class GraphEdgeShape(BaseModel):
         src: str
@@ -162,6 +163,7 @@ else:
         path: str = ""
         state: str = "unverified"
         has_children: bool = False
+        external: bool = False  # outside the requested scope, shown as a neighbour
 
     @dataclass
     class GraphEdgeShape(_CompatBase):  # type: ignore[no-redef]

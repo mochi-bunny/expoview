@@ -31,6 +31,9 @@ ROLE_MEMORY_CHAR_CAP = 6500
 ROLE_MEMORY_MAX_PROPOSALS_PER_TASK = 2
 ROLE_MEMORY_EXPIRY_RUNS = 20
 
+# Above this, module and package summaries see signatures instead of full function bodies.
+CONTAINER_SOURCE_CHAR_CAP = 60_000
+
 # Precedence order for review states (highest wins; matches docs/01_design_note.md s10).
 STATE_PRECEDENCE: tuple[str, ...] = (
     "needs_correction",
@@ -121,8 +124,11 @@ class EngineConfig:
     harness_version: str = "h1"
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
     cache_ttls: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_CACHE_TTLS))
-    prompt_version_is: str = "is-v1"
+    prompt_version_is: str = "is-v4"  # bump whenever the prompt changes
     offline: bool = False
+    provider: str = "anthropic"  # "anthropic" | "claude-code"; ignored when offline
+    prompt_version_container: str = "is-container-v1"
+    summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
     max_developer_retries: int = 3
     duplicate_similarity_threshold: float = 0.72
     excluded_dirs: tuple[str, ...] = (

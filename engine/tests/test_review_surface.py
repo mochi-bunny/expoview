@@ -4,16 +4,25 @@ from __future__ import annotations
 
 import inspect
 import json
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine" / "src"))
 
 from revsurf.agents.guards import PathGuard  # noqa: E402
-from revsurf.agents.llm import FakeLLMClient  # noqa: E402
+from revsurf.agents.llm import (  # noqa: E402
+    BuiltPrompt,
+    ClaudeCodeLLMClient,
+    FakeLLMClient,
+    LLMError,
+    LLMResponse,
+    make_llm_client,
+)
 from revsurf.agents.memory import (  # noqa: E402
     MemoryCandidate,
     accept_and_merge_entries,
@@ -23,6 +32,7 @@ from revsurf.agents.prompts.builder import (  # noqa: E402
     DesignDoc,
     Policy,
     TaskSpec,
+    blind_container_prompt,
     blind_summary_prompt,
     qa_prompt,
 )
@@ -47,6 +57,8 @@ class TestReviewSurface(unittest.TestCase):
         self.assertNotIn("source", qa_params)
         self.assertNotIn("node_source", qa_params)
         self.assertNotIn("code", qa_params)
+        self.assertNotIn("task", qa_params)
+        self.assertNotIn("objective", qa_params)
 
     def test_prompt_cache_prefix_hit_on_second_spawn(self) -> None:
         llm = FakeLLMClient()
@@ -60,6 +72,33 @@ class TestReviewSurface(unittest.TestCase):
         self.assertEqual(r1.cache_read_tokens, 0)
         self.assertGreater(r2.cache_read_tokens, 0)
         self.assertEqual(r2.cache_creation_tokens, 0)
+
+    def test_missing_key_is_an_error_not_a_silent_fake(self) -> None:
+        with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}), self.assertRaises(LLMError):
+            make_llm_client("anthropic")
+
+    def test_claude_code_call_is_isolated(self) -> None:
+        done = mock.Mock(returncode=0, stdout='{"result": "Adds one.", "usage": {}}', stderr="")
+        seen: dict[str, object] = {}
+
+        def fake_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+            seen.update(kwargs, cmd=cmd, files=list(Path(str(kwargs["cwd"])).iterdir()))
+            return done
+
+        client = ClaudeCodeLLMClient(executable="claude")
+        with (
+            mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "x"}),
+            mock.patch("revsurf.agents.llm.subprocess.run", fake_run),
+        ):
+            resp = client.complete(blind_summary_prompt("def a(x): return x + 1"))
+        cmd = seen["cmd"]
+        assert isinstance(cmd, list)
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        for flag in ("--safe-mode", "--restricted", "--strict-mcp-config"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(seen["files"], [])
+        self.assertNotIn("ANTHROPIC_API_KEY", seen["env"])  # type: ignore[arg-type]
+        self.assertTrue(resp.model.startswith("claude-code:"))
 
     def test_path_guard_blocks_acceptance_test_writes(self) -> None:
         guard = PathGuard(repo_root=DEMO_REPO, writable_prefixes=("billing",))
@@ -79,6 +118,18 @@ class TestReviewSurface(unittest.TestCase):
         self.assertIn("error handling", detail)
         self.assertIn("backoff", detail)
         self.assertIn("retry count", detail)
+
+    def test_divergence_ignores_word_endings_in_pseudocode(self) -> None:
+        is_txt = (
+            "Computes a fee as amount times rate, capped at 500 and rounded.\n\n"
+            "IF amount < 0\n  RAISE ValueError\nRETURN round_currency(raw_fee)"
+        )
+        ought_txt = (
+            "Computes transaction fees using Decimal arithmetic, caps fees at 500.00, "
+            "and rounds to 2 decimal places using HALF_UP rounding."
+        )
+        self.assertEqual(detect_divergence(is_txt, ought_txt), (False, ""))
+        self.assertTrue(detect_divergence("Sends a welcome email to each new user.", ought_txt)[0])
 
     def test_role_memory_verification_and_design_conflict(self) -> None:
         from revsurf.model.types import AgentRunRecord, ToolCallRecord
@@ -157,6 +208,135 @@ class TestReviewSurface(unittest.TestCase):
             self.assertEqual(node_json["state"], "needs_correction")
             self.assertIsNotNone(node_json["is"])
             self.assertIsNotNone(node_json["ought"])
+
+    def test_hidden_material_never_reaches_blind_agents(self) -> None:
+        """Plant a unique phrase in each hidden source and inspect every prompt actually sent."""
+        nid = "billing.retry:with_backoff"
+        prompts: list[BuiltPrompt] = []
+        real_complete = FakeLLMClient.complete
+
+        def spy(client: FakeLLMClient, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+            prompts.append(prompt)
+            return real_complete(client, prompt, max_tokens)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(
+                DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__")
+            )
+
+            def plant(rel: str, old: str, new: str) -> None:
+                text = (repo / rel).read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                (repo / rel).write_text(text.replace(old, new, 1), encoding="utf-8")
+
+            plant("billing/retry.py", '"""Retry a callable.', '"""CANARY_DOCSTRING')
+            plant("billing/retry.py", "# noqa: BLE001", "# CANARY_COMMENT")
+            plant("billing/retry.py", "last_error", "canary_code = 1\n    last_error")
+            plant(".review/ought/billing.md", "Retries 3×", "CANARY_DESIGN Retries 3×")
+            dev_test = "tests/developer/test_billing_developer.py"
+            plant(dev_test, "def test_", "CANARY_DEVTEST = 1\n\n\ndef test_")
+
+            cfg = EngineConfig(repo_root=repo, offline=True)
+            with mock.patch.object(FakeLLMClient, "complete", spy):
+                analyse_repository(cfg)
+                run_task_loop(cfg, node_id=nid, objective="CANARY_OBJECTIVE")
+
+        def sent_to(role: str) -> str:
+            return "\n".join(
+                "\n".join([*(b.text for b in p.system_blocks), p.task_text])
+                for p in prompts
+                if p.role == role
+            )
+
+        summary, qa = sent_to("blind_summary"), sent_to("qa")
+        # Positive controls: each agent does get its own source of truth.
+        self.assertIn("canary_code", summary)
+        self.assertIn("CANARY_DESIGN", qa)
+        for hidden in ("DESIGN", "DOCSTRING", "COMMENT", "DEVTEST", "OBJECTIVE"):
+            self.assertNotIn(f"CANARY_{hidden}", summary)
+        self.assertNotIn("canary_code", qa)
+        for hidden in ("DOCSTRING", "COMMENT", "DEVTEST", "OBJECTIVE"):
+            self.assertNotIn(f"CANARY_{hidden}", qa)
+
+    def test_containers_get_summaries_and_graphs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(
+                DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__")
+            )
+            (repo / "billing" / "account.py").write_text(
+                "class Account:\n    def close(self) -> None:\n        return None\n",
+                encoding="utf-8",
+            )
+            cfg = EngineConfig(repo_root=repo, offline=True)
+            out = Path(tmp) / "data"
+
+            def summaries() -> dict[str, dict[str, str]]:
+                analyse_repository(cfg, run_tests=False)
+                export_static_site_data(cfg, out)
+                index = json.loads((out / "nodes" / "index.json").read_text())
+                return {
+                    nid: json.loads((out / rel).read_text())["is"] for nid, rel in index.items()
+                }
+
+            first = summaries()
+            self.assertEqual([nid for nid, summary in first.items() if summary is None], [])
+
+            # Each container has a graph that flags its direct neighbours as external.
+            graph = json.loads((out / "graph" / "billing.retry.json").read_text())
+            external = {n["id"]: n["external"] for n in graph["nodes"]}
+            self.assertFalse(external["billing.retry:with_backoff"])
+            self.assertTrue(external["ledger.reconcile:reconcile"])
+            self.assertTrue((out / "graph" / "billing.account__Account.json").exists())
+
+            # Changing a module refreshes it and its package, and nothing unrelated.
+            fees = repo / "billing" / "fees.py"
+            fees.write_text(fees.read_text() + "\n\nEXTRA = 1\n", encoding="utf-8")
+            second = summaries()
+            version = "prompt_version"
+            changed = {nid for nid in first if first[nid][version] != second[nid][version]}
+            self.assertEqual(changed, {"billing", "billing.fees"})
+
+    def test_very_large_containers_are_reduced_to_an_outline(self) -> None:
+        source = "def f(x):\n    return SECRET_BODY + x\n"
+        small = blind_container_prompt("module", "m", [("m.py", source)])
+        large = blind_container_prompt("module", "m", [("m.py", source + "Y = 1\n" * 20_000)])
+        self.assertIn("SECRET_BODY", small.task_text)
+        self.assertNotIn("SECRET_BODY", large.task_text)
+        self.assertIn("def f(x):", large.task_text)
+
+    def test_design_edit_rechecks_drift_without_new_model_calls(self) -> None:
+        nid = "billing.retry:with_backoff"
+        original = "Retries 3× with exponential backoff and re-raises on final failure."
+        matching = (
+            "Retries up to 5 times with a fixed 2-second delay, "
+            "then swallows the final exception and returns None."
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(
+                DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__")
+            )
+            cfg = EngineConfig(repo_root=repo, offline=True)
+            ought = repo / ".review" / "ought" / "billing.md"
+            source = ought.read_text(encoding="utf-8")
+            self.assertIn(original, source)
+
+            def drifts() -> bool:
+                run_id = analyse_repository(cfg, run_tests=False).run_id
+                with ReviewDatabase(cfg.index_db_path) as db:
+                    reasons = db.get_review_states(run_id)[nid].reasons
+                return "diverges" in {r.kind for r in reasons}
+
+            self.assertTrue(drifts())
+            with mock.patch.object(
+                FakeLLMClient, "complete", side_effect=AssertionError("unexpected model call")
+            ):
+                ought.write_text(source.replace(original, matching), encoding="utf-8")
+                self.assertFalse(drifts())
+                ought.write_text(source, encoding="utf-8")
+                self.assertTrue(drifts())
 
     def test_loop_runs_and_resumes_from_checkpoint(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

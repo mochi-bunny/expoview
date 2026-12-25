@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from revsurf.agents.llm import LLMError
 from revsurf.config import EngineConfig
 from revsurf.export.static import export_static_site_data
 from revsurf.pipeline import accept_node, analyse_repository, run_task_loop
@@ -23,6 +24,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_analyse = sub.add_parser("analyse", help="Analyse a repository into .review/cache/index.db")
     p_analyse.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_analyse.add_argument("--offline", action="store_true", help="Use recorded-response fake LLM")
+    p_analyse.add_argument(
+        "--provider",
+        choices=("anthropic", "claude-code"),
+        default="anthropic",
+        help="anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login",
+    )
     p_analyse.add_argument("--no-ai", action="store_true", help="Skip blind summary generation")
     p_analyse.add_argument("--no-tests", action="store_true", help="Skip running test suites")
 
@@ -45,6 +52,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_loop.add_argument("--objective", type=str, default="Implement ratified design contract")
     p_loop.add_argument("--thread-id", type=str, default=None)
     p_loop.add_argument("--offline", action="store_true")
+    p_loop.add_argument(
+        "--provider",
+        choices=("anthropic", "claude-code"),
+        default="anthropic",
+        help="anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login",
+    )
 
     p_serve = sub.add_parser("serve", help="Run optional local FastAPI server")
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
@@ -54,11 +67,20 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = _build_parser()
-    args = parser.parse_args(argv)
+    args = _build_parser().parse_args(argv)
+    try:
+        return _run(args)
+    except LLMError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _run(args: argparse.Namespace) -> int:
 
     if args.command == "analyse":
-        cfg = EngineConfig(repo_root=args.repo.resolve(), offline=args.offline)
+        cfg = EngineConfig(
+            repo_root=args.repo.resolve(), offline=args.offline, provider=args.provider
+        )
         summary = analyse_repository(
             cfg,
             run_ai_summaries=not args.no_ai,
@@ -113,7 +135,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "loop":
-        cfg = EngineConfig(repo_root=args.repo.resolve(), offline=args.offline)
+        cfg = EngineConfig(
+            repo_root=args.repo.resolve(), offline=args.offline, provider=args.provider
+        )
         res = run_task_loop(
             cfg,
             node_id=args.node_id,
