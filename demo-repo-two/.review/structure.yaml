@@ -1,0 +1,16 @@
+version: "v1"
+owners:
+  catalog: "catalog-team"
+  cart: "checkout-team"
+  shipping: "logistics-team"
+writable_paths:
+  catalog: ["catalog"]
+  cart: ["cart"]
+  shipping: ["shipping"]
+forbidden_imports:
+  - from: "catalog.search"
+    to: "shipping"
+    clause_id: "S-LAYER-01"
+    reason: "Product search must not depend on shipping code"
+prohibited_dirs:
+  - "misc"
