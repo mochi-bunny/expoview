@@ -191,14 +191,27 @@ button, select {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: stable; /* opening a card must not narrow the columns */
+  container-type: inline-size;
+  cursor: grab;
+  /* No scrollbars: scroll or drag to move. An edge fades when there is more beyond it. */
+  scrollbar-width: none;
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent),
+    linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
+  mask-composite: intersect;
   padding: 12px;
 }
 
-#graph-canvas { position: relative; min-width: min-content; }
+.graph-stage::-webkit-scrollbar { display: none; }
+.graph-stage.dragging { cursor: grabbing; user-select: none; }
+.drop { cursor: auto; }
+
+/* The canvas is scaled; the sizer takes up its scaled size so scrolling matches what is shown. */
+#graph-sizer { margin: 0 auto; }
+#graph-canvas { position: relative; min-width: min-content; transform-origin: 0 0; }
 #graph-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-#graph-columns { display: flex; justify-content: center; align-items: flex-start; gap: 96px; padding: 4px 64px 24px 4px; }
-.column { flex: 0 1 320px; min-width: 240px; display: flex; flex-direction: column; gap: 14px; }
+#graph-columns { display: flex; justify-content: center; align-items: flex-start; gap: clamp(52px, 9cqw, 96px); padding: 4px clamp(48px, 7cqw, 64px) 24px 4px; }
+.column { flex: 0 1 320px; min-width: 190px; display: flex; flex-direction: column; gap: 14px; }
 
 /* A node is a header button with an optional dropdown and, for modules, its parts below. */
 .node { position: relative; border-radius: 10px; }
@@ -270,6 +283,8 @@ button, select {
 .drift strong { color: var(--rs-needs-correction); }
 .card-review:not(:empty) { margin-top: 12px; }
 #collapse-all { margin-left: auto; }
+.zoom-controls { display: flex; gap: 4px; }
+#zoom-reset { min-width: 52px; font-variant-numeric: tabular-nums; }
 #collapse-all[hidden] { display: inline-block; visibility: hidden; } /* keeps its space */
 @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 
@@ -384,5 +399,4 @@ button, select {
 
 @media (max-width: 1050px) {
   .workspace { grid-template-columns: 160px minmax(0, 1fr) 320px; }
-  #graph-columns { gap: 72px; }
 }

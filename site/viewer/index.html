@@ -35,11 +35,19 @@
         <span class="overlay-title">Show (up to 2)</span>
         <div id="overlay-toggles" class="overlay-toggles"></div>
         <button type="button" id="collapse-all" hidden>Close all cards</button>
+        <div class="zoom-controls" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="zoom-reset" title="Back to 100%">100%</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" id="zoom-fit" title="Show the whole graph">Fit</button>
+        </div>
       </div>
       <div class="graph-stage">
-        <div id="graph-canvas">
-          <div id="graph-columns"></div>
-          <svg id="graph-edges" aria-hidden="true"></svg>
+        <div id="graph-sizer">
+          <div id="graph-canvas">
+            <div id="graph-columns"></div>
+            <svg id="graph-edges" aria-hidden="true"></svg>
+          </div>
         </div>
       </div>
       <div class="legend" id="legend">

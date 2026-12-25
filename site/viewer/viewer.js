@@ -61,6 +61,7 @@ const state = {
   activeOverlays: [],
   overlayData: new Map(),
   selectedNodeId: null,
+  zoom: 1,
   cards: new Map(), // node id -> elements of its card in the graph
   agents: [],
   session: { writable: false, reviewer: "" },
@@ -261,9 +262,9 @@ function drawEdges() {
     if (!card) return null;
     const h = card.head.getBoundingClientRect();
     return {
-      left: h.left - origin.left,
-      right: h.right - origin.left,
-      y: h.top - origin.top + h.height / 2,
+      left: (h.left - origin.left) / state.zoom,
+      right: (h.right - origin.left) / state.zoom,
+      y: (h.top - origin.top + h.height / 2) / state.zoom,
       col: packageOf(id),
     };
   };
@@ -294,6 +295,113 @@ function drawEdges() {
     const b = box(d.dst);
     if (a && b) svg.append(svgEl("path", { d: edgePath(a, b), class: "edge duplicate" }));
   }
+}
+
+// ---------- Moving around without scrollbars ----------
+
+function updateFades() {
+  const stage = document.querySelector(".graph-stage");
+  const fade = (side, hidden) => stage.style.setProperty(`--fade-${side}`, hidden > 1 ? "28px" : "0px");
+  fade("top", stage.scrollTop);
+  fade("bottom", stage.scrollHeight - stage.clientHeight - stage.scrollTop);
+  fade("left", stage.scrollLeft);
+  fade("right", stage.scrollWidth - stage.clientWidth - stage.scrollLeft);
+}
+
+const ZOOM_MIN = 0.4;
+const ZOOM_MAX = 2;
+
+// Zooming scales the drawing as a whole, so cards never re-wrap or change places.
+function applyZoom() {
+  const stage = document.querySelector(".graph-stage");
+  const canvas = document.getElementById("graph-canvas");
+  const sizer = document.getElementById("graph-sizer");
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft) * 2;
+  canvas.style.width = `${stage.clientWidth - pad}px`;
+  canvas.style.transform = `scale(${state.zoom})`;
+  sizer.style.width = `${canvas.offsetWidth * state.zoom}px`;
+  sizer.style.height = `${canvas.offsetHeight * state.zoom}px`;
+  document.getElementById("zoom-reset").textContent = `${Math.round(state.zoom * 100)}%`;
+  document.getElementById("zoom-out").disabled = state.zoom <= ZOOM_MIN;
+  document.getElementById("zoom-in").disabled = state.zoom >= ZOOM_MAX;
+  updateFades();
+}
+
+// Keeps the point at (x, y) on screen in place; defaults to the middle of the graph.
+function zoomTo(zoom, x, y) {
+  const stage = document.querySelector(".graph-stage");
+  const canvas = document.getElementById("graph-canvas");
+  const view = stage.getBoundingClientRect();
+  const px = x ?? view.left + view.width / 2;
+  const py = y ?? view.top + view.height / 2;
+  const before = canvas.getBoundingClientRect();
+  const old = state.zoom;
+  state.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+  const ratio = state.zoom / old;
+  applyZoom();
+  const after = canvas.getBoundingClientRect();
+  stage.scrollBy(
+    after.left + (px - before.left) * ratio - px,
+    after.top + (py - before.top) * ratio - py
+  );
+}
+
+function zoomToFit() {
+  const stage = document.querySelector(".graph-stage");
+  const canvas = document.getElementById("graph-canvas");
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft) * 2;
+  zoomTo(
+    Math.min(
+      1,
+      (stage.clientWidth - pad) / canvas.offsetWidth,
+      (stage.clientHeight - pad) / canvas.offsetHeight
+    )
+  );
+  stage.scrollTo(0, 0);
+}
+
+function setUpZoom() {
+  const step = (dir) => zoomTo((Math.round(state.zoom * 10) + dir) / 10);
+  document.getElementById("zoom-out").onclick = () => step(-1);
+  document.getElementById("zoom-in").onclick = () => step(1);
+  document.getElementById("zoom-reset").onclick = () => zoomTo(1);
+  document.getElementById("zoom-fit").onclick = zoomToFit;
+  // Browsers report a trackpad pinch as a wheel event with ctrlKey set.
+  document.querySelector(".graph-stage").addEventListener(
+    "wheel",
+    (ev) => {
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
+      const delta = Math.max(-50, Math.min(50, ev.deltaY));
+      zoomTo(state.zoom * Math.exp(-delta * 0.01), ev.clientX, ev.clientY);
+    },
+    { passive: false }
+  );
+}
+
+function setUpPanning() {
+  const stage = document.querySelector(".graph-stage");
+  let last = null;
+  stage.addEventListener("scroll", updateFades, { passive: true });
+  new ResizeObserver(applyZoom).observe(stage);
+  stage.addEventListener("pointerdown", (ev) => {
+    // Touch already scrolls, and text in an open card must stay selectable.
+    if (ev.pointerType !== "mouse" || ev.button !== 0 || ev.target.closest("button, .drop")) return;
+    last = { x: ev.clientX, y: ev.clientY };
+    stage.setPointerCapture(ev.pointerId);
+    stage.classList.add("dragging");
+  });
+  stage.addEventListener("pointermove", (ev) => {
+    if (!last) return;
+    stage.scrollBy(last.x - ev.clientX, last.y - ev.clientY);
+    last = { x: ev.clientX, y: ev.clientY };
+  });
+  const stop = () => {
+    last = null;
+    stage.classList.remove("dragging");
+  };
+  stage.addEventListener("pointerup", stop);
+  stage.addEventListener("pointercancel", stop);
 }
 
 // ---------- Dropdown inside a card ----------
@@ -877,8 +985,13 @@ async function init() {
 
   document.getElementById("collapse-all").onclick = () =>
     [...state.cards.keys()].filter(isOpen).forEach((id) => setOpen(id, false));
+  setUpZoom();
+  setUpPanning();
   // Redraw lines whenever a card opens, a form appears or the window changes size.
-  new ResizeObserver(drawEdges).observe(document.getElementById("graph-columns"));
+  new ResizeObserver(() => {
+    applyZoom();
+    drawEdges();
+  }).observe(document.getElementById("graph-columns"));
 
   renderOverlayToggles();
   showGraph(root);
