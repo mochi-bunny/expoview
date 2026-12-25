@@ -17,10 +17,10 @@
   "id": "billing.helpers:round_currency",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds a Decimal monetary amount to two decimal places using ROUND_HALF_UP."
+    "text": "Rounds value to two decimal places, half up, returning any zero result as Decimal('0.00'); errors from quantize propagate unhandled.\n\nSET quant to Decimal 0.01\nSET normalized to value quantized to quant, rounding half up\nIF normalized equals Decimal -0.00\n  RETURN Decimal 0.00\nRETURN normalized"
   },
   "kind": "function",
   "label": "round_currency",
@@ -46,5 +46,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0008"
 }

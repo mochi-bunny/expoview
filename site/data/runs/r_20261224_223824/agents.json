@@ -1,0 +1,98 @@
+[
+  {
+    "agent_run_id": "ar_0001",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 645,
+    "cost": 0.000266,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "billing.charge:run_charge",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0002",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 606,
+    "cost": 0.000294,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "billing.fees:compute_fee",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0003",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 530,
+    "cost": 0.000167,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "billing.fees:fee_preview_with_ledger",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0004",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 582,
+    "cost": 0.000166,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "billing.helpers:round_currency",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0005",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 696,
+    "cost": 0.000145,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "billing.retry:with_backoff",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0006",
+    "cache_creation_tokens": 362,
+    "cache_read_tokens": 694,
+    "cost": 0.000297,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "ledger.post:post_entry",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0007",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 715,
+    "cost": 0.000338,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "ledger.reconcile:reconcile",
+    "tool_calls": []
+  },
+  {
+    "agent_run_id": "ar_0008",
+    "cache_creation_tokens": 363,
+    "cache_read_tokens": 577,
+    "cost": 0.000573,
+    "input_tokens": 2,
+    "model": "claude-code:claude-haiku-5-5",
+    "prefix_hash": "sha256:4cf6f419dcd1e90dbbcd5a65f4ba6c2148a91c3946746d63b07fce5619185de6",
+    "role": "blind_summary",
+    "task_node_id": "ledger.utils:round_money",
+    "tool_calls": []
+  }
+]

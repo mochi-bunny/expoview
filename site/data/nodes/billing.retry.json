@@ -15,7 +15,13 @@
     }
   },
   "id": "billing.retry",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-a093486e41c9",
+    "ratified_by": [],
+    "text": "Calls a zero-argument function up to a set number of times, pausing between failed attempts, and returns its result or None.\n\nDEFINE with_backoff\n  Calls fn up to 5 times, fixed 2.0s sleep between failures; swallows Exceptions, returns None."
+  },
   "kind": "module",
   "label": "retry",
   "ought": null,
@@ -27,5 +33,5 @@
     27
   ],
   "state": "needs_correction",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0009"
 }

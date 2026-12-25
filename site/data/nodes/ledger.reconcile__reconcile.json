@@ -17,10 +17,10 @@
   "id": "ledger.reconcile:reconcile",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Reconciles ledger entries against billing totals and flags any discrepancy above the tolerance threshold."
+    "text": "Compares expected and observed totals within tolerance, posts an entry if balanced via with_backoff, and returns a result dict or a fallback; errors propagate.\n\ndiff = absolute value of (expected_total - observed_total)\nbalanced = diff <= tolerance\nDEFINE _finalize:\n  IF balanced\n    entry = post_entry(account_id, expected_total, expected_total)\n  ELSE\n    entry = None\n  RETURN {account_id, balanced, diff, entry}\nresult = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced: False, diff}"
   },
   "kind": "function",
   "label": "reconcile",
@@ -49,5 +49,5 @@
     32
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0015"
 }

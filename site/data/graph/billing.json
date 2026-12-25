@@ -49,6 +49,18 @@
       "weight": 1
     },
     {
+      "dst": "ledger",
+      "kind": "imports",
+      "src": "billing.fees",
+      "weight": 1
+    },
+    {
+      "dst": "ledger.post",
+      "kind": "imports",
+      "src": "billing.fees",
+      "weight": 1
+    },
+    {
       "dst": "billing.helpers:round_currency",
       "kind": "calls",
       "src": "billing.fees:compute_fee",
@@ -71,10 +83,35 @@
       "kind": "contains",
       "src": "billing.retry",
       "weight": 1
+    },
+    {
+      "dst": "billing",
+      "kind": "imports",
+      "src": "ledger.post",
+      "weight": 1
+    },
+    {
+      "dst": "billing.fees",
+      "kind": "imports",
+      "src": "ledger.post",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry",
+      "kind": "imports",
+      "src": "ledger.reconcile",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry:with_backoff",
+      "kind": "calls",
+      "src": "ledger.reconcile:reconcile",
+      "weight": 1
     }
   ],
   "nodes": [
     {
+      "external": false,
       "has_children": true,
       "id": "billing",
       "kind": "module",
@@ -84,6 +121,7 @@
       "state": "needs_correction"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.charge",
       "kind": "module",
@@ -93,6 +131,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.charge:run_charge",
       "kind": "function",
@@ -102,6 +141,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.fees",
       "kind": "module",
@@ -111,6 +151,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.fees:compute_fee",
       "kind": "function",
@@ -120,6 +161,7 @@
       "state": "created"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.fees:fee_preview_with_ledger",
       "kind": "function",
@@ -129,6 +171,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.helpers",
       "kind": "module",
@@ -138,6 +181,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.helpers:round_currency",
       "kind": "function",
@@ -147,6 +191,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.retry",
       "kind": "module",
@@ -156,6 +201,7 @@
       "state": "needs_correction"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.retry:with_backoff",
       "kind": "function",
@@ -163,8 +209,48 @@
       "parent": "billing.retry",
       "path": "billing/retry.py",
       "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "ledger",
+      "kind": "module",
+      "label": "ledger",
+      "parent": null,
+      "path": "ledger/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "ledger.post",
+      "kind": "module",
+      "label": "post",
+      "parent": "ledger",
+      "path": "ledger/post.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "ledger.reconcile",
+      "kind": "module",
+      "label": "reconcile",
+      "parent": "ledger",
+      "path": "ledger/reconcile.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "ledger.reconcile:reconcile",
+      "kind": "function",
+      "label": "reconcile",
+      "parent": "ledger.reconcile",
+      "path": "ledger/reconcile.py",
+      "state": "unverified"
     }
   ],
-  "run_id": "r_20261224_141609",
+  "run_id": "r_20261225_015957",
   "scope": "billing"
 }

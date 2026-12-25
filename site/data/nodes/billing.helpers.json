@@ -15,7 +15,13 @@
     }
   },
   "id": "billing.helpers",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-c78a4ff05f29",
+    "ratified_by": [],
+    "text": "The module provides one function that rounds a Decimal amount to two decimal places, half-up, returning zero rather than negative zero.\n\nDEFINE round_currency\n  Rounds Decimal to 2 places, half-up; maps -0.00 to 0.00; may raise InvalidOperation."
+  },
   "kind": "module",
   "label": "helpers",
   "ought": null,
@@ -27,5 +33,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0007"
 }

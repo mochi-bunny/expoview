@@ -17,10 +17,10 @@
   "id": "billing.retry:with_backoff",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Retries up to 5 times with a fixed 2-second delay between attempts and swallows the final exception by returning None."
+    "text": "Retries fn up to 5 attempts by default with a fixed 2-second delay, returning its first success or None; errors are swallowed.\n\nFOR attempt from 0 to max_attempts - 1\n  TRY\n    RETURN fn()\n  ON ERROR as exc\n    SET last_error to exc\n    IF attempt is not the last attempt\n      SLEEP delay seconds\nRETURN None"
   },
   "kind": "function",
   "label": "with_backoff",
@@ -55,5 +55,5 @@
     27
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261224_141609/agents#ar_0003"
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0010"
 }

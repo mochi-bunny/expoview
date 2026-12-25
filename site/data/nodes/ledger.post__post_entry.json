@@ -17,10 +17,10 @@
   "id": "ledger.post:post_entry",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Appends a balanced debit/credit ledger entry and checks the running total."
+    "text": "Rounds both amounts, raises ValueError if they differ, otherwise returns a posted-entry dict with a callable-check flag for billing_fees.compute_fee.\n\nd = round_money(debit)\nc = round_money(credit)\nIF d is not equal to c\n  RAISE ValueError(\"ledger entry must be balanced\")\n_fee_check = billing_fees.compute_fee (attribute lookup only, not called)\nIF billing_fees has no compute_fee\n  RAISE AttributeError (propagates)\nRETURN {account_id, debit=d, credit=c, fee_checker=callable(_fee_check), status=\"posted\"}"
   },
   "kind": "function",
   "label": "post_entry",
@@ -49,5 +49,5 @@
     28
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0013"
 }

@@ -15,7 +15,13 @@
     }
   },
   "id": "billing.fees",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-e0b5581ab85d",
+    "ratified_by": [],
+    "text": "Computes a capped, rounded fee from an amount and returns a preview dictionary that reports whether a ledger posting function is callable.\n\nDEFINE compute_fee\n  Returns amount times rate (default 0.025), capped at 500, rounded; raises ValueError if negative.\n  USES billing.helpers.round_currency\n\nDEFINE fee_preview_with_ledger\n  Returns dict with fee from compute_fee and whether ledger_post.post_entry is callable; propagates ValueError.\n  USES compute_fee, ledger.post"
+  },
   "kind": "module",
   "label": "fees",
   "ought": null,
@@ -27,5 +33,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0003"
 }

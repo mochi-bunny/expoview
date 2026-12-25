@@ -17,10 +17,10 @@
   "id": "billing.fees:fee_preview_with_ledger",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Performs deterministic computation on its inputs with no external network calls."
+    "text": "Computes the fee for amount and returns it with a flag saying whether ledger_post.post_entry is callable; errors from either step propagate.\n\nCALL compute_fee(amount), store the result as fee\nCHECK whether ledger_post.post_entry is callable\nRETURN a dict with 'fee' set to fee and 'ledger_ready' set to the check result"
   },
   "kind": "function",
   "label": "fee_preview_with_ledger",
@@ -40,5 +40,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0006"
 }

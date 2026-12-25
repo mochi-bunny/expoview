@@ -1,6 +1,7 @@
 {
   "children": [
     {
+      "external": false,
       "has_children": false,
       "id": "billing.helpers:round_currency",
       "kind": "function",
@@ -11,5 +12,5 @@
     }
   ],
   "root": "billing.helpers",
-  "run_id": "r_20261224_141609"
+  "run_id": "r_20261225_015957"
 }

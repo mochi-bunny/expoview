@@ -16,7 +16,13 @@
     }
   },
   "id": "ledger.reconcile",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-bfffc1de5ac9",
+    "ratified_by": [],
+    "text": "Checks whether an account's expected and observed totals match within tolerance, posting a ledger entry if so, retrying via with_backoff.\n\nDEFINE reconcile\n  Returns balance dict; balanced if diff \u2264 0.01 default; falsy retry result gives unbalanced fallback.\n  USES _finalize, billing.retry.with_backoff\n\nDEFINE _finalize\n  Posts entry with expected_total twice if balanced, else None; no exception handling.\n  USES ledger.post.post_entry"
+  },
   "kind": "module",
   "label": "reconcile",
   "ought": null,
@@ -35,5 +41,5 @@
     32
   ],
   "state": "needs_correction",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0014"
 }

@@ -17,10 +17,10 @@
   "id": "billing.charge:run_charge",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Executes a billing charge through retry.with_backoff, computes the fee, and returns a charge receipt dictionary."
+    "text": "Computes a fee, submits amount plus fee through with_backoff, and returns the receipt or a failed dict if that is falsy.\n\nfee = compute_fee(amount)\ntotal = amount + fee\ndefine _submit, which returns {customer_id, amount, fee, total, status: \"charged\"}\nreceipt = with_backoff(_submit)\nIF receipt is truthy\n  RETURN receipt\nELSE\n  RETURN {customer_id, status: \"failed\"}\nExceptions from compute_fee or with_backoff are not caught here."
   },
   "kind": "function",
   "label": "run_charge",
@@ -49,5 +49,5 @@
     26
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0004"
 }

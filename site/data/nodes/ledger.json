@@ -16,7 +16,13 @@
     }
   },
   "id": "ledger",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-e48307cdf9fe",
+    "ratified_by": [],
+    "text": "The ledger package builds balanced two-decimal entries and reconciles expected totals against observed totals.\n\nDEFINE ledger.post\n  Rounds debit and credit to cents; raises ValueError if unequal; returns posted dict.\n  USES billing.fees.compute_fee, ledger.utils.round_money\n\nDEFINE ledger.reconcile\n  Default tolerance 0.01; posts balanced entry via with_backoff, else unbalanced result.\n  USES billing.retry.with_backoff, ledger.post.post_entry\n\nDEFINE ledger.utils\n  Rounds half-up to cents; -0.00 becomes 0.00; raises InvalidOperation on infinity or >28 digits."
+  },
   "kind": "module",
   "label": "ledger",
   "ought": null,
@@ -28,5 +34,5 @@
     1
   ],
   "state": "needs_correction",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261225_015957/agents#ar_0011"
 }
