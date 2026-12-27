@@ -9,7 +9,6 @@ from ledger.post import post_entry
 
 # revsurf: node=billing.retry:with_backoff
 def test_dev_retry_returns_none_after_5_attempts() -> None:
-    # SEEDED ROW-TWO CASE: developer test inherited the drifted bug and PASSES.
     calls = 0
 
     def fail() -> None:

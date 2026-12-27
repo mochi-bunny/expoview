@@ -3,7 +3,7 @@
   "all_states": [
     "unverified"
   ],
-  "content_hash": "sha256:393f0b892200d128e967e2c8bbc2d971d8c60513efb36b28f10f3399a62be010",
+  "content_hash": "sha256:5cbb403959fdf1eed80c08b9a90ed299359c1082a4c5bc0a831a0b0e04e23cd8",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds a Decimal amount to two decimal places using half-up rounding, returns it as Decimal('0.00') if the result is negative zero, and otherwise returns the rounded value.\n\n```\nSET precision to 0.01\nSET rounded to amount quantized to precision, rounding half up\nIF rounded equals -0.00\n  RETURN 0.00\nRETURN rounded\n```"
+    "text": "Rounds amount to two decimal places, half up, and returns it with any zero result normalized to 0.00.\n\nSET precision to Decimal 0.01\nSET rounded to amount quantized to precision, rounding half up\nIF rounded equals Decimal -0.00\n  RETURN Decimal 0.00\nRETURN rounded"
   },
   "kind": "function",
   "label": "round_money",
@@ -47,5 +47,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0017"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0017"
 }

@@ -20,9 +20,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-e48307cdf9fe",
+    "prompt_version": "is-container-v1-6c1efa2e87e6",
     "ratified_by": [],
-    "text": "The `ledger` package posts balanced entries after rounding amounts to cents, and reconciles expected against observed totals.\n\nDEFINE post\n  Rounds to cents; raises ValueError if unequal; returns posted dict, fee_checker only tests callable.\n  USES ledger.utils.round_money, billing.fees.compute_fee\n\nDEFINE reconcile\n  Flags totals within tolerance and posts expected_total both sides if balanced; retry details unseen.\n  USES billing.retry.with_backoff, ledger.post.post_entry\n\nDEFINE utils\n  Quantizes to 0.01 with half-up rounding, converting -0.00 to 0.00."
+    "text": "Ledger package rounds money amounts to cents, posts balanced entries, and reconciles expected against observed totals within a tolerance.\n\nDEFINE ledger.post\n  Rounds both amounts to cents; raises ValueError if unequal; returns dict with 'posted' status.\n  USES ledger.utils.round_money, billing.fees.compute_fee\n\nDEFINE ledger.reconcile\n  Computes absolute difference; if within tolerance, posts balanced entry; returns balanced flag and diff.\n  USES ledger.post.post_entry, billing.retry.with_backoff\n\nDEFINE ledger.utils\n  Quantizes to two decimal places, half-up; maps -0.00 to 0.00; no explicit error handling."
   },
   "kind": "module",
   "label": "ledger",
@@ -35,5 +35,5 @@
     1
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0011"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0011"
 }

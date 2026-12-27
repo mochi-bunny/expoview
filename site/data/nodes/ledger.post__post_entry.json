@@ -4,7 +4,7 @@
     "needs_correction",
     "unverified"
   ],
-  "content_hash": "sha256:e1da113756fc6d45cebbdc7303133cb54dffd50b12672b58e618e831a5e099b7",
+  "content_hash": "sha256:d2855972ce4886c3db3257706c6fa10d7746fa655562459149879106c597cc29",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -22,7 +22,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds both amounts, raises ValueError if they differ, otherwise returns a posted-entry dict with a flag saying whether billing_fees.compute_fee is callable.\nd = round_money(debit)\nc = round_money(credit)\nIF d != c\n  RAISE ValueError(\"ledger entry must be balanced\")\nfee_check = billing_fees.compute_fee (reference only, not called)\nRETURN {account_id, debit: d, credit: c, fee_checker: callable(fee_check), status: \"posted\"}"
+    "text": "Returns a posted-entry dict for account_id if debit and credit round to the same amount, otherwise raises ValueError.\n\nFUNCTION post_entry(account_id, debit, credit)\n  d = round_money(debit)\n  c = round_money(credit)\n  IF d != c\n    RAISE ValueError(\"ledger entry must be balanced\")\n  fee_check = billing_fees.compute_fee\n  RETURN {account_id, debit: d, credit: c, fee_checker: callable(fee_check), status: \"posted\"}"
   },
   "kind": "function",
   "label": "post_entry",
@@ -40,7 +40,7 @@
   "reasons": [
     {
       "clause_id": null,
-      "detail": "Design: Checks the running total \u2192 Code: No running total check appears in the summary",
+      "detail": "Design: Checks the running total \u2192 Code: No running total is computed or checked anywhere in post_entry",
       "kind": "diverges",
       "test_id": null
     },
@@ -54,8 +54,8 @@
   "signature": "def post_entry(account_id: str, debit: Decimal, credit: Decimal) -> dict[str, object]",
   "span": [
     11,
-    28
+    24
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0021"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0021"
 }

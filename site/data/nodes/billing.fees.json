@@ -3,7 +3,7 @@
   "all_states": [
     "unverified"
   ],
-  "content_hash": "sha256:867e00120b84602892280457a984c48f467bfb05de72c22507534387651092b4",
+  "content_hash": "sha256:e8433940d099f1cbe1e1f5fb0eba92342c0b23078b0c5d5006db3fae332c5e48",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -19,9 +19,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-e0b5581ab85d",
+    "prompt_version": "is-container-v1-5e4fb4e4d995",
     "ratified_by": [],
-    "text": "Computes a capped 2.5% currency fee for a non-negative amount and reports whether the ledger posting function is available.\n\nDEFINE compute_fee\n  ValueError if amount negative; else amount times rate (default 0.025), capped at 500, rounded.\n  USES billing.helpers.round_currency\nDEFINE fee_preview_with_ledger\n  Returns fee and ledger_ready flag; propagates ValueError, or AttributeError if post_entry missing.\n  USES compute_fee, ledger.post"
+    "text": "Computes a capped, rounded 2.5% fee on a non-negative amount and builds a preview dictionary that reports whether a ledger attribute is callable.\n\nDEFINE compute_fee\n  Raises ValueError if amount is negative; returns amount times rate, capped at 500, rounded.\n  USES round_currency\n\nDEFINE fee_preview_with_ledger\n  Returns fee from compute_fee and whether ledger_post.post_entry is callable; AttributeError if absent.\n  USES compute_fee, ledger.post"
   },
   "kind": "module",
   "label": "fees",
@@ -34,5 +34,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0003"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0003"
 }

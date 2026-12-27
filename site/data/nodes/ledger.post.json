@@ -3,7 +3,7 @@
   "all_states": [
     "needs_correction"
   ],
-  "content_hash": "sha256:636fb2d55cb9aad89762b313dacb586582260a67a482192ea5f7c5c66f05df66",
+  "content_hash": "sha256:785ad26eebc087abddab269d87e1e44805eeb22310139f7b63708ba692e7020b",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -19,9 +19,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-3e626e154393",
+    "prompt_version": "is-container-v1-269964e5018e",
     "ratified_by": [],
-    "text": "Validates that a debit and credit amount match after rounding, then returns a posted ledger entry dict.\n\nDEFINE post_entry\n  Rounds both amounts, raises ValueError if unequal, returns dict; fee_checker is True if compute_fee callable.\n  USES ledger.utils.round_money, billing.fees.compute_fee"
+    "text": "Validates that a debit and credit amount match after rounding, then returns a posted ledger entry record.\n\nDEFINE post_entry\n  Rounds both amounts; raises ValueError if unequal; returns dict incl. callable-check flag and status 'posted'.\n  USES ledger.utils.round_money, billing.fees.compute_fee"
   },
   "kind": "module",
   "label": "post",
@@ -31,8 +31,8 @@
   "signature": "module ledger.post",
   "span": [
     1,
-    28
+    24
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0012"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0012"
 }

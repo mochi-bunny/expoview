@@ -3,7 +3,7 @@
   "all_states": [
     "needs_correction"
   ],
-  "content_hash": "sha256:257fb03bb6889a03643e40ef2b5f9fe787423ec19514d347c4774093a79bf1f2",
+  "content_hash": "sha256:ed4c6bec809b317a14433d8ba37802af5dc72212be7aca986fc9f0fec213fdf5",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -19,9 +19,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-a093486e41c9",
+    "prompt_version": "is-container-v1-0effa575ac74",
     "ratified_by": [],
-    "text": "Module `billing.retry` provides `with_backoff`, which calls a zero-argument function repeatedly with a fixed delay between failures and returns its result or None.\n\nDEFINE with_backoff\n  Up to 5 attempts (default), fixed 2.0 s sleep between; swallows final error, returns None."
+    "text": "Calls a no-argument function up to five times by default, returning its first success or None if all attempts raise.\n\nDEFINE with_backoff\n  Tries fn 5 times (max_attempts), fixed 2.0 s sleeps; swallows final error, returns None."
   },
   "kind": "module",
   "label": "retry",
@@ -31,8 +31,8 @@
   "signature": "module billing.retry",
   "span": [
     1,
-    27
+    22
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0009"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0009"
 }

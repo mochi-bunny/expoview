@@ -3,7 +3,7 @@
   "all_states": [
     "unverified"
   ],
-  "content_hash": "sha256:19c6514fc79450d12c0f8355d67b2a211352d6e5ebb81c5a5398d6fa0e33f6c7",
+  "content_hash": "sha256:132ec7131f3a5fbab841ded76b2d2b91066c676678d28da101248048c0ae960f",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -19,9 +19,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-7a19cac1e9b1",
+    "prompt_version": "is-container-v1-1e8955f0d91f",
     "ratified_by": [],
-    "text": "Provides one function that rounds a Decimal amount to cents using half-up rounding.\n\nDEFINE round_money\n  Quantizes a Decimal to 0.01 with half-up rounding, returning 0.00 for -0.00."
+    "text": "Rounds a Decimal amount to two decimal places, half up, and turns negative zero into 0.00.\n\nDEFINE round_money\n  Quantizes amount to 0.01 with half-up rounding; returns 0.00 instead of -0.00; no input checks."
   },
   "kind": "module",
   "label": "utils",
@@ -34,5 +34,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0016"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0016"
 }

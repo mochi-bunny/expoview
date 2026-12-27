@@ -4,12 +4,12 @@
   "design_version": "v7",
   "harness_version": "h1",
   "node_count": 17,
-  "run_id": "r_20261227_171718",
-  "started_at": "2026-12-27T17:17:18Z",
+  "run_id": "r_20261227_190820",
+  "started_at": "2026-12-27T19:08:20Z",
   "state_counts": {
     "created": 1,
-    "needs_correction": 8,
-    "unverified": 8
+    "needs_correction": 7,
+    "unverified": 9
   },
   "status": "completed"
 }

@@ -1,4 +1,4 @@
-"""Retry helper (contains intentional row-two drift bug)."""
+"""Retry helper."""
 
 from __future__ import annotations
 
@@ -9,12 +9,7 @@ T = TypeVar("T")
 
 
 def with_backoff(fn: Callable[[], T], max_attempts: int = 5, delay: float = 2.0) -> T | None:
-    """Retry a callable.
-
-    SEEDED DRIFT: Ratified design specifies 3 attempts, exponential backoff,
-    and re-raising on final failure. This implementation retries 5 times with
-    a fixed 2s delay and swallows the final exception by returning None.
-    """
+    """Retry a callable."""
     last_error: Exception | None = None
     for attempt in range(max_attempts):
         try:
