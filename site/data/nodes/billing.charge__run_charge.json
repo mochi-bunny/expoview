@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Computes fee and total, passes a charge-receipt builder to with_backoff, returns it or a failed receipt if falsy; exceptions propagate.\nfee = compute_fee(amount)\ntotal = amount + fee\ndefine _submit, which returns a dict with customer_id, amount, fee, total and status 'charged'\nreceipt = with_backoff(_submit)\nIF receipt is truthy\n  RETURN receipt\nRETURN dict with customer_id and status 'failed'"
+    "text": "Computes a fee and total, submits the charge via with_backoff, and returns the receipt or a failed status dict if none is returned.\n\nfee = CALL compute_fee(amount)\ntotal = amount + fee\nDEFINE _submit, which returns a charged receipt with customer_id, amount, fee, total\nreceipt = CALL with_backoff(_submit)\nIF receipt is truthy\n  RETURN receipt\nRETURN {customer_id, status: \"failed\"}\n(No TRY here: any exception from compute_fee or with_backoff propagates to the caller.)"
   },
   "kind": "function",
   "label": "run_charge",
@@ -50,5 +50,5 @@
     26
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0019"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0018"
 }

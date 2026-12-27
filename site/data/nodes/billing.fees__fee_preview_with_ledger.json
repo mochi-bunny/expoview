@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Returns a dict with the fee from compute_fee(amount) and whether ledger_post.post_entry is callable; exceptions from compute_fee or the lookup propagate unhandled.\n\nfee = CALL compute_fee(amount)\nGET ledger_post.post_entry\nIF the value is callable, flag = true\nELSE flag = false\nRETURN {'fee': fee, 'ledger_ready': flag}"
+    "text": "Returns a dict with the fee from compute_fee(amount) and a flag that is True if ledger_post.post_entry is callable, otherwise False.\n\nfee = compute_fee(amount)\nRETURN {\n  'fee': fee,\n  'ledger_ready': callable(ledger_post.post_entry)\n}"
   },
   "kind": "function",
   "label": "fee_preview_with_ledger",
@@ -41,5 +41,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0006"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0006"
 }

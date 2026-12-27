@@ -1,9 +1,10 @@
 {
   "acceptance": null,
   "all_states": [
-    "needs_correction"
+    "needs_correction",
+    "unverified"
   ],
-  "content_hash": "sha256:defbcc591fa09a4b28fe06c92578c885d0e1a95d6437544236d7437c451a8c0c",
+  "content_hash": "sha256:683ef19b09d89beb9e178b65b73d11247c5a330e2d516eaff52f41a88149ab19",
   "coverage": {
     "acceptance": {
       "failing": 0,
@@ -19,9 +20,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-bfffc1de5ac9",
+    "prompt_version": "is-container-v1-febe666f681d",
     "ratified_by": [],
-    "text": "Checks whether two totals match within a tolerance, posts a balanced entry through with_backoff, and returns a status dictionary.\n\nDEFINE reconcile\n  Sets balanced if difference within tolerance (0.01 default); falls back to unbalanced dict on None.\n  USES _finalize, billing.retry.with_backoff\n\nDEFINE _finalize\n  Posts expected_total as both amounts via post_entry if balanced, else None; exceptions not caught here.\n  USES ledger.post.post_entry"
+    "text": "Compares two totals for an account within a tolerance, posts an entry when balanced, and returns a result dict wrapped in with_backoff.\n\nDEFINE reconcile\n  Returns account, balanced flag, diff and entry; default tolerance 0.01; falsy result gives fallback dict.\n  USES _finalize, billing.retry.with_backoff\n\nDEFINE _finalize\n  Posts entry when balanced; retry count, delay, final error handling not shown.\n  USES ledger.post.post_entry"
   },
   "kind": "module",
   "label": "reconcile",
@@ -38,8 +39,8 @@
   "signature": "module ledger.reconcile",
   "span": [
     1,
-    32
+    31
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0014"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0014"
 }

@@ -1,7 +1,6 @@
 {
   "acceptance": null,
   "all_states": [
-    "needs_correction",
     "unverified"
   ],
   "content_hash": "sha256:742c5f8b6000d73c227bc40072aef98631f5edc4044f5e9d546a54762d92fe39",
@@ -22,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Compares two totals within tolerance; if balanced, posts an entry via with_backoff and returns a summary dict, or an unbalanced dict if that yields nothing.\n\ndiff = ABS(expected_total - observed_total)\nbalanced = diff <= tolerance\nDEFINE _finalize\n  entry = post_entry(account_id, expected_total, expected_total) IF balanced, ELSE None\n  RETURN {account_id, balanced, diff, entry}\nresult = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced: False, diff} (no entry key)"
+    "text": "Compares two totals, posts an expected-total entry if within tolerance, and returns a status dict via with_backoff, or an unbalanced dict if that returns nothing.\n\nSET diff = ABS(expected_total - observed_total)\nSET balanced = diff <= tolerance\nDEFINE _finalize:\n  IF balanced\n    SET entry = post_entry(account_id, expected_total, expected_total)\n  ELSE\n    SET entry = None\n  RETURN {account_id, balanced, diff, entry}\nSET result = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced = False, diff}"
   },
   "kind": "function",
   "label": "reconcile",
@@ -40,12 +39,6 @@
   "reasons": [
     {
       "clause_id": null,
-      "detail": "Design: Within-tolerance pair is reconciled \u2192 Code: returns balanced False if with_backoff result is falsy",
-      "kind": "diverges",
-      "test_id": null
-    },
-    {
-      "clause_id": null,
       "detail": "No acceptance or developer tests cover this node",
       "kind": "no_eval_coverage",
       "test_id": null
@@ -53,9 +46,9 @@
   ],
   "signature": "def reconcile(account_id: str, expected_total: Decimal, observed_total: Decimal, tolerance: Decimal=Decimal('0.01')) -> dict[str, object]",
   "span": [
-    12,
-    32
+    11,
+    31
   ],
-  "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0022"
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0022"
 }

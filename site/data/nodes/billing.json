@@ -20,9 +20,9 @@
   "is": {
     "design_version": "",
     "model": "claude-code:claude-haiku-5-5",
-    "prompt_version": "is-container-v1-e611520b1143",
+    "prompt_version": "is-container-v1-f78268c44add",
     "ratified_by": [],
-    "text": "Builds a customer charge receipt with a capped 2.5% fee, retrying the build up to five times on exception.\n\nDEFINE billing.charge\n  Computes fee and total; raises ValueError if amount negative; returns charged receipt or failed record.\n  USES billing.fees.compute_fee, billing.retry.with_backoff\n\nDEFINE billing.fees\n  Fee is amount\u00d70.025, capped at 500, rounded; negative raises ValueError; preview checks ledger callable.\n  USES billing.helpers.round_currency, ledger.post\n\nDEFINE billing.helpers\n  Rounds value to 2 places, half-up; returns 0.00 instead of -0.00.\n\nDEFINE billing.retry\n  Tries fn 5 times, 2.0 s fixed delay; returns result or None, swallowing errors."
+    "text": "The billing package computes a capped 2.5% fee, rounds it to cents, and submits charges with up to five attempts at fixed delay, swallowing errors.\n\nDEFINE charge\n  Builds receipt with total = amount + fee; returns status 'failed' if retries yield None.\n  USES compute_fee, with_backoff\n\nDEFINE fees\n  2.5% fee capped at 500, rounded; ValueError if negative. Preview returns fee and ledger-callable flag.\n  USES helpers.round_currency, ledger.post\n\nDEFINE helpers\n  Rounds to cents, half-up; converts -0.00 to 0.00.\n\nDEFINE retry\n  Up to 5 attempts, fixed 2.0s delay; swallows errors and returns None if all fail."
   },
   "kind": "module",
   "label": "billing",
@@ -35,5 +35,5 @@
     1
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0001"
+  "trace_ref": "/runs/r_20261227_190820/agents#ar_1798398500288_0001"
 }
