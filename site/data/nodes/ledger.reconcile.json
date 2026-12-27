@@ -1,8 +1,7 @@
 {
   "acceptance": null,
   "all_states": [
-    "needs_correction",
-    "unverified"
+    "needs_correction"
   ],
   "content_hash": "sha256:defbcc591fa09a4b28fe06c92578c885d0e1a95d6437544236d7437c451a8c0c",
   "coverage": {
@@ -22,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-container-v1-bfffc1de5ac9",
     "ratified_by": [],
-    "text": "Checks whether an account's expected and observed totals match within tolerance, posting a ledger entry if so, retrying via with_backoff.\n\nDEFINE reconcile\n  Returns balance dict; balanced if diff \u2264 0.01 default; falsy retry result gives unbalanced fallback.\n  USES _finalize, billing.retry.with_backoff\n\nDEFINE _finalize\n  Posts entry with expected_total twice if balanced, else None; no exception handling.\n  USES ledger.post.post_entry"
+    "text": "Checks whether two totals match within a tolerance, posts a balanced entry through with_backoff, and returns a status dictionary.\n\nDEFINE reconcile\n  Sets balanced if difference within tolerance (0.01 default); falls back to unbalanced dict on None.\n  USES _finalize, billing.retry.with_backoff\n\nDEFINE _finalize\n  Posts expected_total as both amounts via post_entry if balanced, else None; exceptions not caught here.\n  USES ledger.post.post_entry"
   },
   "kind": "module",
   "label": "reconcile",
@@ -42,5 +41,5 @@
     32
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0014"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0014"
 }

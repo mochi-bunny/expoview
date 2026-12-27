@@ -8,9 +8,9 @@
       "label": "reconcile",
       "parent": "ledger.reconcile",
       "path": "ledger/reconcile.py",
-      "state": "unverified"
+      "state": "needs_correction"
     }
   ],
   "root": "ledger.reconcile",
-  "run_id": "r_20261225_015957"
+  "run_id": "r_20261227_171718"
 }

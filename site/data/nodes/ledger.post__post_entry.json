@@ -1,6 +1,7 @@
 {
   "acceptance": null,
   "all_states": [
+    "needs_correction",
     "unverified"
   ],
   "content_hash": "sha256:e1da113756fc6d45cebbdc7303133cb54dffd50b12672b58e618e831a5e099b7",
@@ -21,7 +22,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds both amounts, raises ValueError if they differ, otherwise returns a posted-entry dict with a callable-check flag for billing_fees.compute_fee.\n\nd = round_money(debit)\nc = round_money(credit)\nIF d is not equal to c\n  RAISE ValueError(\"ledger entry must be balanced\")\n_fee_check = billing_fees.compute_fee (attribute lookup only, not called)\nIF billing_fees has no compute_fee\n  RAISE AttributeError (propagates)\nRETURN {account_id, debit=d, credit=c, fee_checker=callable(_fee_check), status=\"posted\"}"
+    "text": "Rounds both amounts, raises ValueError if they differ, otherwise returns a posted-entry dict with a flag saying whether billing_fees.compute_fee is callable.\nd = round_money(debit)\nc = round_money(credit)\nIF d != c\n  RAISE ValueError(\"ledger entry must be balanced\")\nfee_check = billing_fees.compute_fee (reference only, not called)\nRETURN {account_id, debit: d, credit: c, fee_checker: callable(fee_check), status: \"posted\"}"
   },
   "kind": "function",
   "label": "post_entry",
@@ -39,6 +40,12 @@
   "reasons": [
     {
       "clause_id": null,
+      "detail": "Design: Checks the running total \u2192 Code: No running total check appears in the summary",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
       "detail": "Covered only by developer tests; no blind QA acceptance test",
       "kind": "developer_tests_only",
       "test_id": null
@@ -49,6 +56,6 @@
     11,
     28
   ],
-  "state": "unverified",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0013"
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0021"
 }

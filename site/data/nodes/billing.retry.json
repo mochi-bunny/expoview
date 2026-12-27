@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-container-v1-a093486e41c9",
     "ratified_by": [],
-    "text": "Calls a zero-argument function up to a set number of times, pausing between failed attempts, and returns its result or None.\n\nDEFINE with_backoff\n  Calls fn up to 5 times, fixed 2.0s sleep between failures; swallows Exceptions, returns None."
+    "text": "Module `billing.retry` provides `with_backoff`, which calls a zero-argument function repeatedly with a fixed delay between failures and returns its result or None.\n\nDEFINE with_backoff\n  Up to 5 attempts (default), fixed 2.0 s sleep between; swallows final error, returns None."
   },
   "kind": "module",
   "label": "retry",
@@ -34,5 +34,5 @@
     27
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0009"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0009"
 }

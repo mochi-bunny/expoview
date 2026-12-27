@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds value to two decimal places, half up, returning any zero result as Decimal('0.00'); errors from quantize propagate unhandled.\n\nSET quant to Decimal 0.01\nSET normalized to value quantized to quant, rounding half up\nIF normalized equals Decimal -0.00\n  RETURN Decimal 0.00\nRETURN normalized"
+    "text": "Rounds a Decimal to two places, half up, and returns a plain 0.00 for any zero result; quantize errors propagate.\nSET quant to Decimal 0.01\nSET normalized to value quantized to quant, rounding half up\nIF normalized equals Decimal -0.00\n  RETURN Decimal 0.00\nRETURN normalized"
   },
   "kind": "function",
   "label": "round_currency",
@@ -47,5 +47,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0008"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0008"
 }

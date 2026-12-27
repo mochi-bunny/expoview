@@ -1,6 +1,7 @@
 {
   "acceptance": null,
   "all_states": [
+    "needs_correction",
     "unverified"
   ],
   "content_hash": "sha256:742c5f8b6000d73c227bc40072aef98631f5edc4044f5e9d546a54762d92fe39",
@@ -21,7 +22,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Compares expected and observed totals within tolerance, posts an entry if balanced via with_backoff, and returns a result dict or a fallback; errors propagate.\n\ndiff = absolute value of (expected_total - observed_total)\nbalanced = diff <= tolerance\nDEFINE _finalize:\n  IF balanced\n    entry = post_entry(account_id, expected_total, expected_total)\n  ELSE\n    entry = None\n  RETURN {account_id, balanced, diff, entry}\nresult = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced: False, diff}"
+    "text": "Compares two totals within tolerance; if balanced, posts an entry via with_backoff and returns a summary dict, or an unbalanced dict if that yields nothing.\n\ndiff = ABS(expected_total - observed_total)\nbalanced = diff <= tolerance\nDEFINE _finalize\n  entry = post_entry(account_id, expected_total, expected_total) IF balanced, ELSE None\n  RETURN {account_id, balanced, diff, entry}\nresult = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced: False, diff} (no entry key)"
   },
   "kind": "function",
   "label": "reconcile",
@@ -39,6 +40,12 @@
   "reasons": [
     {
       "clause_id": null,
+      "detail": "Design: Within-tolerance pair is reconciled \u2192 Code: returns balanced False if with_backoff result is falsy",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
       "detail": "No acceptance or developer tests cover this node",
       "kind": "no_eval_coverage",
       "test_id": null
@@ -49,6 +56,6 @@
     12,
     32
   ],
-  "state": "unverified",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0015"
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0022"
 }

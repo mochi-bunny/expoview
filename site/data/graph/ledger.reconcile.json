@@ -60,7 +60,7 @@
       "label": "post",
       "parent": "ledger",
       "path": "ledger/post.py",
-      "state": "unverified"
+      "state": "needs_correction"
     },
     {
       "external": true,
@@ -70,7 +70,7 @@
       "label": "post_entry",
       "parent": "ledger.post",
       "path": "ledger/post.py",
-      "state": "unverified"
+      "state": "needs_correction"
     },
     {
       "external": false,
@@ -90,9 +90,9 @@
       "label": "reconcile",
       "parent": "ledger.reconcile",
       "path": "ledger/reconcile.py",
-      "state": "unverified"
+      "state": "needs_correction"
     }
   ],
-  "run_id": "r_20261225_015957",
+  "run_id": "r_20261227_171718",
   "scope": "ledger.reconcile"
 }

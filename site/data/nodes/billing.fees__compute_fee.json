@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Returns the fee for amount at rate (default 2.5%), capped at 500 and rounded via round_currency, or raises ValueError if amount is negative.\n\nIF amount < 0\n  RAISE ValueError(\"amount must be non-negative\")\nraw_fee = amount * rate\nIF raw_fee > 500\n  raw_fee = 500\nRETURN round_currency(raw_fee)"
+    "text": "Returns amount times rate, capped at 500 and rounded by round_currency, or raises ValueError if amount is negative.\n\nIF amount < 0\n  RAISE ValueError(\"amount must be non-negative\")\nraw_fee = amount * rate\nIF raw_fee > 500\n  raw_fee = 500\nRETURN round_currency(raw_fee)"
   },
   "kind": "function",
   "label": "compute_fee",
@@ -50,5 +50,5 @@
     18
   ],
   "state": "created",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0005"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0018"
 }

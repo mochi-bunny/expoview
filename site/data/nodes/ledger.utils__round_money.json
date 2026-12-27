@@ -21,7 +21,7 @@
     "model": "claude-code:claude-haiku-5-5",
     "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Rounds a Decimal to two places using half-up rounding, returning 0.00 instead of -0.00; any error from quantize is not caught.\n\nSET precision to 0.01\nSET rounded to amount quantized to precision, rounding half up\nIF rounded equals -0.00\n  RETURN 0.00\nRETURN rounded"
+    "text": "Rounds a Decimal amount to two decimal places using half-up rounding, returns it as Decimal('0.00') if the result is negative zero, and otherwise returns the rounded value.\n\n```\nSET precision to 0.01\nSET rounded to amount quantized to precision, rounding half up\nIF rounded equals -0.00\n  RETURN 0.00\nRETURN rounded\n```"
   },
   "kind": "function",
   "label": "round_money",
@@ -47,5 +47,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": "/runs/r_20261225_015957/agents#ar_0017"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0017"
 }
