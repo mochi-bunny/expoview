@@ -1,0 +1,16 @@
+version: "v1"
+owners:
+  members: "membership-team"
+  lending: "lending-team"
+  notices: "messaging-team"
+writable_paths:
+  members: ["members"]
+  lending: ["lending"]
+  notices: ["notices"]
+forbidden_imports:
+  - from: "lending.fees"
+    to: "notices"
+    clause_id: "S-LAYER-01"
+    reason: "Fee rules must not depend on messaging code"
+prohibited_dirs:
+  - "misc"
