@@ -69,7 +69,7 @@ The AI checks can be wrong. Read the finding before you act on it.
 
 | Demo | What it is | Try the loop on |
 |---|---|---|
-| `demos/demo-repo` | Billing and ledger. Its code comments mention the planted problems | `billing.retry:with_backoff` |
+| `demos/demo-repo` | Billing and ledger | `billing.retry:with_backoff` |
 | `demos/demo-repo-two` | A small online shop | `catalog.stock:reserve` |
 | `demos/demo-repo-three` | A lending library | `lending.loans:next_reader` |
 

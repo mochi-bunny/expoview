@@ -1,4 +1,4 @@
-"""Fee calculation (contains seeded cycle edge with ledger.post)."""
+"""Fee calculation."""
 
 from __future__ import annotations
 

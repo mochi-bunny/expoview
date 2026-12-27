@@ -1,4 +1,4 @@
-"""Ledger utilities (contains seeded near-duplicate of billing.helpers:round_currency)."""
+"""Ledger utilities."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 
 def round_money(amount: Decimal) -> Decimal:
-    """Near-duplicate of billing.helpers:round_currency."""
+    """Round a monetary amount to two decimal places."""
     precision = Decimal("0.01")
     rounded = amount.quantize(precision, rounding=ROUND_HALF_UP)
     if rounded == Decimal("-0.00"):

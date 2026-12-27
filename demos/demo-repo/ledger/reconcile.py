@@ -1,10 +1,9 @@
-"""Ledger reconciliation (contains seeded layer violation importing billing.retry)."""
+"""Ledger reconciliation."""
 
 from __future__ import annotations
 
 from decimal import Decimal
 
-# SEEDED LAYER VIOLATION (S-LAYER-01): ledger must not import billing.retry.
 from billing.retry import with_backoff
 from ledger.post import post_entry
 
