@@ -15,11 +15,12 @@
     </div>
     <div class="toolbar-actions">
       <label class="scope-label">
-        Scope
+        View
         <select id="scope-select">
-          <option value="root">root</option>
+          <option value="root">Whole project</option>
         </select>
       </label>
+      <a class="help-link" id="help-link" href="./help.html" target="_blank" rel="noopener">? How it works</a>
       <button id="theme-toggle" type="button">Light / Dark</button>
     </div>
   </header>
@@ -32,27 +33,32 @@
 
     <section class="graph-pane">
       <div class="overlay-bar">
-        <span class="overlay-title">Overlays (max 2):</span>
+        <span class="overlay-title">Show (up to 2)</span>
         <div id="overlay-toggles" class="overlay-toggles"></div>
+        <button type="button" id="collapse-all" hidden>Close all cards</button>
+        <div class="zoom-controls" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="zoom-reset" title="Back to 100%">100%</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" id="zoom-fit" title="Show the whole graph">Fit</button>
+        </div>
       </div>
       <div class="graph-stage">
-        <svg id="graph-svg" width="900" height="520" role="img" aria-label="Dependency and review state graph"></svg>
+        <div id="graph-sizer">
+          <div id="graph-canvas">
+            <div id="graph-columns"></div>
+            <svg id="graph-edges" aria-hidden="true"></svg>
+          </div>
+        </div>
       </div>
       <div class="legend" id="legend">
-        <span><b class="badge needs_correction">!</b> needs correction</span>
-        <span><b class="badge unverified">?</b> unverified</span>
-        <span><b class="badge contested">C</b> contested</span>
-        <span><b class="badge stale">S</b> stale</span>
-        <span><b class="badge created">A</b> created</span>
-        <span><b class="badge edited">M</b> edited</span>
-        <span><b class="badge accepted">✓</b> accepted</span>
       </div>
     </section>
 
     <aside class="inspector-pane">
       <div class="pane-title">INSPECTOR</div>
       <div id="inspector-content" class="inspector-empty">
-        Select a node from the outline or graph to compare <strong>IS</strong> (blind) vs <strong>OUGHT</strong> (ratified).
+        Select an item to see what it does, its approved design and its tests.
       </div>
     </aside>
   </main>

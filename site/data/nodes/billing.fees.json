@@ -14,8 +14,15 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "billing.fees",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-e0b5581ab85d",
+    "ratified_by": [],
+    "text": "Computes a capped 2.5% currency fee for a non-negative amount and reports whether the ledger posting function is available.\n\nDEFINE compute_fee\n  ValueError if amount negative; else amount times rate (default 0.025), capped at 500, rounded.\n  USES billing.helpers.round_currency\nDEFINE fee_preview_with_ledger\n  Returns fee and ledger_ready flag; propagates ValueError, or AttributeError if post_entry missing.\n  USES compute_fee, ledger.post"
+  },
   "kind": "module",
   "label": "fees",
   "ought": null,
@@ -27,5 +34,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0003"
 }

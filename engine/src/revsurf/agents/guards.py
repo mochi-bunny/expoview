@@ -12,25 +12,35 @@ class PathGuard:
 
     repo_root: Path
     writable_prefixes: tuple[str, ...]
-    readonly_prefixes: tuple[str, ...] = ("tests/acceptance", ".review/ought", ".review/structure.yaml")
+    readonly_prefixes: tuple[str, ...] = (
+        "tests/acceptance",
+        ".review/ought",
+        ".review/structure.yaml",
+    )
 
     def can_read(self, rel_path: str) -> bool:
-        norm = _normalize_rel(rel_path)
-        return not norm.startswith("..")
+        return self._inside(rel_path) is not None
 
     def can_write(self, rel_path: str) -> tuple[bool, str]:
-        norm = _normalize_rel(rel_path)
-        if norm.startswith("..") or norm.startswith("/"):
-            return False, "P-PATH-ESCAPE: absolute or parent-traversal paths are forbidden"
-        for ro in self.readonly_prefixes:
-            ro_norm = _normalize_rel(ro)
-            if norm == ro_norm or norm.startswith(f"{ro_norm}/"):
-                return False, f"P-READONLY: {norm} is read-only to the developer agent"
-        for allow in self.writable_prefixes:
-            allow_norm = _normalize_rel(allow)
-            if allow_norm == "*" or norm == allow_norm or norm.startswith(f"{allow_norm}/"):
-                return True, "allowed"
-        return False, f"P-SCOPE: {norm} is outside writable_paths for this task"
+        path = self._inside(rel_path)
+        if path is None:
+            return False, "P-PATH-ESCAPE: absolute, '..' and out-of-project paths are forbidden"
+        # Compared without case, because macOS and Windows treat Tests/ and tests/ as one folder.
+        if any(_is_under(_fold(path), _fold(_parts(ro))) for ro in self.readonly_prefixes):
+            return False, f"P-READONLY: {'/'.join(path)} is read-only to the developer agent"
+        if any(allow == "*" or _is_under(path, _parts(allow)) for allow in self.writable_prefixes):
+            return True, "allowed"
+        return False, f"P-SCOPE: {'/'.join(path)} is outside writable_paths for this task"
+
+    def _inside(self, rel_path: str) -> tuple[str, ...] | None:
+        """Return the path's parts, or None if it could leave the project, even by a symlink."""
+        pure = PurePosixPath(rel_path.replace("\\", "/"))
+        if not rel_path.strip() or "\0" in rel_path or pure.is_absolute() or ".." in pure.parts:
+            return None
+        root = self.repo_root.resolve()
+        if (root / pure).resolve() != root / pure:
+            return None
+        return pure.parts
 
     def can_use_tool(self, tool_name: str, args: dict[str, object]) -> tuple[bool, str]:
         if tool_name in ("write_file", "edit_file", "delete_file"):
@@ -45,5 +55,13 @@ class PathGuard:
         return False, f"P-TOOL: tool '{tool_name}' is not permitted for the developer role"
 
 
-def _normalize_rel(path: str) -> str:
-    return PurePosixPath(path.replace("\\", "/")).as_posix().lstrip("./")
+def _parts(path: str) -> tuple[str, ...]:
+    return PurePosixPath(path).parts
+
+
+def _fold(parts: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(p.casefold() for p in parts)
+
+
+def _is_under(path: tuple[str, ...], folder: tuple[str, ...]) -> bool:
+    return path[: len(folder)] == folder

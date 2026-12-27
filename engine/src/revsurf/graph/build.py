@@ -38,12 +38,20 @@ class CodeGraph:
 
     def callers_of(self, node_id: str, kinds: tuple[str, ...] = ("calls", "imports")) -> list[str]:
         return sorted(
-            {e.src_id for e in self._in.get(node_id, []) if e.kind in kinds and e.src_id in self.nodes}
+            {
+                e.src_id
+                for e in self._in.get(node_id, [])
+                if e.kind in kinds and e.src_id in self.nodes
+            }
         )
 
     def callees_of(self, node_id: str, kinds: tuple[str, ...] = ("calls", "imports")) -> list[str]:
         return sorted(
-            {e.dst_id for e in self._out.get(node_id, []) if e.kind in kinds and e.dst_id in self.nodes}
+            {
+                e.dst_id
+                for e in self._out.get(node_id, [])
+                if e.kind in kinds and e.dst_id in self.nodes
+            }
         )
 
     def transitive_callers(

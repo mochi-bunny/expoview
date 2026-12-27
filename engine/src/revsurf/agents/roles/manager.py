@@ -10,12 +10,29 @@ from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec, manager_
 from revsurf.agents.tracing import AgentTraceBuilder
 from revsurf.model.types import AgentRunRecord
 
+MAX_DIFF_CHARS = 20_000
+
 
 @dataclass(frozen=True)
 class ManagerVerdict:
     verdict: str  # "pass" | "fail" | "amendment"
     clause_id: str
     reason: str
+
+
+def _parse_verdict(text: str) -> ManagerVerdict:
+    """Read the manager's JSON answer. Anything unreadable fails, because nobody approved it."""
+    try:
+        payload = json.loads(text[text.find("{") : text.rfind("}") + 1])
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, dict) and payload.get("verdict") in ("pass", "fail", "amendment"):
+        return ManagerVerdict(
+            verdict=str(payload["verdict"]),
+            clause_id=str(payload.get("clause_id") or "none"),
+            reason=str(payload.get("reason") or "no reason given"),
+        )
+    return ManagerVerdict("fail", "none", "The manager's reply could not be read")
 
 
 def run_manager_verify(
@@ -27,18 +44,24 @@ def run_manager_verify(
     task: TaskSpec,
     developer_trace: AgentRunRecord,
     tests_passed: bool,
+    test_report: str,
+    changes: str,
     structure_violations: int,
     llm: LLMClient,
     role_memory: str = "",
+    tries: str = "1 of 1",
 ) -> tuple[ManagerVerdict, AgentRunRecord]:
     """Verify work using trace facts, independent test results, and structure checks."""
     trace_lines = [
         f"agent_run_id={developer_trace.agent_run_id} role={developer_trace.role}",
         f"tests_passed={tests_passed} structure_violations={structure_violations}",
-        "tool_calls:",
+        f"developer_tries_used={tries}",
+        "tool_calls (all tries):",
     ]
     for tc in developer_trace.tool_calls:
         trace_lines.append(f"  {tc.seq}. {tc.tool}({tc.args}) -> {tc.result_ref}")
+    trace_lines += ["", "engine_test_run:", test_report, "", "actual_changes (diff):"]
+    trace_lines.append(changes[:MAX_DIFF_CHARS] or "none: no file was changed")
     trace_summary = "\n".join(trace_lines)
 
     prompt = manager_prompt(
@@ -68,30 +91,22 @@ def run_manager_verify(
     resp = llm.complete(prompt, max_tokens=300)
     tracer.record_llm(resp)
 
-    if not tests_passed:
+    verdict = _parse_verdict(resp.text)
+    checks_ok = tests_passed and structure_violations == 0
+    if checks_ok or verdict.verdict == "amendment":
+        pass  # the manager decides, and may send an unclear design to a human
+    elif not tests_passed:
         verdict = ManagerVerdict(
             verdict="fail",
             clause_id="P-TESTS",
-            reason="Manager re-run of tests failed",
+            reason=f"{verdict.reason} Engine test run: {test_report}"
+            if verdict.verdict == "fail"
+            else f"Engine test run failed. {test_report}",
         )
-    elif structure_violations > 0:
+    else:
         verdict = ManagerVerdict(
             verdict="fail",
             clause_id="S-LAYER",
             reason=f"{structure_violations} structure map violation(s) found",
         )
-    else:
-        try:
-            payload = json.loads(resp.text)
-            verdict = ManagerVerdict(
-                verdict=str(payload.get("verdict", "pass")),
-                clause_id=str(payload.get("clause_id", "P-1")),
-                reason=str(payload.get("reason", "verified against trace")),
-            )
-        except json.JSONDecodeError:
-            verdict = ManagerVerdict(
-                verdict="pass",
-                clause_id="P-1",
-                reason="Manager verified trace, tests, and structure map",
-            )
     return verdict, tracer.build()

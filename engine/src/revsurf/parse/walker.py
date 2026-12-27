@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -207,6 +208,15 @@ class PythonAstParser:
         )
 
 
+def is_installed_packages(folder: Path) -> bool:
+    """True for a virtual environment (venv or conda), whatever it is called, or site-packages."""
+    return (
+        folder.name == "site-packages"
+        or (folder / "pyvenv.cfg").is_file()
+        or (folder / "conda-meta").is_dir()
+    )
+
+
 def parse_repository(
     repo_root: Path,
     excluded_dirs: tuple[str, ...] = (),
@@ -217,11 +227,14 @@ def parse_repository(
     excluded = set(excluded_dirs)
 
     py_files: list[Path] = []
-    for path in repo_root.rglob("*.py"):
-        rel_parts = path.relative_to(repo_root).parts
-        if any(part in excluded for part in rel_parts):
-            continue
-        py_files.append(path)
+    for folder, subfolders, files in os.walk(repo_root):
+        # Changing the list in place stops os.walk from entering the skipped folders.
+        subfolders[:] = [
+            d
+            for d in subfolders
+            if d not in excluded and not is_installed_packages(Path(folder, d))
+        ]
+        py_files += [Path(folder, f) for f in files if f.endswith(".py")]
     py_files.sort(key=lambda p: p.relative_to(repo_root).as_posix())
 
     all_nodes: list[Node] = []

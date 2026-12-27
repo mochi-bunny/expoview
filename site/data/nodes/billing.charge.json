@@ -14,8 +14,15 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "billing.charge",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-20af33c1000d",
+    "ratified_by": [],
+    "text": "Charges a customer an amount plus a computed fee through a backoff wrapper, returning a receipt dict with status charged or failed.\n\nDEFINE run_charge\n  Computes fee and total; submits via with_backoff (policy not shown); returns receipt or failed dict.\n  USES billing.fees.compute_fee, billing.retry.with_backoff, _submit\n\nDEFINE _submit\n  Returns charged receipt with customer_id, amount, fee and total; no error handling itself."
+  },
   "kind": "module",
   "label": "charge",
   "ought": null,
@@ -27,5 +34,5 @@
     26
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0002"
 }

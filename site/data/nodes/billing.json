@@ -15,8 +15,15 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "billing",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-e611520b1143",
+    "ratified_by": [],
+    "text": "Builds a customer charge receipt with a capped 2.5% fee, retrying the build up to five times on exception.\n\nDEFINE billing.charge\n  Computes fee and total; raises ValueError if amount negative; returns charged receipt or failed record.\n  USES billing.fees.compute_fee, billing.retry.with_backoff\n\nDEFINE billing.fees\n  Fee is amount\u00d70.025, capped at 500, rounded; negative raises ValueError; preview checks ledger callable.\n  USES billing.helpers.round_currency, ledger.post\n\nDEFINE billing.helpers\n  Rounds value to 2 places, half-up; returns 0.00 instead of -0.00.\n\nDEFINE billing.retry\n  Tries fn 5 times, 2.0 s fixed delay; returns result or None, swallowing errors."
+  },
   "kind": "module",
   "label": "billing",
   "ought": null,
@@ -28,5 +35,5 @@
     1
   ],
   "state": "needs_correction",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0001"
 }

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Review Surface works</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="help">
+    <h1>How Review Surface works</h1>
+    <p>It helps you check code you did not write, such as AI-generated code. For each function it
+      compares what the code <em>does</em> with what it <em>should</em> do, and shows where they differ.</p>
+
+    <div class="help-three">
+      <section><h2>Is</h2><p>What the code does. An AI writes this from the code alone. It never sees the design.</p></section>
+      <section><h2>Ought</h2><p>What the code should do. A person writes and approves this, in <code>.review/ought/</code>.</p></section>
+      <section><h2>Checked</h2><p>Your tests. Acceptance tests come from the design. Developer tests come from whoever wrote the code.</p></section>
+    </div>
+    <p>A second AI check compares <strong>Is</strong> with <strong>Ought</strong>. This catches code that
+      passes its own tests but does not follow the design.</p>
+
+    <h2>Review some code</h2>
+    <ol>
+      <li><strong>Analyse the project.</strong> In VS Code, run <strong>Review: Analyse workspace</strong> from the Command Palette. In a terminal, run <code>revsurf analyse</code>.</li>
+      <li><strong>Start with the red items.</strong> Click one in the graph to open its card.</li>
+      <li><strong>Compare Is with Ought</strong> in the panel on the right, and read the findings.</li>
+      <li><strong>Record what you think</strong> with one of the three buttons.</li>
+    </ol>
+
+    <p><strong>Need more room?</strong> An open card has a bar to its right. Drag it to change the
+      width. The panel on the right has one on its left edge. Double-click a bar to reset it.</p>
+
+    <h2>The buttons</h2>
+    <dl>
+      <dt>Accept</dt><dd>You read this version and agree with it. If the code changes, it needs review again.</dd>
+      <dt>Contest</dt><dd>You disagree. Give a reason. This removes an earlier acceptance.</dd>
+      <dt>Comment</dt><dd>A note for others. It does not change the state.</dd>
+    </dl>
+    <p>Your name and words are saved in the project's <code>.review/</code> folder, so your team sees
+      them once you commit it. They do not start a fix. Accepting never hides a problem.</p>
+
+    <h2>What the marks mean</h2>
+    <dl class="help-marks">
+      <dt><b class="badge needs_correction">!</b></dt><dd><strong>Needs correction.</strong> It differs from its design, fails an acceptance test or breaks a structure rule.</dd>
+      <dt><b class="badge unverified">?</b></dt><dd><strong>Unverified.</strong> No acceptance test covers it.</dd>
+      <dt><b class="badge contested">C</b></dt><dd><strong>Contested.</strong> A reviewer disagrees with it.</dd>
+      <dt><b class="badge created">A</b></dt><dd><strong>New.</strong> No problems found, but nobody has accepted it yet.</dd>
+      <dt><b class="badge edited">M</b></dt><dd><strong>Edited.</strong> It changed after someone accepted it.</dd>
+      <dt><b class="badge stale">S</b></dt><dd><strong>Stale.</strong> Something it uses changed after it was accepted.</dd>
+      <dt><b class="badge accepted">✓</b></dt><dd><strong>Accepted.</strong> A reviewer agreed with this exact version.</dd>
+    </dl>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li><strong>Your code is sent to the AI provider you choose.</strong> With <em>offline</em>, nothing is sent, but the summaries are placeholders and most differences are missed.</li>
+      <li><strong>No design, no comparison.</strong> An item without an approved design is still summarised and checked in other ways.</li>
+      <li><strong>The AI can be wrong.</strong> It sometimes flags correct code or misses a problem, so read the code before you decide.</li>
+      <li><strong>Only Python projects</strong> can be analysed.</li>
+    </ul>
+  </main>
+  <script type="module" src="./theme.js"></script>
+</body>
+</html>

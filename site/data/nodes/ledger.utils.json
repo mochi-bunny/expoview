@@ -14,8 +14,15 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "ledger.utils",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-7a19cac1e9b1",
+    "ratified_by": [],
+    "text": "Provides one function that rounds a Decimal amount to cents using half-up rounding.\n\nDEFINE round_money\n  Quantizes a Decimal to 0.01 with half-up rounding, returning 0.00 for -0.00."
+  },
   "kind": "module",
   "label": "utils",
   "ought": null,
@@ -27,5 +34,5 @@
     14
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0016"
 }

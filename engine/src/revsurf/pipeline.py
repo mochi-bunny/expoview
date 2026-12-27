@@ -4,31 +4,57 @@ from __future__ import annotations
 
 import os
 import subprocess
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
+from revsurf.agents.learning import MEMORY_ROLES, learn_from_loop
 from revsurf.agents.llm import make_llm_client
 from revsurf.agents.loop import LoopResult, run_delegation_loop
+from revsurf.agents.memory import (
+    mark_used,
+    parse_role_memory,
+    refresh,
+    render_archive_md,
+    render_role_memory_md,
+)
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
+from revsurf.agents.prompts.sanitize import executable_code_only
 from revsurf.agents.roles.blind_summary import run_blind_summary
+from revsurf.agents.roles.drift_check import DriftVerdict, run_drift_check
 from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import discover_and_run_tests
-from revsurf.config import EngineConfig
-from revsurf.graph.build import build_graph
+from revsurf.config import DEFAULT_MODELS, EngineConfig
+from revsurf.graph.build import CodeGraph, build_graph
 from revsurf.graph.metrics.compute import compute_all_metrics, detect_cycles
-from revsurf.model.types import AcceptanceRecord, RunRecord, SummaryRecord
+from revsurf.hashing import canonical_json, sha256_prefixed
+from revsurf.model.types import (
+    AcceptanceRecord,
+    AgentRunRecord,
+    FeedbackEntry,
+    FeedbackKind,
+    Node,
+    RunRecord,
+    SummaryRecord,
+)
 from revsurf.parse.walker import parse_repository
 from revsurf.state.review_state import compute_review_states, summarize_coverage
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import (
+    OughtEntry,
+    append_feedback,
     load_acceptance,
     load_harness_profile,
+    load_memory_archive,
     load_ought_entries,
     load_role_memory,
     load_structure_map,
     save_acceptance,
+    save_memory_archive,
+    save_role_memory,
 )
 
 
@@ -74,13 +100,45 @@ def _actions_run_url() -> str:
     return ""
 
 
+def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
+    """Return the (path, source) pairs a class, module or package summary covers."""
+    if node.kind == "function":
+        return []
+    covered = [node]
+    if node.kind == "module":
+        covered += [
+            n
+            for nid, n in sorted(graph.nodes.items())
+            if n.kind == "module" and nid.startswith(f"{node.node_id}.")
+        ]
+    return [(n.path, n.source) for n in covered if executable_code_only(n.source).strip()]
+
+
+def _ought_summaries(entries: dict[str, OughtEntry]) -> dict[str, SummaryRecord]:
+    return {
+        nid: SummaryRecord(
+            node_id=nid,
+            content_hash="",
+            kind="ought",
+            text=e.text,
+            model="human",
+            prompt_version="ought",
+            design_version=e.design_version,
+            ratified_by=e.ratified_by,
+        )
+        for nid, e in entries.items()
+    }
+
+
 def analyse_repository(
     config: EngineConfig,
     run_ai_summaries: bool = True,
     run_tests: bool = True,
 ) -> AnalysisSummary:
     """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state."""
-    started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # Built first so a missing key or login fails before anything is written.
+    llm = make_llm_client(config.provider, config.offline) if run_ai_summaries else None
+    started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     commit_sha = _git_commit_sha(config.repo_root)
     run_id = f"r_{started_at.replace('-', '').replace(':', '').replace('T', '_').rstrip('Z')}"
 
@@ -125,19 +183,7 @@ def analyse_repository(
     )
 
     is_summaries: dict[str, SummaryRecord] = {}
-    ought_summaries: dict[str, SummaryRecord] = {
-        nid: SummaryRecord(
-            node_id=nid,
-            content_hash="",
-            kind="ought",
-            text=e.text,
-            model="human",
-            prompt_version="ought",
-            design_version=e.design_version,
-            ratified_by=e.ratified_by,
-        )
-        for nid, e in ought_entries.items()
-    }
+    ought_summaries = _ought_summaries(ought_entries)
 
     agent_runs = []
     with ReviewDatabase(config.index_db_path) as db:
@@ -176,34 +222,108 @@ def analyse_repository(
             [(d.src, d.dst, {"similarity": d.similarity}) for d in duplicates],
         )
 
-        if run_ai_summaries:
-            llm = make_llm_client(offline=config.offline)
+        if llm is not None:
+            expected_model = llm.model_label(DEFAULT_MODELS["blind_summary"])
             style_mem = load_role_memory(config.agents_dir, "blind_summary")
-            new_summaries: list[SummaryRecord] = []
+            cached_by_id: dict[str, SummaryRecord | None] = {}
+            pending: list[tuple[Node, str, list[tuple[str, str]]]] = []
             for nid in sorted(graph.nodes):
                 node = graph.nodes[nid]
-                if node.kind != "function":
-                    continue
+                files = _container_files(node, graph)
+                if node.kind != "function" and not files:
+                    continue  # nothing to describe, e.g. an empty package
+                version = config.prompt_version_is
+                if files:
+                    # A package's own hash does not cover its modules, so the code it was
+                    # summarized from is part of the version.
+                    digest = sha256_prefixed(canonical_json(files)).removeprefix("sha256:")
+                    version = f"{config.prompt_version_container}-{digest[:12]}"
                 cached = db.get_cached_summary(nid, node.content_hash, "is")
-                if cached is not None and (
-                    cached.diverges is not None or nid not in ought_entries
+                cached_by_id[nid] = cached
+                if (
+                    cached is not None
+                    and cached.model == expected_model
+                    and cached.prompt_version == version
                 ):
                     is_summaries[nid] = cached
-                    continue
-                ought_txt = ought_entries[nid].text if nid in ought_entries else None
-                summary, ar = run_blind_summary(
+                else:
+                    pending.append((node, version, files))
+
+            def summarize(
+                job: tuple[Node, str, list[tuple[str, str]]],
+            ) -> tuple[SummaryRecord, AgentRunRecord]:
+                node, version, files = job
+                return run_blind_summary(
                     run_id=run_id,
                     node=node,
                     llm=llm,
                     style_memory=style_mem,
-                    ought_text=ought_txt,
-                    prompt_version=config.prompt_version_is,
+                    prompt_version=version,
+                    files=files,
                 )
-                is_summaries[nid] = summary
-                new_summaries.append(summary)
-                agent_runs.append(ar)
+
+            workers = 1 if config.offline else config.summary_workers
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for summary, ar in pool.map(summarize, pending):
+                    is_summaries[summary.node_id] = summary
+                    agent_runs.append(ar)
+
+            # Saved before the drift check, so an error there does not lose paid-for summaries.
+            new_summaries = [s for nid, s in is_summaries.items() if s != cached_by_id[nid]]
             if new_summaries:
                 db.save_summaries(new_summaries)
+
+            # The design enters only here, after every summary is written. A verdict is reused
+            # until the summary, the design, the prompt or the model changes.
+            drift_model = llm.model_label(DEFAULT_MODELS["drift_check"])
+            verdicts: dict[str, tuple[bool, str]] = {}
+            unchecked: list[tuple[str, str]] = []
+            for nid, summary in is_summaries.items():
+                if nid not in ought_entries:
+                    continue
+                key = sha256_prefixed(
+                    canonical_json(
+                        [
+                            summary.text,
+                            ought_entries[nid].text,
+                            config.prompt_version_drift,
+                            drift_model,
+                        ]
+                    )
+                )
+                known = db.get_drift_check(nid, key)
+                if known is None:
+                    unchecked.append((nid, key))
+                else:
+                    verdicts[nid] = known
+
+            def compare(job: tuple[str, str]) -> tuple[DriftVerdict, AgentRunRecord]:
+                nid, _ = job
+                return run_drift_check(
+                    run_id=run_id,
+                    node_id=nid,
+                    is_text=is_summaries[nid].text,
+                    ought_text=ought_entries[nid].text,
+                    llm=llm,
+                )
+
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for (nid, key), (verdict, ar) in zip(
+                    unchecked, pool.map(compare, unchecked), strict=True
+                ):
+                    verdicts[nid] = (verdict.diverges, verdict.detail)
+                    db.save_drift_check(nid, key, verdict.diverges, verdict.detail)
+                    agent_runs.append(ar)
+
+            updated: list[SummaryRecord] = []
+            for nid, summary in is_summaries.items():
+                diverges, detail = verdicts.get(nid, (None, ""))
+                current = replace(summary, diverges=diverges, divergence_detail=detail)
+                if current != summary:
+                    updated.append(current)
+                is_summaries[nid] = current
+            if updated:
+                db.save_summaries(updated)
             for ar in agent_runs:
                 db.save_agent_run(ar)
 
@@ -246,26 +366,106 @@ def analyse_repository(
     )
 
 
+class ReviewConflictError(RuntimeError):
+    """The code changed since the reviewer looked at it, so the review cannot be recorded."""
+
+
+def record_feedback(
+    config: EngineConfig,
+    node_id: str,
+    kind: FeedbackKind,
+    text: str = "",
+    reviewer: str = "human",
+    expected_hash: str | None = None,
+) -> FeedbackEntry:
+    """Save a human's accept, contest or comment on node_id at its current content hash.
+
+    Accepting clears a contest; contesting withdraws acceptance. Comments change no state.
+    `expected_hash` is the version the reviewer saw: a mismatch is refused.
+    """
+    text = text.strip()
+    if kind != "accept" and not text:
+        raise ValueError("A contest needs a reason." if kind == "contest" else "Comment is empty.")
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    target = next((n for n in parsed.nodes if n.node_id == node_id), None)
+    if target is None:
+        raise KeyError(f"Node not found: {node_id}")
+    if expected_hash is not None and expected_hash != target.content_hash:
+        raise ReviewConflictError("This code changed after it was analysed. Run analyse again.")
+
+    entry = FeedbackEntry(
+        node_id=node_id,
+        kind=kind,
+        author=reviewer,
+        created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        content_hash=target.content_hash,
+        text=text,
+    )
+    if kind != "comment":
+        records = load_acceptance(config.acceptance_path)
+        contested = kind == "contest"
+        records[node_id] = AcceptanceRecord(
+            node_id=node_id,
+            accepted_hash="" if contested else target.content_hash,
+            reviewer=reviewer,
+            accepted_at=entry.created_at,
+            contested=contested,
+            contested_reason=text if contested else "",
+        )
+        save_acceptance(config.acceptance_path, records)
+    append_feedback(config.feedback_path, entry)
+    return entry
+
+
 def accept_node(
     config: EngineConfig,
     node_id: str,
     reviewer: str = "human",
 ) -> AcceptanceRecord:
     """Record human acceptance for node_id keyed to its current content hash."""
+    record_feedback(config, node_id, "accept", reviewer=reviewer)
+    return load_acceptance(config.acceptance_path)[node_id]
+
+
+def ensure_analysis_is_current(config: EngineConfig) -> None:
+    """Raise ReviewConflictError if any code changed since the latest analysis."""
     parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
-    target = next((n for n in parsed.nodes if n.node_id == node_id), None)
-    if target is None:
-        raise KeyError(f"Node not found: {node_id}")
-    records = load_acceptance(config.acceptance_path)
-    rec = AcceptanceRecord(
-        node_id=node_id,
-        accepted_hash=target.content_hash,
-        reviewer=reviewer,
-        accepted_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    with ReviewDatabase(config.index_db_path) as db:
+        analysed = {n.node_id: n.content_hash for n in db.get_graph("root")[0]}
+    if analysed != {n.node_id: n.content_hash for n in parsed.nodes}:
+        raise ReviewConflictError("The code changed since the last analysis. Run analyse again.")
+
+
+def refresh_review_states(config: EngineConfig) -> None:
+    """Recompute states for the latest run after feedback, with no tests and no model calls."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    graph = build_graph(parsed.nodes, parsed.edges)
+    acceptance = load_acceptance(config.acceptance_path)
+    _, layer_reasons = check_structure(
+        config.repo_root, graph, load_structure_map(config.structure_path)
     )
-    records[node_id] = rec
-    save_acceptance(config.acceptance_path, records)
-    return rec
+    _, dup_reasons = check_near_duplicates(graph, threshold=config.duplicate_similarity_threshold)
+    ought_summaries = _ought_summaries(load_ought_entries(config.ought_dir))
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        if run is None:
+            return
+        cached = {
+            nid: db.get_cached_summary(nid, n.content_hash, "is") for nid, n in graph.nodes.items()
+        }
+        db.replace_acceptance(acceptance)
+        db.save_review_states(
+            compute_review_states(
+                run_id=run.run_id,
+                graph=graph,
+                is_summaries={nid: s for nid, s in cached.items() if s is not None},
+                ought_summaries=ought_summaries,
+                acceptance=acceptance,
+                coverage=db.get_coverage(),
+                layer_violation_nodes=layer_reasons,
+                duplicate_nodes=dup_reasons,
+            )
+        )
 
 
 def run_task_loop(
@@ -273,6 +473,9 @@ def run_task_loop(
     node_id: str,
     objective: str,
     thread_id: str | None = None,
+    progress: Callable[[str], None] = lambda _: None,
+    learn: bool = True,
+    restart: bool = False,
 ) -> LoopResult:
     """Run one slice of the QA -> developer -> manager verify loop and persist traces."""
     parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
@@ -294,8 +497,6 @@ def run_task_loop(
             text="Acceptance tests are read-only. Never violate structure.yaml layer rules.",
         )
         task = TaskSpec(objective=objective, node_id=node_id)
-        target_node = graph.nodes.get(node_id)
-        target_path = target_node.path if target_node else ""
 
         utility_lines = [
             f"- {n.node_id}: {n.signature}"
@@ -303,7 +504,22 @@ def run_task_loop(
             if n.kind == "function"
         ]
 
-        llm = make_llm_client(offline=config.offline)
+        hashes = {n.node_id: n.content_hash for n in graph.nodes.values()}
+        run_ids = db.get_run_ids()
+        memories = {
+            role: refresh(
+                parse_role_memory(
+                    role,
+                    load_role_memory(config.agents_dir, role),
+                    load_memory_archive(config.agents_dir, role),
+                ),
+                hashes,
+                run_ids,
+            )
+            for role in MEMORY_ROLES
+        }
+
+        llm = make_llm_client(config.provider, config.offline)
         result = run_delegation_loop(
             run_id=run_id,
             thread_id=thread_id or f"thread_{node_id}",
@@ -315,13 +531,39 @@ def run_task_loop(
             policy=policy,
             task=task,
             llm=llm,
-            qa_memory=load_role_memory(config.agents_dir, "qa"),
-            dev_memory=load_role_memory(config.agents_dir, "developer"),
-            manager_memory=load_role_memory(config.agents_dir, "manager"),
-            target_path=target_path,
+            qa_memory=memories["qa"].for_prompt(),
+            dev_memory=memories["developer"].for_prompt(),
+            manager_memory=memories["manager"].for_prompt(),
             utility_index_text="\n".join(utility_lines),
             max_retries=config.max_developer_retries,
+            excluded_dirs=config.excluded_dirs,
+            progress=progress,
+            restart=restart,
         )
         for ar in result.agent_runs:
             db.save_agent_run(ar)
+
+        # Memory changes only after the loop, so no agent's prompt changes mid-task. Fake offline
+        # replies teach nothing.
+        if learn and not config.offline:
+            learned = learn_from_loop(
+                result=result,
+                memories={r: mark_used(m, node_id, run_id) for r, m in memories.items()},
+                design=design,
+                policy=policy,
+                node_id=node_id,
+                llm=llm,
+                progress=progress,
+            )
+            for ar in learned.agent_runs:
+                db.save_agent_run(ar)
+            for role, memory in learned.memories.items():
+                if memory.archived:  # written first, so a crash can never lose a lesson
+                    old = load_memory_archive(config.agents_dir, role)
+                    text = render_archive_md(memory, old, run_id)
+                    save_memory_archive(config.agents_dir, role, text)
+                    for entry, why in memory.archived:
+                        progress(f"  {role}: archived “{entry.title}” ({why})")
+                save_role_memory(config.agents_dir, role, render_role_memory_md(memory))
+            result.lessons = [asdict(d) for d in learned.decisions]
         return result

@@ -38,6 +38,7 @@ if _USE_PYDANTIC:
         path: str = ""
         state: str = "unverified"
         has_children: bool = False
+        external: bool = False  # outside the requested scope, shown as a neighbour
 
     class GraphEdgeShape(BaseModel):
         src: str
@@ -100,6 +101,7 @@ if _USE_PYDANTIC:
         coverage: NodeCoverageShape = Field(default_factory=NodeCoverageShape)
         acceptance: AcceptanceShape | None = None
         trace_ref: str = ""
+        feedback: list[dict[str, str]] = Field(default_factory=list)
 
     class OverlayRegistryItemShape(BaseModel):
         name: str
@@ -134,6 +136,7 @@ if _USE_PYDANTIC:
         cost: float
         task_node_id: str = ""
         tool_calls: list[ToolCallShape] = Field(default_factory=list)
+        output: str = ""
 
 else:
 
@@ -162,6 +165,7 @@ else:
         path: str = ""
         state: str = "unverified"
         has_children: bool = False
+        external: bool = False  # outside the requested scope, shown as a neighbour
 
     @dataclass
     class GraphEdgeShape(_CompatBase):  # type: ignore[no-redef]
@@ -233,6 +237,7 @@ else:
         coverage: NodeCoverageShape = field(default_factory=NodeCoverageShape)
         acceptance: AcceptanceShape | None = None
         trace_ref: str = ""
+        feedback: list[dict[str, str]] = field(default_factory=list)
 
     @dataclass
     class OverlayRegistryItemShape(_CompatBase):  # type: ignore[no-redef]
@@ -271,6 +276,7 @@ else:
         cost: float = 0.0
         task_node_id: str = ""
         tool_calls: list[ToolCallShape] = field(default_factory=list)
+        output: str = ""
 
 
 def node_detail_to_api_dict(detail: NodeDetailShape) -> dict[str, Any]:

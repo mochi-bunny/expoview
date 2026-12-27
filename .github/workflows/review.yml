@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -25,11 +27,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run engine on demo-repo and export static JSON
+      # The site shows real AI output only, so nothing here may use --offline. Without the secret,
+      # the results committed in site/data are published. They come from a real local run.
+      - name: Analyse demos/demo-repo with real AI
+        if: env.GEMINI_API_KEY != ''
         run: |
-          PYTHONPATH=engine/src python -m revsurf.cli analyse demo-repo --offline
-          PYTHONPATH=engine/src python -m revsurf.cli loop billing.retry:with_backoff demo-repo --offline --objective "Fix retry count, exponential backoff, and re-raise behavior"
-          PYTHONPATH=engine/src python -m revsurf.cli export demo-repo --out site/data
+          pip install ./engine
+          revsurf analyse demos/demo-repo --provider gemini --no-markdown
+          timeout 600 revsurf loop billing.retry:with_backoff demos/demo-repo --provider gemini \
+            || echo "::warning::The agent loop did not finish, so its log is not on the site."
+          rm -rf site/data
+          revsurf export demos/demo-repo --out site/data
+      - name: Copy the viewer
+        run: |
           rm -rf site/viewer
           cp -r viewer site/viewer
       - uses: actions/configure-pages@v5

@@ -1,6 +1,7 @@
 {
   "children": [
     {
+      "external": false,
       "has_children": false,
       "id": "billing.fees:compute_fee",
       "kind": "function",
@@ -10,6 +11,7 @@
       "state": "created"
     },
     {
+      "external": false,
       "has_children": false,
       "id": "billing.fees:fee_preview_with_ledger",
       "kind": "function",
@@ -20,5 +22,5 @@
     }
   ],
   "root": "billing.fees",
-  "run_id": "r_20261224_141609"
+  "run_id": "r_20261227_171718"
 }

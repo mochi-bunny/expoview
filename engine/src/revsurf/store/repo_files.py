@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from revsurf.model.types import AcceptanceRecord
+from revsurf.model.types import AcceptanceRecord, FeedbackEntry
 
 _ANCHOR_RE = re.compile(r"<!--\s*node:\s*([^\s>]+)\s*-->")
 
@@ -96,7 +96,11 @@ def _parse_simple_yaml(text: str) -> dict[str, Any]:
                     current_item[ik] = iv
                 elif isinstance(result[current_key], dict):
                     if iv.startswith("[") and iv.endswith("]"):
-                        items = [x.strip().strip('"').strip("'") for x in iv[1:-1].split(",") if x.strip()]
+                        items = [
+                            x.strip().strip('"').strip("'")
+                            for x in iv[1:-1].split(",")
+                            if x.strip()
+                        ]
                         result[current_key][ik] = items
                     else:
                         result[current_key][ik] = iv
@@ -179,6 +183,21 @@ def save_acceptance(path: Path, records: dict[str, AcceptanceRecord]) -> None:
     path.write_text(json.dumps(serializable, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def load_feedback(path: Path) -> list[FeedbackEntry]:
+    """Load the review log, oldest first."""
+    if not path.exists():
+        return []
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return [FeedbackEntry(**item) for item in raw]
+
+
+def append_feedback(path: Path, entry: FeedbackEntry) -> None:
+    items = [asdict(e) for e in [*load_feedback(path), entry]]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(items, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    path.write_text(text, encoding="utf-8")
+
+
 def load_structure_map(path: Path) -> StructureMap:
     if not path.exists():
         return StructureMap()
@@ -224,6 +243,18 @@ def load_role_memory(agents_dir: Path, role: str) -> str:
     if not path.exists():
         return ""
     return path.read_text(encoding="utf-8").strip()
+
+
+def load_memory_archive(agents_dir: Path, role: str) -> str:
+    """Read lessons that left the role's memory. Never put this in a prompt."""
+    path = agents_dir / "archive" / f"{role}.md"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def save_memory_archive(agents_dir: Path, role: str, content: str) -> None:
+    path = agents_dir / "archive" / f"{role}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
 
 
 def save_role_memory(agents_dir: Path, role: str, content: str) -> Path:

@@ -10,3 +10,8 @@ node_modules/
 extension/out/
 extension/*.vsix
 .DS_Store
+
+# API keys
+.env
+.env.*
+!.env.example

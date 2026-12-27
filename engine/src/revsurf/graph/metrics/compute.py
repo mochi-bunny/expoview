@@ -210,16 +210,17 @@ def detect_layer_violations(
             dst_prefix = rule.get("to", "")
             clause_id = rule.get("clause_id", "S-LAYER")
             detail = rule.get("reason", f"{e.src_id} must not import {e.dst_id}")
-            if src_prefix and dst_prefix:
-                if _matches_prefix(e.src_id, src_prefix) and _matches_prefix(e.dst_id, dst_prefix):
-                    violations.append(
-                        LayerViolationEdge(
-                            src=e.src_id,
-                            dst=e.dst_id,
-                            clause_id=clause_id,
-                            detail=detail,
-                        )
+            if (
+                src_prefix
+                and dst_prefix
+                and _matches_prefix(e.src_id, src_prefix)
+                and _matches_prefix(e.dst_id, dst_prefix)
+            ):
+                violations.append(
+                    LayerViolationEdge(
+                        src=e.src_id, dst=e.dst_id, clause_id=clause_id, detail=detail
                     )
+                )
     return violations
 
 

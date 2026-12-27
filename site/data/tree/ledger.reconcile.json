@@ -1,15 +1,16 @@
 {
   "children": [
     {
+      "external": false,
       "has_children": false,
       "id": "ledger.reconcile:reconcile",
       "kind": "function",
       "label": "reconcile",
       "parent": "ledger.reconcile",
       "path": "ledger/reconcile.py",
-      "state": "unverified"
+      "state": "needs_correction"
     }
   ],
   "root": "ledger.reconcile",
-  "run_id": "r_20261224_141609"
+  "run_id": "r_20261227_171718"
 }

@@ -14,13 +14,14 @@
       "passing": 1
     }
   },
+  "feedback": [],
   "id": "billing.retry:with_backoff",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Retries up to 5 times with a fixed 2-second delay between attempts and swallows the final exception by returning None."
+    "text": "Retries fn up to 5 attempts by default with a fixed 2.0-second sleep between them, swallowing errors and returning None if all fail.\nSET last_error to None\nFOR attempt from 0 to max_attempts minus 1\n  TRY\n    RETURN fn()\n  ON ERROR (Exception) as exc\n    SET last_error to exc\n    IF attempt is less than max_attempts minus 1\n      SLEEP delay seconds\nRETURN None"
   },
   "kind": "function",
   "label": "with_backoff",
@@ -38,7 +39,7 @@
   "reasons": [
     {
       "clause_id": null,
-      "detail": "error handling differs (IS swallows/returns None, OUGHT re-raises); backoff strategy differs (IS fixed delay, OUGHT exponential); retry count differs (IS 5\u00d7, OUGHT 3\u00d7)",
+      "detail": "Design: Retries 3 times \u2192 Code: Default max_attempts is 5, so up to 5 attempts; Design: Exponential backoff between retries \u2192 Code: Fixed 2.0-second sleep between attempts; Design: Re-raises the error on final failure \u2192 Code: Swallows errors and returns None after all attempts fail",
       "kind": "diverges",
       "test_id": null
     },
@@ -55,5 +56,5 @@
     27
   ],
   "state": "needs_correction",
-  "trace_ref": "/runs/r_20261224_141609/agents#ar_0003"
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391883900_0007"
 }

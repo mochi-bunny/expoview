@@ -14,13 +14,48 @@
     "commands": [
       { "command": "reviewSurface.analyse", "title": "Review: Analyse workspace", "icon": "$(play)" },
       { "command": "reviewSurface.openGraph", "title": "Review: Open graph", "icon": "$(type-hierarchy)" },
-      { "command": "reviewSurface.acceptNode", "title": "Review: Accept node" }
+      { "command": "reviewSurface.acceptNode", "title": "Review: Accept node" },
+      { "command": "reviewSurface.contestNode", "title": "Review: Contest node" },
+      { "command": "reviewSurface.commentNode", "title": "Review: Comment on node" },
+      { "command": "reviewSurface.help", "title": "Review: How it works", "icon": "$(question)" },
+      { "command": "reviewSurface.chooseProvider", "title": "Review: Choose AI provider" },
+      { "command": "reviewSurface.setApiKey", "title": "Review: Set API key" },
+      { "command": "reviewSurface.deleteApiKey", "title": "Review: Delete API key" }
     ],
+    "configuration": {
+      "title": "Review Surface",
+      "properties": {
+        "reviewSurface.provider": {
+          "type": "string",
+          "enum": ["claude-code", "gemini", "anthropic", "offline"],
+          "enumDescriptions": [
+            "Use the Claude Code login on this computer. No API key needed.",
+            "Use your Gemini API key.",
+            "Use your Anthropic API key.",
+            "No AI. Summaries are placeholders and most design mismatches are missed."
+          ],
+          "scope": "machine",
+          "markdownDescription": "Which AI writes the summaries and checks them against the design. All except `offline` send your code to that provider. If this is not set, you are asked the first time you analyse. To save an API key, run **Review: Set API key**."
+        },
+        "reviewSurface.enginePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Full path to the `revsurf` command. Leave empty to find it automatically."
+        }
+      }
+    },
     "viewsContainers": {
       "activitybar": [
         { "id": "reviewSurface", "title": "Review Surface", "icon": "$(check-all)" }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "reviewSurface.outline",
+        "contents": "Compare what your code does with its approved design.\n[Analyse Workspace](command:reviewSurface.analyse)\n[How It Works](command:reviewSurface.help)"
+      }
+    ],
     "views": {
       "reviewSurface": [
         { "id": "reviewSurface.outline", "name": "Review Outline" }
@@ -29,7 +64,13 @@
     "menus": {
       "view/title": [
         { "command": "reviewSurface.analyse", "when": "view == reviewSurface.outline", "group": "navigation" },
-        { "command": "reviewSurface.openGraph", "when": "view == reviewSurface.outline", "group": "navigation" }
+        { "command": "reviewSurface.openGraph", "when": "view == reviewSurface.outline", "group": "navigation" },
+        { "command": "reviewSurface.help", "when": "view == reviewSurface.outline", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "reviewSurface.acceptNode", "when": "view == reviewSurface.outline", "group": "1_review@1" },
+        { "command": "reviewSurface.contestNode", "when": "view == reviewSurface.outline", "group": "1_review@2" },
+        { "command": "reviewSurface.commentNode", "when": "view == reviewSurface.outline", "group": "1_review@3" }
       ]
     },
     "colors": [

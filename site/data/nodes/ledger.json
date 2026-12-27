@@ -15,8 +15,15 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "ledger",
-  "is": null,
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v1-e48307cdf9fe",
+    "ratified_by": [],
+    "text": "The `ledger` package posts balanced entries after rounding amounts to cents, and reconciles expected against observed totals.\n\nDEFINE post\n  Rounds to cents; raises ValueError if unequal; returns posted dict, fee_checker only tests callable.\n  USES ledger.utils.round_money, billing.fees.compute_fee\n\nDEFINE reconcile\n  Flags totals within tolerance and posts expected_total both sides if balanced; retry details unseen.\n  USES billing.retry.with_backoff, ledger.post.post_entry\n\nDEFINE utils\n  Quantizes to 0.01 with half-up rounding, converting -0.00 to 0.00."
+  },
   "kind": "module",
   "label": "ledger",
   "ought": null,
@@ -28,5 +35,5 @@
     1
   ],
   "state": "needs_correction",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0011"
 }

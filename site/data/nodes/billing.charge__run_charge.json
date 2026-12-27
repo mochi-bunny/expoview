@@ -14,13 +14,14 @@
       "passing": 1
     }
   },
+  "feedback": [],
   "id": "billing.charge:run_charge",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Executes a billing charge through retry.with_backoff, computes the fee, and returns a charge receipt dictionary."
+    "text": "Computes fee and total, passes a charge-receipt builder to with_backoff, returns it or a failed receipt if falsy; exceptions propagate.\nfee = compute_fee(amount)\ntotal = amount + fee\ndefine _submit, which returns a dict with customer_id, amount, fee, total and status 'charged'\nreceipt = with_backoff(_submit)\nIF receipt is truthy\n  RETURN receipt\nRETURN dict with customer_id and status 'failed'"
   },
   "kind": "function",
   "label": "run_charge",
@@ -49,5 +50,5 @@
     26
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0019"
 }

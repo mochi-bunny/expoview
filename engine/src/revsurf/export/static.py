@@ -1,8 +1,9 @@
-"""Export the SQLite index as static JSON files matching the API layout in docs/02_architecture.md."""
+"""Export the SQLite index as static JSON, in the API layout of docs/02_architecture.md."""
 
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,7 @@ from revsurf.export.shapes import (
 from revsurf.graph.overlays import list_overlays
 from revsurf.state.review_state import summarize_coverage
 from revsurf.store.db import ReviewDatabase
-from revsurf.store.repo_files import load_acceptance, load_ought_entries
+from revsurf.store.repo_files import load_acceptance, load_feedback, load_ought_entries
 
 
 def _write_json(path: Path, payload: Any) -> None:
@@ -45,7 +46,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
     with ReviewDatabase(config.index_db_path) as db:
         run = db.get_latest_run()
         if run is None:
-            raise RuntimeError("No analysis run found in SQLite index. Run `revsurf analyse` first.")
+            raise RuntimeError(
+                "No analysis run found in SQLite index. Run `revsurf analyse` first."
+            )
 
         nodes, edges = db.get_graph("root")
         states = db.get_review_states(run.run_id)
@@ -53,6 +56,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         agent_runs = db.get_agent_runs(run.run_id)
         acceptance = load_acceptance(config.acceptance_path)
         ought_entries = load_ought_entries(config.ought_dir)
+        feedback_by_node: dict[str, list[dict[str, str]]] = {}
+        for entry in load_feedback(config.feedback_path):
+            feedback_by_node.setdefault(entry.node_id, []).append(asdict(entry))
 
         children_map: dict[str | None, list[str]] = {}
         for n in nodes:
@@ -76,8 +82,10 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
             state_counts=dict(sorted(state_counts.items())),
         )
         _write_json(out_dir / "runs" / "latest.json", latest.model_dump())
+        # A static site cannot save feedback. `revsurf serve` answers this path itself.
+        _write_json(out_dir / "session.json", {"writable": False, "reviewer": ""})
 
-        def to_graph_node(n: Any) -> GraphNodeShape:
+        def to_graph_node(n: Any, external: bool = False) -> GraphNodeShape:
             st = states[n.node_id].state if n.node_id in states else "unverified"
             return GraphNodeShape(
                 id=n.node_id,
@@ -87,9 +95,10 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 path=n.path,
                 state=st,
                 has_children=bool(children_map.get(n.node_id)),
+                external=external,
             )
 
-        # 2. graph/root.json + per-package scopes
+        # 2. graph/root.json + one graph per package, module and class
         root_graph = GraphResponseShape(
             run_id=run.run_id,
             scope="root",
@@ -102,22 +111,31 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         )
         _write_json(out_dir / "graph" / "root.json", root_graph.model_dump())
 
-        top_scopes = sorted(
-            {
-                n.node_id.split(".", 1)[0].split(":", 1)[0]
-                for n in nodes
-            }
-        )
-        for scope in top_scopes:
-            snodes, sedges = db.get_graph(scope)
+        # One graph per package, module and class. Direct neighbours outside the scope are
+        # included and flagged, so each graph shows what the scope uses and what uses it.
+        by_id = {n.node_id: n for n in nodes}
+        for container in nodes:
+            if container.kind == "function":
+                continue
+            scope = container.node_id
+            inside = {n.node_id for n in db.get_graph(scope)[0]}
+            sedges = [
+                e
+                for e in edges
+                if e.kind in ("calls", "imports", "inherits", "contains")
+                and (e.src_id in inside or e.dst_id in inside)
+                and (e.kind != "contains" or {e.src_id, e.dst_id} <= inside)
+                and e.src_id in by_id
+                and e.dst_id in by_id
+            ]
+            shown = sorted(inside | {i for e in sedges for i in (e.src_id, e.dst_id)})
             sg = GraphResponseShape(
                 run_id=run.run_id,
                 scope=scope,
-                nodes=[to_graph_node(n) for n in snodes],
+                nodes=[to_graph_node(by_id[i], external=i not in inside) for i in shown],
                 edges=[
                     GraphEdgeShape(src=e.src_id, dst=e.dst_id, kind=e.kind, weight=e.weight)
                     for e in sedges
-                    if e.kind in ("calls", "imports", "contains")
                 ],
             )
             _write_json(out_dir / "graph" / f"{_safe_filename(scope)}.json", sg.model_dump())
@@ -127,7 +145,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         root_tree = TreeResponseShape(
             run_id=run.run_id,
             root="root",
-            children=[to_graph_node(nodes_by_id[cid]) for cid in sorted(children_map.get(None, []))],
+            children=[
+                to_graph_node(nodes_by_id[cid]) for cid in sorted(children_map.get(None, []))
+            ],
         )
         _write_json(out_dir / "tree" / "root.json", root_tree.model_dump())
 
@@ -213,6 +233,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                     else None
                 ),
                 trace_ref=f"/runs/{run.run_id}/agents#{ar_id}" if ar_id else "",
+                feedback=feedback_by_node.get(n.node_id, []),
             )
             fname = f"{_safe_filename(n.node_id)}.json"
             node_index[n.node_id] = f"nodes/{fname}"
@@ -267,6 +288,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                     )
                     for tc in ar.tool_calls
                 ],
+                output=ar.output,
             ).model_dump()
             for ar in agent_runs
         ]

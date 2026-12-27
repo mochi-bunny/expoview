@@ -8,9 +8,29 @@ from pathlib import Path
 # Pinned one model per role because prompt caches are per model (docs/03_prompt_caching.md).
 DEFAULT_MODELS: dict[str, str] = {
     "blind_summary": "claude-haiku-5-5",
+    "drift_check": "claude-haiku-5-5",
     "qa": "claude-sonnet-5-6",
     "developer": "claude-sonnet-5-6",
     "manager": "claude-sonnet-5-6",
+}
+
+PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini")
+PROVIDER_HELP = (
+    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; gemini: GEMINI_API_KEY"
+)
+
+# Prompts name a Claude model per role; the gemini provider uses the matching tier instead.
+# Both are stable models with a free tier. Values: (model, thinking level).
+GEMINI_MODELS: dict[str, tuple[str, str]] = {
+    "claude-haiku-5-5": ("gemini-3.5-flash-lite", "MINIMAL"),
+    "claude-sonnet-5-6": ("gemini-3.8-flash", "LOW"),
+}
+
+# Paid-tier USD per 1M tokens: (input, cached input, output including thinking). On the free
+# tier nothing is charged. gemini-3.8-flash is listed at its price from 2027-01-01.
+GEMINI_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
+    "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
+    "gemini-3.8-flash": (1.50, 0.15, 7.50),
 }
 
 DEFAULT_CACHE_TTLS: dict[str, str] = {
@@ -30,6 +50,9 @@ MODEL_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
 ROLE_MEMORY_CHAR_CAP = 6500
 ROLE_MEMORY_MAX_PROPOSALS_PER_TASK = 2
 ROLE_MEMORY_EXPIRY_RUNS = 20
+
+# Above this, module and package summaries see signatures instead of full function bodies.
+CONTAINER_SOURCE_CHAR_CAP = 60_000
 
 # Precedence order for review states (highest wins; matches docs/01_design_note.md s10).
 STATE_PRECEDENCE: tuple[str, ...] = (
@@ -121,8 +144,12 @@ class EngineConfig:
     harness_version: str = "h1"
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
     cache_ttls: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_CACHE_TTLS))
-    prompt_version_is: str = "is-v1"
+    prompt_version_is: str = "is-v4"  # bump whenever the prompt changes
     offline: bool = False
+    provider: str = "anthropic"  # one of PROVIDERS; ignored when offline
+    prompt_version_container: str = "is-container-v1"
+    prompt_version_drift: str = "drift-v1"
+    summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
     max_developer_retries: int = 3
     duplicate_similarity_threshold: float = 0.72
     excluded_dirs: tuple[str, ...] = (
@@ -163,6 +190,10 @@ class EngineConfig:
     @property
     def acceptance_path(self) -> Path:
         return self.review_dir / "acceptance.json"
+
+    @property
+    def feedback_path(self) -> Path:
+        return self.review_dir / "feedback.json"
 
     @property
     def structure_path(self) -> Path:

@@ -1,6 +1,7 @@
 {
   "children": [
     {
+      "external": false,
       "has_children": true,
       "id": "billing.charge",
       "kind": "module",
@@ -10,6 +11,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.fees",
       "kind": "module",
@@ -19,6 +21,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.helpers",
       "kind": "module",
@@ -28,6 +31,7 @@
       "state": "unverified"
     },
     {
+      "external": false,
       "has_children": true,
       "id": "billing.retry",
       "kind": "module",
@@ -38,5 +42,5 @@
     }
   ],
   "root": "billing",
-  "run_id": "r_20261224_141609"
+  "run_id": "r_20261227_171718"
 }

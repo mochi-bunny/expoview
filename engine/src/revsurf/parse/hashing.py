@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
-from typing import Any
+
+from revsurf.hashing import canonical_json, sha256_prefixed
+
+__all__ = [
+    "canonical_json",
+    "hash_source",
+    "normalize_source",
+    "normalize_whitespace",
+    "sha256_prefixed",
+]
 
 
 def normalize_source(source: str) -> str:
@@ -25,17 +32,6 @@ def normalize_whitespace(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def sha256_prefixed(data: str | bytes) -> str:
-    """Return a sha256:<hex> digest of UTF-8 text or bytes."""
-    raw = data.encode("utf-8") if isinstance(data, str) else data
-    return f"sha256:{hashlib.sha256(raw).hexdigest()}"
-
-
 def hash_source(source: str) -> str:
     """Hash normalized source text."""
     return sha256_prefixed(normalize_source(source))
-
-
-def canonical_json(obj: Any) -> str:
-    """Serialize deterministically with sorted keys and stable separators."""
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

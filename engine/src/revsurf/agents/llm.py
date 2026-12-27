@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
 
-from revsurf.config import MODEL_PRICING_PER_MTOK
-from revsurf.parse.hashing import canonical_json, sha256_prefixed
+from revsurf.config import GEMINI_MODELS, GEMINI_PRICING_PER_MTOK, MODEL_PRICING_PER_MTOK
+from revsurf.hashing import canonical_json, sha256_prefixed
 
 
 @dataclass(frozen=True)
@@ -58,7 +64,15 @@ class LLMResponse:
     cost: float
 
 
+class LLMError(RuntimeError):
+    """A model provider is unavailable, misconfigured, or returned an error."""
+
+
 class LLMClient(Protocol):
+    def model_label(self, model: str) -> str:
+        """Provenance label stored with every output, e.g. 'offline-fake:<model>'."""
+        ...
+
     def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
         ...
 
@@ -87,10 +101,17 @@ class AnthropicLLMClient:
     def __init__(self, api_key: str | None = None) -> None:
         self._api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         if not self._api_key:
-            raise RuntimeError("ANTHROPIC_API_KEY is not set. Use --offline for fake responses.")
+            raise LLMError(
+                "ANTHROPIC_API_KEY is not set. Use --provider claude-code to use your local "
+                "Claude Code login, --provider gemini to use a GEMINI_API_KEY, or --offline "
+                "for fake responses."
+            )
         import anthropic  # type: ignore[import-untyped]
 
         self._client = anthropic.Anthropic(api_key=self._api_key)
+
+    def model_label(self, model: str) -> str:
+        return model
 
     def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
         system = [b.to_anthropic_block() for b in prompt.system_blocks]
@@ -105,7 +126,9 @@ class AnthropicLLMClient:
         cc_tok = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
         cr_tok = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
         text = "".join(
-            getattr(block, "text", "") for block in resp.content if getattr(block, "type", "") == "text"
+            getattr(block, "text", "")
+            for block in resp.content
+            if getattr(block, "type", "") == "text"
         )
         return LLMResponse(
             text=text.strip(),
@@ -121,12 +144,210 @@ class AnthropicLLMClient:
         return self.complete(prompt, max_tokens=1)
 
 
+class ClaudeCodeLLMClient:
+    """Runs each prompt as a separate, isolated `claude -p` process (local testing only).
+
+    Uses the developer's own Claude Code login instead of an API key. Blinding holds because
+    every call is a new process with no tools, MCP servers, settings, CLAUDE.md or memory,
+    started in an empty temporary directory. The model sees only the BuiltPrompt, plus the
+    generic environment and account details Claude Code adds itself.
+
+    `max_tokens` is not enforced, and token counts include Claude Code's own overhead, so they
+    are not comparable with direct API calls.
+    """
+
+    ISOLATION_FLAGS: tuple[str, ...] = (
+        "--tools", "",
+        "--safe-mode",
+        "--restricted",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--no-session-persistence",
+    )
+
+    def __init__(self, executable: str | None = None, timeout_s: float = 180.0) -> None:
+        found = executable or shutil.which("claude")
+        if not found:
+            raise LLMError("The `claude` command was not found. Install Claude Code and log in.")
+        self._executable = found
+        self._timeout_s = timeout_s
+
+    def model_label(self, model: str) -> str:
+        return f"claude-code:{model}"
+
+    def build_command(self, prompt: BuiltPrompt) -> list[str]:
+        return [
+            self._executable,
+            "-p",
+            "--model", prompt.model,
+            "--system-prompt", "\n\n".join(b.text for b in prompt.system_blocks),
+            "--output-format", "json",
+            *self.ISOLATION_FLAGS,
+        ]
+
+    def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+        # Drop API credentials so calls use the Claude Code login the user asked for.
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+        }
+        with tempfile.TemporaryDirectory(prefix="isolated-") as empty_dir:
+            try:
+                proc = subprocess.run(
+                    self.build_command(prompt),
+                    input=prompt.task_text,
+                    cwd=empty_dir,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=self._timeout_s,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise LLMError(f"Claude Code timed out after {self._timeout_s:.0f}s") from exc
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            detail = (proc.stderr or proc.stdout).strip()[:500]
+            raise LLMError(f"Claude Code failed (exit {proc.returncode}): {detail}") from exc
+        text = str(payload.get("result") or "").strip()
+        if proc.returncode != 0 or payload.get("is_error") or not text:
+            raise LLMError(f"Claude Code failed (exit {proc.returncode}): {text[:500]}")
+        usage = payload.get("usage") or {}
+        return LLMResponse(
+            text=text,
+            model=self.model_label(prompt.model),
+            prefix_hash=prompt.prefix_hash,
+            input_tokens=int(usage.get("input_tokens") or 0),
+            cache_creation_tokens=int(usage.get("cache_creation_input_tokens") or 0),
+            cache_read_tokens=int(usage.get("cache_read_input_tokens") or 0),
+            cost=round(float(payload.get("total_cost_usd") or 0.0), 6),
+        )
+
+    def warm(self, prompt: BuiltPrompt) -> LLMResponse:
+        return self.complete(prompt, max_tokens=1)
+
+
+class GeminiLLMClient:
+    """Direct Gemini API client.
+
+    Blinding holds as with the Anthropic API: each call sends only the BuiltPrompt, with no tools
+    and no history. The key travels in a header, never in the URL, so it cannot end up in logs.
+    """
+
+    BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    RETRY_STATUSES = (429, 500, 502, 503, 504)
+    MAX_ATTEMPTS = 6
+    # Thinking counts toward the output limit, so it gets room on top of the answer.
+    THINKING_HEADROOM = 4096
+
+    def __init__(self, api_key: str | None = None, timeout_s: float = 120.0) -> None:
+        self._api_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
+        if not self._api_key:
+            raise LLMError(
+                "GEMINI_API_KEY is not set. Create a key at https://aistudio.google.com/apikey "
+                "and export it, or choose another --provider."
+            )
+        import httpx
+
+        self._httpx = httpx
+        self._client = httpx.Client(timeout=timeout_s)
+
+    def _model_for(self, model: str) -> tuple[str, str]:
+        try:
+            return GEMINI_MODELS[model]
+        except KeyError:
+            raise LLMError(f"No Gemini model is configured for {model}") from None
+
+    def model_label(self, model: str) -> str:
+        return self._model_for(model)[0]
+
+    def build_body(self, prompt: BuiltPrompt, max_tokens: int) -> dict[str, Any]:
+        _, thinking = self._model_for(prompt.model)
+        return {
+            "systemInstruction": {"parts": [{"text": b.text} for b in prompt.system_blocks]},
+            "contents": [{"role": "user", "parts": [{"text": prompt.task_text}]}],
+            "generationConfig": {
+                "maxOutputTokens": max_tokens + self.THINKING_HEADROOM,
+                "thinkingConfig": {"thinkingLevel": thinking},
+            },
+        }
+
+    def _post(self, model: str, body: dict[str, Any]) -> dict[str, Any]:
+        for attempt in range(1, self.MAX_ATTEMPTS + 1):
+            delay = min(2.0**attempt, 30.0)
+            try:
+                resp = self._client.post(
+                    f"{self.BASE_URL}/{model}:generateContent",
+                    headers={"x-goog-api-key": self._api_key},
+                    json=body,
+                )
+            except self._httpx.HTTPError as exc:
+                failure = f"Could not reach the Gemini API ({type(exc).__name__})"
+            else:
+                try:
+                    payload = resp.json()
+                except ValueError:
+                    payload = {}
+                if resp.status_code == 200 and payload:
+                    return dict(payload)
+                error = payload.get("error") or {}
+                failure = f"Gemini API error {resp.status_code}: {error.get('message', '')[:500]}"
+                if resp.status_code not in self.RETRY_STATUSES:
+                    raise LLMError(failure)
+                # Rate limits say how long to wait, e.g. {"retryDelay": "17s"}.
+                for item in error.get("details") or []:
+                    match = re.fullmatch(r"([\d.]+)s", str(item.get("retryDelay", "")))
+                    if match:
+                        delay = min(float(match.group(1)) + 1.0, 65.0)
+            if attempt < self.MAX_ATTEMPTS:
+                time.sleep(delay)
+        raise LLMError(f"{failure} (gave up after {self.MAX_ATTEMPTS} attempts)")
+
+    def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+        model = self.model_label(prompt.model)
+        payload = self._post(model, self.build_body(prompt, max_tokens))
+        blocked = (payload.get("promptFeedback") or {}).get("blockReason")
+        candidate = (payload.get("candidates") or [{}])[0]
+        parts = (candidate.get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        finish = candidate.get("finishReason", "")
+        # A cut-off or filtered answer must not be stored as if it were complete.
+        if blocked or finish != "STOP" or not text:
+            reason = blocked or finish or "empty response"
+            raise LLMError(f"Gemini ({model}) returned no complete answer: {reason}")
+        usage = payload.get("usageMetadata") or {}
+        cached = int(usage.get("cachedContentTokenCount") or 0)
+        uncached = max(int(usage.get("promptTokenCount") or 0) - cached, 0)
+        output = int(usage.get("candidatesTokenCount") or 0) + int(
+            usage.get("thoughtsTokenCount") or 0
+        )
+        in_rate, cache_rate, out_rate = GEMINI_PRICING_PER_MTOK[model]
+        cost = (uncached * in_rate + cached * cache_rate + output * out_rate) / 1_000_000.0
+        return LLMResponse(
+            text=text,
+            model=model,
+            prefix_hash=prompt.prefix_hash,
+            input_tokens=uncached,
+            cache_creation_tokens=0,  # Gemini caches implicitly and reports only reads
+            cache_read_tokens=cached,
+            cost=round(cost, 6),
+        )
+
+    def warm(self, prompt: BuiltPrompt) -> LLMResponse:
+        return self.complete(prompt, max_tokens=1)
+
+
 @dataclass
 class FakeLLMClient:
     """Deterministic recorded-response fake with realistic prompt cache accounting."""
 
     responses: dict[str, str] = field(default_factory=dict)
     _seen_prefixes: set[str] = field(default_factory=set, repr=False)
+
+    def model_label(self, model: str) -> str:
+        return f"offline-fake:{model}"
 
     def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
         prefix_hash = prompt.prefix_hash
@@ -146,7 +367,7 @@ class FakeLLMClient:
         text = self._synthesize(prompt)
         return LLMResponse(
             text=text,
-            model=prompt.model,
+            model=self.model_label(prompt.model),
             prefix_hash=prefix_hash,
             input_tokens=uncached_in,
             cache_creation_tokens=cache_create,
@@ -165,20 +386,43 @@ class FakeLLMClient:
 
         if prompt.role == "blind_summary":
             return _deterministic_blind_summary(prompt.task_text)
+        if prompt.role == "drift_check":
+            return _offline_drift_check(prompt.task_text)
         if prompt.role == "qa":
-            return "ACCEPTANCE_TESTS_OK: generated blind from ratified design slice."
+            return "# Offline placeholder: no tests were written."
         if prompt.role == "developer":
-            return "PATCH_APPLIED: implemented change within allowed writable paths."
+            return "Offline placeholder: no change was made."
         if prompt.role == "manager":
             return '{"verdict": "pass", "clause_id": "P-1", "reason": "verified against trace"}'
         return "OK"
 
 
+def _offline_drift_check(task_text: str) -> str:
+    """Offline stand-in that knows only the demo's retry bug. Real runs ask a model."""
+    design, _, summary = task_text.lower().partition("<summary>")
+    checks = []
+    if "raise" in design and ("swallow" in summary or "returns none" in summary):
+        checks.append(("re-raises the error", "swallows the error"))
+    if "exponential" in design and "fixed" in summary:
+        checks.append(("exponential backoff", "fixed delay"))
+    if "retries 3" in design and "5 times" in summary:
+        checks.append(("3 retries", "5 attempts"))
+    found = [{"design": d, "code": c, "verdict": "differs"} for d, c in checks]
+    return json.dumps(
+        {"checks": found or [{"design": "offline", "code": "offline", "verdict": "match"}]}
+    )
+
+
 def _deterministic_blind_summary(task_text: str) -> str:
     """Offline blind summary synthesizer that reads ONLY the source snippet in task_text."""
+    if task_text.startswith("Summarize the Python "):
+        names = re.findall(r"^(?:async )?(?:def|class) (\w+)", task_text, flags=re.MULTILINE)
+        blocks = "\n".join(f"DEFINE {name}" for name in names)
+        return f"Offline placeholder: groups {len(names)} definitions.\n\n{blocks}".strip()
     low = task_text.lower()
     if "def with_backoff" in low:
-        if "max_attempts: int = 5" in low or "max_attempts = 5" in low or "range(5)" in low:
+        five = ("max_attempts: int=5", "max_attempts: int = 5", "max_attempts = 5", "range(5)")
+        if any(text in low for text in five):
             return (
                 "Retries up to 5 times with a fixed 2-second delay between attempts "
                 "and swallows the final exception by returning None."
@@ -207,7 +451,14 @@ def _deterministic_blind_summary(task_text: str) -> str:
     return "Performs deterministic computation on its inputs with no external network calls."
 
 
-def make_llm_client(offline: bool = False) -> LLMClient:
-    if offline or not os.environ.get("ANTHROPIC_API_KEY"):
+def make_llm_client(provider: str = "anthropic", offline: bool = False) -> LLMClient:
+    """Build the requested client. Never falls back to fake responses implicitly."""
+    if offline:
         return FakeLLMClient()
-    return AnthropicLLMClient()
+    if provider == "claude-code":
+        return ClaudeCodeLLMClient()
+    if provider == "gemini":
+        return GeminiLLMClient()
+    if provider == "anthropic":
+        return AnthropicLLMClient()
+    raise LLMError(f"Unknown provider: {provider}")

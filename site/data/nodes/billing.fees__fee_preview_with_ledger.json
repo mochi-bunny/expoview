@@ -14,13 +14,14 @@
       "passing": 0
     }
   },
+  "feedback": [],
   "id": "billing.fees:fee_preview_with_ledger",
   "is": {
     "design_version": "",
-    "model": "claude-haiku-5-5",
-    "prompt_version": "is-v1",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v4",
     "ratified_by": [],
-    "text": "Performs deterministic computation on its inputs with no external network calls."
+    "text": "Returns a dict with the fee from compute_fee(amount) and whether ledger_post.post_entry is callable; exceptions from compute_fee or the lookup propagate unhandled.\n\nfee = CALL compute_fee(amount)\nGET ledger_post.post_entry\nIF the value is callable, flag = true\nELSE flag = false\nRETURN {'fee': fee, 'ledger_ready': flag}"
   },
   "kind": "function",
   "label": "fee_preview_with_ledger",
@@ -40,5 +41,5 @@
     23
   ],
   "state": "unverified",
-  "trace_ref": ""
+  "trace_ref": "/runs/r_20261227_171718/agents#ar_1798391838759_0006"
 }

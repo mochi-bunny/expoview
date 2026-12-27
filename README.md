@@ -1,40 +1,284 @@
 # The Review Surface
 
-A review tool for AI-generated code that compares three layers for every module, class, and function:
+A review tool for AI-generated Python code. For every package, module, class and function it compares:
 
-- **Is** — a blind AI summary written from the code alone (design hidden).
-- **Ought** — a human-ratified design statement committed in `.review/ought/*.md`.
-- **Checked** — executable tests and evals tagged by origin (`acceptance` vs `developer`).
+- **Is**: what the code does. An AI writes this from the code alone and never sees the design.
+- **Ought**: what the code should do. A person writes and approves this in `.review/ought/*.md`.
+- **Checked**: tests, split into `acceptance` (from the design) and `developer`.
 
-Divergence between them is the finding.
+Where they disagree is the finding. This catches code that passes its own tests but does not follow
+the design.
 
-## Repository Layout
+## Quick Start
 
-- `engine/` — Python library `revsurf` + thin CLI (`analyse`, `export`, `accept`, `check`, `loop`, `serve`).
-- `viewer/` — Standalone HTML/CSS/JS graph viewer (zero CDN loads) shared by the VS Code extension and GitHub Pages site.
-- `site/` — Landing page deployed to GitHub Pages by CI with generated `site/data/`.
-- `extension/` — Minimal TypeScript VS Code extension (Analyse command, tree view, file decorations, graph webview).
-- `demo-repo/` — Billing & ledger sample repository with seeded drift, cycle, layer violation, near-duplicate utility, and unverified node (`demo-repo/SEEDED.md`).
-- `.github/workflows/` — `ci.yml` (lint + tests) and `review.yml` (analyse `demo-repo/`, export JSON, deploy Pages).
-- `docs/` — Design note, architecture, prompt caching guide, and open questions.
+You need:
 
-## Run Locally
+- Python 3.11 or later and [uv](https://docs.astral.sh/uv/)
+- One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, a Gemini API
+  key, or an Anthropic API key
+- Node.js and VS Code, only for the extension
+
+**1. Install the engine.** Run every command below from `engine/`.
 
 ```bash
-# Analyse demo-repo offline (recorded-response fake for reproducible CI/local runs)
-PYTHONPATH=engine/src python3 -m revsurf.cli analyse demo-repo --offline
-
-# Export static JSON matching the API shapes in engine/src/revsurf/export/shapes.py
-PYTHONPATH=engine/src/ python3 -m revsurf.cli export demo-repo --out site/data
-
-# Copy viewer into site/viewer (handled automatically by CI and optional --viewer flag)
-PYTHONPATH=engine/src python3 -m revsurf.cli check demo-repo
+cd engine
+uv sync --extra dev
 ```
 
-Or with `uv`:
+**2. Analyse a demo.** This one uses your Claude Code login. To use an API key instead, see
+[Choose the AI Provider](#choose-the-ai-provider).
 
 ```bash
-cd engine && uv sync --extra dev
-uv run pytest
-uv run lint-imports
+uv run --extra dev revsurf analyse ../demos/demo-repo-three --provider claude-code
+```
+
+**3. See the results.** Start the viewer, then open http://localhost:8000. Press `Ctrl+C` to stop it.
+
+```bash
+uv run --extra dev revsurf serve ../demos/demo-repo-three
+```
+
+Click a red item to open its card. Compare **Is** with **Ought** in the panel on the right, then
+**Accept**, **Contest** or **Comment**. Drag the bar beside an open card to change its width.
+
+**4. Let the agents fix something** (optional). Your code is not changed; the fix is saved as a patch.
+See [Agent Loop](#agent-loop).
+
+```bash
+uv run --extra dev revsurf loop lending.loans:next_reader ../demos/demo-repo-three --provider claude-code
+```
+
+**Just want to see it run without an AI?** Use `--offline` instead of `--provider claude-code` in
+step 2. The summaries are then placeholders, not real AI output.
+
+## What the Marks Mean
+
+| Mark | State | Meaning |
+|---|---|---|
+| `!` | Needs correction | It differs from its design, fails an acceptance test or breaks a structure rule |
+| `?` | Unverified | No acceptance test covers it |
+| `C` | Contested | A reviewer disagrees with it |
+| `A` | New | No problems found, but nobody has accepted it yet |
+| `M` | Edited | It changed after someone accepted it |
+| `S` | Stale | Something it uses changed after it was accepted |
+| `✓` | Accepted | A reviewer agreed with this exact version |
+
+The AI checks can be wrong. Read the finding before you act on it.
+
+## Demos
+
+| Demo | What it is | Try the loop on |
+|---|---|---|
+| `demos/demo-repo` | Billing and ledger. Its code comments mention the planted problems | `billing.retry:with_backoff` |
+| `demos/demo-repo-two` | A small online shop | `catalog.stock:reserve` |
+| `demos/demo-repo-three` | A lending library | `lending.loans:next_reader` |
+
+Each has problems planted in it. The expected results are in `demo_seeds/`, outside the demos so
+the agents cannot read them. Look at the results before you open them.
+
+## Use It on Your Own Project
+
+Your project must be Python. You can analyse it as it is:
+
+```bash
+uv run --extra dev revsurf analyse /path/to/project --provider claude-code
+uv run --extra dev revsurf serve /path/to/project
+```
+
+Virtual environments are skipped, whatever they are called. So are folders called `tests`, `site`,
+`extension` and `node_modules`.
+
+You get summaries, the graph and the structure checks. To compare the code with a design, add these
+files to your project. All of them are optional.
+
+**Designs**, in `.review/ought/<any name>.md`. The comment says which item the text is about, written
+as `package.module:function`, `package.module:Class.method`, or just `package.module`.
+
+```markdown
+Design-Version: v1
+Ratified-By: Your Name
+
+<!-- node: shop.cart:total -->
+## total
+`total(prices)` adds up the prices. An empty list gives 0. A negative price raises ValueError.
+```
+
+Include the function's arguments and exact numbers. QA writes tests from this text alone.
+
+**Structure rules**, in `.review/structure.yaml`:
+
+```yaml
+version: "v1"
+writable_paths:          # folders the developer agent may edit, by package
+  shop: ["shop"]
+forbidden_imports:
+  - from: "shop"
+    to: "admin"
+    clause_id: "S-LAYER-01"
+    reason: "The shop must not depend on admin code"
+```
+
+**Tests**, in `tests/acceptance/test_*.py` and `tests/developer/test_*.py`. The comment links a test to
+the item it covers:
+
+```python
+from shop.cart import total
+
+
+# revsurf: node=shop.cart:total
+def test_total_of_nothing_is_zero() -> None:
+    assert total([]) == 0
+```
+
+Tests must be plain functions: pytest fixtures and parametrised tests do not work. They run in the
+engine's Python environment, so packages your project needs must be installed there too.
+
+Commit everything in `.review/` except `cache/`, which holds generated results. Add `.review/cache/`
+to your `.gitignore`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `analyse` | Reads the code, runs the tests, writes the summaries and checks for drift |
+| `serve` | Opens the viewer on your computer and saves reviews |
+| `loop` | Runs the QA, developer and manager agents on one function |
+| `accept`, `contest`, `comment` | Records a review from the terminal |
+| `check` | Exits with an error if anything needs correction, for use in CI |
+| `export` | Writes the results as JSON files for a website |
+
+Add `--help` to any command to see its options.
+
+## Choose the AI Provider
+
+`analyse` and `loop` take `--provider`:
+
+| Provider | Needs | Models |
+|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | Claude Haiku and Sonnet |
+| `claude-code` | A local Claude Code login | Claude Haiku and Sonnet |
+| `gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) | Gemini Flash-Lite and Flash |
+
+To use a key, put it in a file named `.env` in this folder. Git ignores it.
+
+```
+GEMINI_API_KEY=your-key-here
+```
+
+The tool does not read `.env` itself. Load it for one command like this, from `engine/`:
+
+```bash
+(set -a; . ../.env; set +a; uv run --extra dev revsurf analyse ../demos/demo-repo-three --provider gemini)
+```
+
+On Gemini's free tier, run one analysis at a time. The tool waits and retries when it hits the rate
+limit, without printing anything. The `anthropic` option has not been tested with a real key yet.
+
+Gemini models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
+may use what you send to improve its products, so use a paid key for private code. Summaries are
+regenerated when the provider changes.
+
+## Agent Loop
+
+`loop` runs QA → developer → manager on one function:
+
+```bash
+cd engine
+uv run --extra dev revsurf loop billing.retry:with_backoff ../demos/demo-repo --provider claude-code
+```
+
+After each developer try, the engine runs every test and structure check itself. A failed try goes
+straight back to the developer with the reason. The manager takes over once the checks pass or after
+3 tries. It passes the work, or explains what is wrong so a human can decide. If it rejects work that
+passed the checks, the developer uses any tries that are left.
+
+The agents work on a temporary copy, so your project is not changed. If they change anything, the
+result is saved as `.review/cache/loop-changes.patch`. Read it, then apply it from the project
+folder with `patch -p1 < .review/cache/loop-changes.patch`.
+
+If a loop is interrupted, run the same command again: it continues from the next step. The step that
+was running starts over. A finished loop starts again, and so does an interrupted one if your code,
+tests, design or task changed since. Use `--restart` to ignore the saved progress.
+
+The developer runs on the Claude Agent SDK, so it can edit code only with `claude-code` or
+`anthropic`. With `gemini` it has no tools and reports that it is blocked. Tests run on your
+computer and may be written by a model. They get no API keys, but they are not sandboxed.
+
+### Role Memory
+
+After a loop, each agent may propose up to two lessons for its own notes in `.review/agents/`
+(`qa.md`, `developer.md`, `manager.md`). Each lesson must cite something the engine recorded, such as
+a test that failed after an edit. The manager then accepts or rejects it. A lesson that would change
+the design is not saved; it is reported for a person to decide. The next loop puts the saved lessons
+in that agent's prompt. Most loops teach nothing new, so expect no change most of the time.
+
+These files are updated in your real project, so review and commit them like code. You can edit them
+or add your own notes, which are never removed. Lessons are marked for checking when the code they
+came from changes. A lesson that goes 20 analysis runs without use, no longer fits or is replaced
+moves to `.review/agents/archive/`, which agents never read. QA is asked only about its own
+passing tests and never sees code. This adds up to four AI calls per loop; `--no-memory` turns it
+off, and `--offline` never saves lessons.
+
+## VS Code Extension
+
+The extension runs the engine on your computer and needs this repository's engine installed
+(`cd engine && uv sync --extra dev`), or `revsurf` on your PATH.
+
+```bash
+cd extension
+npm install && npm run compile
+```
+
+Then open the `extension/` folder itself in VS Code and choose **Run > Start Debugging** (`F5`, or
+`Fn+F5` on a Mac). A second window opens. In that window, open a project that has a `.review/` folder,
+such as `demos/demo-repo-three`, and press `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows and Linux):
+
+1. Run **Review: Analyse workspace**.
+2. Run **Review: Open graph**, or click the Review Surface icon in the left bar for the outline.
+
+If VS Code asks you to select a debugger, a different folder is open.
+
+The first analysis asks which AI to use:
+
+- `claude-code` uses the Claude Code login on that computer.
+- `gemini` and `anthropic` use your own API key, kept in VS Code's secure storage. Run
+  **Review: Set API key** or **Review: Delete API key** to change it.
+- `offline` uses no AI, so its summaries are placeholders.
+
+Change it later with **Review: Choose AI provider**. To review an item, use **Accept**, **Contest** or
+**Comment** in the graph tab, or right-click it in the outline. None of these call an AI. The **?**
+button, or **Review: How it works**, explains what everything means. The agent loop runs only from
+the terminal.
+
+## Summary Files
+
+`analyse` also writes a `SUMMARY.md` in each code folder, describing the folder, its files and their
+functions. It never replaces a `SUMMARY.md` you wrote yourself. Use `--no-markdown` to turn this
+off; `--offline` and `--no-ai` runs do not write them.
+
+## Where Reviews Are Saved
+
+**Accept**, **Contest** and **Comment** save to the reviewed project, in `.review/acceptance.json` (current
+state) and `.review/feedback.json` (history), under your git name. Use `serve --reviewer "Name"` to
+change it. If you commit and publish these files, the names and comments are public. A published site
+shows feedback but cannot save it.
+
+## Work on This Repository
+
+- `engine/`: the Python library `revsurf` and its command line.
+- `viewer/`: the graph viewer, plain HTML, CSS and JavaScript. `site/viewer/` is a copy.
+- `extension/`: the VS Code extension.
+- `site/`: the GitHub Pages site, with exported results in `site/data/`.
+- `demos/` and `demo_seeds/`: sample projects and their expected results.
+- `docs/`: design note, architecture, prompt caching guide and open questions.
+- `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses `demos/demo-repo` and
+  publishes the site. It needs a `GEMINI_API_KEY` secret to run the AI; without one it publishes the
+  results already saved in `site/data/`.
+
+Run the checks from `engine/`:
+
+```bash
+uv run --extra dev pytest
+uv run --extra dev ruff check .
+uv run --extra dev lint-imports
 ```
