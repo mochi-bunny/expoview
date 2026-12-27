@@ -126,7 +126,9 @@ class AnthropicLLMClient:
         cc_tok = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
         cr_tok = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
         text = "".join(
-            getattr(block, "text", "") for block in resp.content if getattr(block, "type", "") == "text"
+            getattr(block, "text", "")
+            for block in resp.content
+            if getattr(block, "type", "") == "text"
         )
         return LLMResponse(
             text=text.strip(),
@@ -384,13 +386,31 @@ class FakeLLMClient:
 
         if prompt.role == "blind_summary":
             return _deterministic_blind_summary(prompt.task_text)
+        if prompt.role == "drift_check":
+            return _offline_drift_check(prompt.task_text)
         if prompt.role == "qa":
-            return "ACCEPTANCE_TESTS_OK: generated blind from ratified design slice."
+            return "# Offline placeholder: no tests were written."
         if prompt.role == "developer":
-            return "PATCH_APPLIED: implemented change within allowed writable paths."
+            return "Offline placeholder: no change was made."
         if prompt.role == "manager":
             return '{"verdict": "pass", "clause_id": "P-1", "reason": "verified against trace"}'
         return "OK"
+
+
+def _offline_drift_check(task_text: str) -> str:
+    """Offline stand-in that knows only the demo's retry bug. Real runs ask a model."""
+    design, _, summary = task_text.lower().partition("<summary>")
+    checks = []
+    if "raise" in design and ("swallow" in summary or "returns none" in summary):
+        checks.append(("re-raises the error", "swallows the error"))
+    if "exponential" in design and "fixed" in summary:
+        checks.append(("exponential backoff", "fixed delay"))
+    if "retries 3" in design and "5 times" in summary:
+        checks.append(("3 retries", "5 attempts"))
+    found = [{"design": d, "code": c, "verdict": "differs"} for d, c in checks]
+    return json.dumps(
+        {"checks": found or [{"design": "offline", "code": "offline", "verdict": "match"}]}
+    )
 
 
 def _deterministic_blind_summary(task_text: str) -> str:

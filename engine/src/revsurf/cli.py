@@ -4,13 +4,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 from revsurf.agents.llm import LLMError
 from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
+from revsurf.export.markdown import write_folder_summaries
 from revsurf.export.static import export_static_site_data
-from revsurf.pipeline import accept_node, analyse_repository, record_feedback, run_task_loop
+from revsurf.pipeline import (
+    ReviewConflictError,
+    analyse_repository,
+    ensure_analysis_is_current,
+    record_feedback,
+    refresh_review_states,
+    run_task_loop,
+)
 from revsurf.store.db import ReviewDatabase
 
 
@@ -33,6 +42,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_analyse.add_argument("--no-ai", action="store_true", help="Skip blind summary generation")
     p_analyse.add_argument("--no-tests", action="store_true", help="Skip running test suites")
 
+    p_analyse.add_argument(
+        "--no-markdown", action="store_true", help="Do not write a SUMMARY.md in each code folder"
+    )
+
     p_export = sub.add_parser("export", help="Export SQLite index to static JSON files")
     p_export.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_export.add_argument("--out", type=Path, default=Path("site/data"))
@@ -42,12 +55,24 @@ def _build_parser() -> argparse.ArgumentParser:
     p_accept.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_accept.add_argument("--reviewer", type=str, default="human")
 
+    feedback_parsers = [p_accept]
     for name, word in (("contest", "reason"), ("comment", "text")):
         p_feedback = sub.add_parser(name, help=f"{name.capitalize()} on a node (saved in .review/)")
         p_feedback.add_argument("node_id", type=str)
         p_feedback.add_argument("text", metavar=word, type=str)
         p_feedback.add_argument("repo", type=Path, default=Path("."), nargs="?")
         p_feedback.add_argument("--reviewer", type=str, default="human")
+        feedback_parsers.append(p_feedback)
+    for p_feedback in feedback_parsers:
+        p_feedback.add_argument(
+            "--refresh",
+            action="store_true",
+            help="Update the saved results too, without AI calls. Refused if the code changed "
+            "since the last analysis",
+        )
+        p_feedback.add_argument(
+            "--hash", type=str, default=None, help="Refuse if the item is not this exact version"
+        )
 
     p_check = sub.add_parser("check", help="Exit non-zero on needs_correction findings")
     p_check.add_argument("repo", type=Path, default=Path("."), nargs="?")
@@ -66,6 +91,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help=PROVIDER_HELP,
     )
 
+    p_loop.add_argument(
+        "--no-memory",
+        action="store_true",
+        help="Do not ask the agents for lessons or update .review/agents/",
+    )
+    p_loop.add_argument(
+        "--restart",
+        action="store_true",
+        help="Start from the beginning instead of continuing an interrupted loop",
+    )
+
     p_serve = sub.add_parser("serve", help="Open the viewer locally and save feedback")
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_serve.add_argument("--port", type=int, default=8000)
@@ -80,7 +116,15 @@ def main(argv: list[str] | None = None) -> int:
         return _run(args)
     except LLMError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        if args.command == "loop":
+            print(_LOOP_SAVED, file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print(f"\nStopped. {_LOOP_SAVED if args.command == 'loop' else ''}", file=sys.stderr)
+        return 130
+
+
+_LOOP_SAVED = "Finished steps are saved. Run the same command again to continue."
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -94,6 +138,12 @@ def _run(args: argparse.Namespace) -> int:
             run_ai_summaries=not args.no_ai,
             run_tests=not args.no_tests,
         )
+        written: list[Path] = []
+        # Offline text is a placeholder, so it must not replace real summaries.
+        if not (args.no_markdown or args.no_ai or args.offline):
+            written, skipped = write_folder_summaries(cfg)
+            for path in skipped:
+                print(f"warning: kept {path}, which this tool did not write", file=sys.stderr)
         print(
             json.dumps(
                 {
@@ -105,6 +155,7 @@ def _run(args: argparse.Namespace) -> int:
                     "cycles": summary.cycles_count,
                     "layer_violations": summary.layer_violations_count,
                     "duplicates": summary.duplicates_count,
+                    "summary_files": [str(p.relative_to(cfg.repo_root)) for p in written],
                 },
                 indent=2,
             )
@@ -117,15 +168,20 @@ def _run(args: argparse.Namespace) -> int:
         print(f"Exported static data to {out}")
         return 0
 
-    if args.command == "accept":
+    if args.command in ("accept", "contest", "comment"):
         cfg = EngineConfig(repo_root=args.repo.resolve())
-        rec = accept_node(cfg, args.node_id, reviewer=args.reviewer)
-        print(f"Accepted {rec.node_id} @ {rec.accepted_hash}")
-        return 0
-
-    if args.command in ("contest", "comment"):
-        cfg = EngineConfig(repo_root=args.repo.resolve())
-        entry = record_feedback(cfg, args.node_id, args.command, args.text, args.reviewer)
+        text = "" if args.command == "accept" else args.text
+        try:
+            if args.refresh:
+                ensure_analysis_is_current(cfg)
+            entry = record_feedback(
+                cfg, args.node_id, args.command, text, args.reviewer, expected_hash=args.hash
+            )
+        except (ReviewConflictError, KeyError, ValueError) as exc:
+            print(f"error: {exc.args[0]}", file=sys.stderr)
+            return 2
+        if args.refresh:
+            refresh_review_states(cfg)
         print(f"Saved {entry.kind} on {entry.node_id} @ {entry.content_hash}")
         return 0
 
@@ -157,7 +213,12 @@ def _run(args: argparse.Namespace) -> int:
             node_id=args.node_id,
             objective=args.objective,
             thread_id=args.thread_id,
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+            learn=not args.no_memory,
+            restart=args.restart,
         )
+        patch_path = cfg.cache_dir / "loop-changes.patch"
+        patch_path.write_text(res.changes, encoding="utf-8")
         print(
             json.dumps(
                 {
@@ -166,9 +227,14 @@ def _run(args: argparse.Namespace) -> int:
                     "verdict": res.verdict,
                     "clause_id": res.clause_id,
                     "reason": res.reason,
+                    "developer_tries": res.attempts,
+                    "resumed_at": res.resumed_at or None,
                     "completed_steps": res.completed_steps,
                     "used_langgraph": res.used_langgraph,
                     "agent_runs": len(res.agent_runs),
+                    "changed_files": re.findall(r"^\+\+\+ b/(.+)$", res.changes, re.MULTILINE),
+                    "lessons": res.lessons,
+                    "patch": str(patch_path) if res.changes else None,
                 },
                 indent=2,
             )

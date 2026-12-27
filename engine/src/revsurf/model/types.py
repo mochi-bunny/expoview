@@ -179,6 +179,7 @@ class AgentRunRecord:
     cost: float
     task_node_id: str = ""
     tool_calls: tuple[ToolCallRecord, ...] = ()
+    output: str = ""  # the model's reply, word for word
 
 
 @dataclass(frozen=True)

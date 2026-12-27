@@ -25,6 +25,6 @@ def run_qa(
         prefix_hash=prompt.prefix_hash,
         task_node_id=node_id,
     )
-    resp = llm.complete(prompt, max_tokens=1500)
+    resp = llm.complete(prompt, max_tokens=3000)
     tracer.record_llm(resp)
     return resp.text, tracer.build()

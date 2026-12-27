@@ -4,16 +4,26 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
+from revsurf.agents.learning import MEMORY_ROLES, learn_from_loop
 from revsurf.agents.llm import make_llm_client
 from revsurf.agents.loop import LoopResult, run_delegation_loop
+from revsurf.agents.memory import (
+    mark_used,
+    parse_role_memory,
+    refresh,
+    render_archive_md,
+    render_role_memory_md,
+)
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
 from revsurf.agents.prompts.sanitize import executable_code_only
-from revsurf.agents.roles.blind_summary import detect_divergence, run_blind_summary
+from revsurf.agents.roles.blind_summary import run_blind_summary
+from revsurf.agents.roles.drift_check import DriftVerdict, run_drift_check
 from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import discover_and_run_tests
@@ -38,10 +48,13 @@ from revsurf.store.repo_files import (
     append_feedback,
     load_acceptance,
     load_harness_profile,
+    load_memory_archive,
     load_ought_entries,
     load_role_memory,
     load_structure_map,
     save_acceptance,
+    save_memory_archive,
+    save_role_memory,
 )
 
 
@@ -125,7 +138,7 @@ def analyse_repository(
     """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state."""
     # Built first so a missing key or login fails before anything is written.
     llm = make_llm_client(config.provider, config.offline) if run_ai_summaries else None
-    started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     commit_sha = _git_commit_sha(config.repo_root)
     run_id = f"r_{started_at.replace('-', '').replace(':', '').replace('T', '_').rstrip('Z')}"
 
@@ -212,7 +225,6 @@ def analyse_repository(
         if llm is not None:
             expected_model = llm.model_label(DEFAULT_MODELS["blind_summary"])
             style_mem = load_role_memory(config.agents_dir, "blind_summary")
-            new_summaries: list[SummaryRecord] = []
             cached_by_id: dict[str, SummaryRecord | None] = {}
             pending: list[tuple[Node, str, list[tuple[str, str]]]] = []
             for nid in sorted(graph.nodes):
@@ -256,19 +268,62 @@ def analyse_repository(
                     is_summaries[summary.node_id] = summary
                     agent_runs.append(ar)
 
-            # The design enters only here, after every summary is written. The verdict is
-            # recomputed each run because the design can change when the code does not.
-            for nid, summary in is_summaries.items():
-                ought = ought_entries.get(nid)
-                diverges, detail = (
-                    detect_divergence(summary.text, ought.text) if ought else (None, "")
-                )
-                current = replace(summary, diverges=diverges, divergence_detail=detail)
-                is_summaries[nid] = current
-                if current != cached_by_id[nid]:
-                    new_summaries.append(current)
+            # Saved before the drift check, so an error there does not lose paid-for summaries.
+            new_summaries = [s for nid, s in is_summaries.items() if s != cached_by_id[nid]]
             if new_summaries:
                 db.save_summaries(new_summaries)
+
+            # The design enters only here, after every summary is written. A verdict is reused
+            # until the summary, the design, the prompt or the model changes.
+            drift_model = llm.model_label(DEFAULT_MODELS["drift_check"])
+            verdicts: dict[str, tuple[bool, str]] = {}
+            unchecked: list[tuple[str, str]] = []
+            for nid, summary in is_summaries.items():
+                if nid not in ought_entries:
+                    continue
+                key = sha256_prefixed(
+                    canonical_json(
+                        [
+                            summary.text,
+                            ought_entries[nid].text,
+                            config.prompt_version_drift,
+                            drift_model,
+                        ]
+                    )
+                )
+                known = db.get_drift_check(nid, key)
+                if known is None:
+                    unchecked.append((nid, key))
+                else:
+                    verdicts[nid] = known
+
+            def compare(job: tuple[str, str]) -> tuple[DriftVerdict, AgentRunRecord]:
+                nid, _ = job
+                return run_drift_check(
+                    run_id=run_id,
+                    node_id=nid,
+                    is_text=is_summaries[nid].text,
+                    ought_text=ought_entries[nid].text,
+                    llm=llm,
+                )
+
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for (nid, key), (verdict, ar) in zip(
+                    unchecked, pool.map(compare, unchecked), strict=True
+                ):
+                    verdicts[nid] = (verdict.diverges, verdict.detail)
+                    db.save_drift_check(nid, key, verdict.diverges, verdict.detail)
+                    agent_runs.append(ar)
+
+            updated: list[SummaryRecord] = []
+            for nid, summary in is_summaries.items():
+                diverges, detail = verdicts.get(nid, (None, ""))
+                current = replace(summary, diverges=diverges, divergence_detail=detail)
+                if current != summary:
+                    updated.append(current)
+                is_summaries[nid] = current
+            if updated:
+                db.save_summaries(updated)
             for ar in agent_runs:
                 db.save_agent_run(ar)
 
@@ -342,7 +397,7 @@ def record_feedback(
         node_id=node_id,
         kind=kind,
         author=reviewer,
-        created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         content_hash=target.content_hash,
         text=text,
     )
@@ -418,6 +473,9 @@ def run_task_loop(
     node_id: str,
     objective: str,
     thread_id: str | None = None,
+    progress: Callable[[str], None] = lambda _: None,
+    learn: bool = True,
+    restart: bool = False,
 ) -> LoopResult:
     """Run one slice of the QA -> developer -> manager verify loop and persist traces."""
     parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
@@ -439,14 +497,27 @@ def run_task_loop(
             text="Acceptance tests are read-only. Never violate structure.yaml layer rules.",
         )
         task = TaskSpec(objective=objective, node_id=node_id)
-        target_node = graph.nodes.get(node_id)
-        target_path = target_node.path if target_node else ""
 
         utility_lines = [
             f"- {n.node_id}: {n.signature}"
             for n in sorted(graph.nodes.values(), key=lambda x: x.node_id)
             if n.kind == "function"
         ]
+
+        hashes = {n.node_id: n.content_hash for n in graph.nodes.values()}
+        run_ids = db.get_run_ids()
+        memories = {
+            role: refresh(
+                parse_role_memory(
+                    role,
+                    load_role_memory(config.agents_dir, role),
+                    load_memory_archive(config.agents_dir, role),
+                ),
+                hashes,
+                run_ids,
+            )
+            for role in MEMORY_ROLES
+        }
 
         llm = make_llm_client(config.provider, config.offline)
         result = run_delegation_loop(
@@ -460,13 +531,39 @@ def run_task_loop(
             policy=policy,
             task=task,
             llm=llm,
-            qa_memory=load_role_memory(config.agents_dir, "qa"),
-            dev_memory=load_role_memory(config.agents_dir, "developer"),
-            manager_memory=load_role_memory(config.agents_dir, "manager"),
-            target_path=target_path,
+            qa_memory=memories["qa"].for_prompt(),
+            dev_memory=memories["developer"].for_prompt(),
+            manager_memory=memories["manager"].for_prompt(),
             utility_index_text="\n".join(utility_lines),
             max_retries=config.max_developer_retries,
+            excluded_dirs=config.excluded_dirs,
+            progress=progress,
+            restart=restart,
         )
         for ar in result.agent_runs:
             db.save_agent_run(ar)
+
+        # Memory changes only after the loop, so no agent's prompt changes mid-task. Fake offline
+        # replies teach nothing.
+        if learn and not config.offline:
+            learned = learn_from_loop(
+                result=result,
+                memories={r: mark_used(m, node_id, run_id) for r, m in memories.items()},
+                design=design,
+                policy=policy,
+                node_id=node_id,
+                llm=llm,
+                progress=progress,
+            )
+            for ar in learned.agent_runs:
+                db.save_agent_run(ar)
+            for role, memory in learned.memories.items():
+                if memory.archived:  # written first, so a crash can never lose a lesson
+                    old = load_memory_archive(config.agents_dir, role)
+                    text = render_archive_md(memory, old, run_id)
+                    save_memory_archive(config.agents_dir, role, text)
+                    for entry, why in memory.archived:
+                        progress(f"  {role}: archived “{entry.title}” ({why})")
+                save_role_memory(config.agents_dir, role, render_role_memory_md(memory))
+            result.lessons = [asdict(d) for d in learned.decisions]
         return result

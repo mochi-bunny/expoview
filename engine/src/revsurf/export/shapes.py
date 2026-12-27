@@ -136,6 +136,7 @@ if _USE_PYDANTIC:
         cost: float
         task_node_id: str = ""
         tool_calls: list[ToolCallShape] = Field(default_factory=list)
+        output: str = ""
 
 else:
 
@@ -275,6 +276,7 @@ else:
         cost: float = 0.0
         task_node_id: str = ""
         tool_calls: list[ToolCallShape] = field(default_factory=list)
+        output: str = ""
 
 
 def node_detail_to_api_dict(detail: NodeDetailShape) -> dict[str, Any]:

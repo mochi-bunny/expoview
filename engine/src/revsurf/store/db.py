@@ -69,6 +69,14 @@ CREATE TABLE IF NOT EXISTS summaries (
     PRIMARY KEY (node_id, content_hash, kind)
 );
 
+CREATE TABLE IF NOT EXISTS drift_checks (
+    node_id TEXT NOT NULL,
+    check_key TEXT NOT NULL,
+    diverges INTEGER NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY (node_id, check_key)
+);
+
 CREATE TABLE IF NOT EXISTS acceptance (
     node_id TEXT PRIMARY KEY,
     accepted_hash TEXT NOT NULL,
@@ -113,7 +121,8 @@ CREATE TABLE IF NOT EXISTS agent_runs (
     cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
     cache_read_tokens INTEGER NOT NULL DEFAULT 0,
     cost REAL NOT NULL,
-    task_node_id TEXT DEFAULT ''
+    task_node_id TEXT DEFAULT '',
+    output TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS tool_calls (
@@ -160,6 +169,9 @@ class ReviewDatabase:
         self._conn = sqlite3.connect(str(db_path))
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA_SQL)
+        # Databases from before replies were saved lack this column.
+        if "output" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(agent_runs)")}:
+            self._conn.execute("ALTER TABLE agent_runs ADD COLUMN output TEXT DEFAULT ''")
         self._conn.commit()
 
     def close(self) -> None:
@@ -191,6 +203,11 @@ class ReviewDatabase:
             ),
         )
         self._conn.commit()
+
+    def get_run_ids(self) -> list[str]:
+        """Every recorded run, oldest first."""
+        rows = self._conn.execute("SELECT run_id FROM runs ORDER BY started_at, run_id")
+        return [r["run_id"] for r in rows]
 
     def get_latest_run(self) -> RunRecord | None:
         row = self._conn.execute(
@@ -242,7 +259,9 @@ class ReviewDatabase:
         )
         self._conn.commit()
 
-    def get_cached_summary(self, node_id: str, content_hash: str, kind: str) -> SummaryRecord | None:
+    def get_cached_summary(
+        self, node_id: str, content_hash: str, kind: str
+    ) -> SummaryRecord | None:
         row = self._conn.execute(
             "SELECT * FROM summaries WHERE node_id=? AND content_hash=? AND kind=?",
             (node_id, content_hash, kind),
@@ -286,6 +305,21 @@ class ReviewDatabase:
                 )
                 for s in summaries
             ],
+        )
+        self._conn.commit()
+
+    def get_drift_check(self, node_id: str, check_key: str) -> tuple[bool, str] | None:
+        row = self._conn.execute(
+            "SELECT diverges, detail FROM drift_checks WHERE node_id=? AND check_key=?",
+            (node_id, check_key),
+        ).fetchone()
+        return None if row is None else (bool(row["diverges"]), str(row["detail"]))
+
+    def save_drift_check(self, node_id: str, check_key: str, diverges: bool, detail: str) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO drift_checks (node_id, check_key, diverges, detail) "
+            "VALUES (?, ?, ?, ?)",
+            (node_id, check_key, int(diverges), detail),
         )
         self._conn.commit()
 
@@ -392,7 +426,10 @@ class ReviewDatabase:
             INSERT INTO edge_overlays (run_id, overlay_name, src, dst, meta_json)
             VALUES (?, ?, ?, ?, ?)
             """,
-            [(run_id, overlay_name, s, d, json.dumps(meta, sort_keys=True)) for s, d, meta in edges],
+            [
+                (run_id, overlay_name, s, d, json.dumps(meta, sort_keys=True))
+                for s, d, meta in edges
+            ],
         )
         self._conn.commit()
 
@@ -420,7 +457,8 @@ class ReviewDatabase:
     def replace_coverage(self, items: list[CoverageItem]) -> None:
         self._conn.execute("DELETE FROM coverage")
         self._conn.executemany(
-            "INSERT OR REPLACE INTO coverage (node_id, test_id, origin, passed) VALUES (?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO coverage (node_id, test_id, origin, passed) "
+            "VALUES (?, ?, ?, ?)",
             [(c.node_id, c.test_id, c.origin, 1 if c.passed else 0) for c in items],
         )
         self._conn.commit()
@@ -444,8 +482,8 @@ class ReviewDatabase:
             """
             INSERT OR REPLACE INTO agent_runs
             (agent_run_id, run_id, role, model, prefix_hash, input_tokens,
-             cache_creation_tokens, cache_read_tokens, cost, task_node_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             cache_creation_tokens, cache_read_tokens, cost, task_node_id, output)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ar.agent_run_id,
@@ -458,6 +496,7 @@ class ReviewDatabase:
                 ar.cache_read_tokens,
                 ar.cost,
                 ar.task_node_id,
+                ar.output,
             ),
         )
         self._conn.execute("DELETE FROM tool_calls WHERE agent_run_id=?", (ar.agent_run_id,))
@@ -513,6 +552,7 @@ class ReviewDatabase:
                     cost=r["cost"],
                     task_node_id=r["task_node_id"] or "",
                     tool_calls=tool_calls,
+                    output=r["output"] or "",
                 )
             )
         return out

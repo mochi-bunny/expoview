@@ -46,7 +46,8 @@ flowchart LR
 |---|---|---|
 | Orchestration (the “manager loop”) | **LangGraph** `StateGraph` with a SQLite checkpointer (`langgraph-checkpoint-sqlite`). Not LangChain: its agent wrappers are not used. | Routing is control flow, written as deterministic edges in code; no model decides what runs next. Checkpoints give crash resume, human-gate pauses (`interrupt`) and replay of past runs. |
 | Blind roles (summary agent, QA) | **Anthropic Messages API, called directly** through a per-role prompt builder | The engine controls exactly which bytes reach the model, so blinding is enforced by construction. These roles need no filesystem tools. |
-| Developer agent | **Claude Agent SDK** with `allowed_tools` limited to edit/run tools and a `can_use_tool` hook enforcing the structure map’s writable paths | It needs to edit files and run tests. Capabilities, not instructions, keep it in bounds. Acceptance tests are read-only to it. |
+| Drift check | Messages API, one call per node that has a design | Compares the finished blind summary with the design, one requirement at a time. It never sees the code, and an unreadable answer is an error, not a match. |
+| Developer agent | **Claude Agent SDK** with no built-in tools. It gets five in-process tools (list, read, edit, write, run tests) that check the structure map’s writable paths and write the trace. It works on a temporary copy; a person applies the resulting patch | It needs to edit files and run tests. Capabilities, not instructions, keep it in bounds. Acceptance tests are read-only to it. |
 | Manager judgement calls (dispute review, policy citation) | Messages API with structured output (`{verdict, clause_id, reason}`) | A judgement step inside the loop, not the loop itself. |
 | Tracing | Every model and tool call written to `agent_runs` / `tool_calls` | The manager reads traces, not self-reports. The same data feeds the demo site. |
 
@@ -66,7 +67,7 @@ sequenceDiagram
     M->>Q: Ratified design slice + policy
     Q-->>M: Acceptance tests (tagged origin=acceptance)
     M->>D: Design + acceptance tests (read-only) + structure map + utility index
-    loop until acceptance tests pass
+    loop until the engine's checks pass (up to 3 tries)
         D->>T: Run tests
         T-->>D: Results
     end
@@ -110,6 +111,7 @@ Each role keeps a short markdown file of lessons about this project, written fro
   qa.md
   developer.md
   style.md          # blind summary agent: format/style lessons only
+  archive/          # lessons that left a file, never loaded into prompts
 ```
 
 #### When an entry is written
@@ -125,7 +127,7 @@ Only on evidence:
 2. **Memory never overrides the design.** A lesson that contradicts the ratified design or policy becomes a proposed design amendment for a human, not a memory entry. Otherwise the memory files become a second, unratified spec.
 3. **Agents propose; the manager verifies.** An agent submits at most one or two candidate entries per task, each citing evidence (test id, trace id, clause id or commit). The manager accepts an entry only after checking the evidence in the trace, not the agent’s report. Files are committed, so humans see every change in PR diffs.
 4. **Patterns, not incidents.** An entry states a reusable rule (“money values are `Decimal`; check before arithmetic”), not a story (“on 23 Dec I broke `fees.compute`”). Similar entries are merged rather than appended.
-5. **Size cap and pruning.** Each file has a budget of about 1.5–2k tokens. Entries whose anchored nodes changed content hash are flagged for re-check; entries unused for N runs expire.
+5. **Size cap and pruning.** Each file has a budget of about 1.5–2k tokens. Entries whose anchored nodes changed content hash are flagged for re-check; entries unused for N runs expire. Entries that expire, no longer fit or are replaced move to `archive/<role>.md` with the reason; they are never loaded into a prompt, and their ids are never reused.
 6. **Versioned for caching.** The file sits in the role’s cached prefix, after the design doc. Accepted entries are applied in batches at run boundaries, never mid-run, so caches are not invalidated on every task.
 
 #### Entry format
@@ -261,7 +263,7 @@ The generic `METRICS` table is what makes charts extensible: a new software-engi
 
 **Why SQLite and not a graph database.** The data is a graph, but the graph *work* (cycles, blast radius, staleness, coupling) runs once per run in the engine, in memory with networkx, and is stored as rows. The frontend only does key lookups: nodes in a scope, edges between them, overlay values by node id. A graph database would add a server the local extension and the static demo site cannot run, for no gain at this scale. When traversal is needed in SQL, a recursive CTE covers it. Storage sits behind a small interface (`get_graph`, `get_overlay`, `affected_by`), so a graph-database backend for org-wide, cross-repo analysis remains a roadmap option.
 
-**Role memory has two forms.** `.review/agents/<role>.md` is what the agent reads, committed in git. `MEMORY_ENTRIES` is the audit trail: who proposed each entry, the evidence, its status and how often it was used. Pruning and re-check flags are computed from this table.
+**Role memory lives in files.** `.review/agents/<role>.md` is what the agent reads and the only source of truth: each entry carries its evidence, source run, anchors, status and use count, and git holds its history. The calls that proposed and reviewed it are in `AGENT_RUNS`. The `MEMORY_ENTRIES` table is reserved for a later audit view and is not written yet.
 
 **Checkpoint tables are separate.** LangGraph’s checkpointer keeps its own tables (in `.review/cache/loop.db`) for resuming the loop. The tables above are the audit trail for the review surface. They are linked by storing the LangGraph `thread_id` on `RUNS`.
 
@@ -577,11 +579,11 @@ review-surface/
 │   └── src/  extension.ts · engine.ts (spawn CLI) · tree.ts · decorations.ts · graphPanel.ts
 ├── viewer/                      # static graph page (Cytoscape + ELK), used by both
 ├── site/                        # landing page; CI copies viewer + data in
-├── demo-repo/                   # small Python project with seeded drift bugs
+├── demos/                       # small Python projects with seeded drift bugs
 ├── docs/                        # The Review Surface + this architecture doc
 └── .github/workflows/
     ├── ci.yml                   # lint, test engine + extension
-    └── review.yml               # run engine on demo-repo, deploy Pages
+    └── review.yml               # run engine on demos/demo-repo, deploy Pages
 ```
 
 ### Rules that keep the codebase honest
@@ -615,8 +617,8 @@ g.add_node("verify", manager_verify)
 g.add_node("human_gate", await_human)          # interrupt() for ratification
 g.add_edge(START, "qa")
 g.add_edge("qa", "develop")
-g.add_edge("develop", "verify")
-g.add_conditional_edges("verify", route_after_verify)  # pass / retry / dispute
+g.add_conditional_edges("develop", route_after_develop)  # checks fail: retry, up to 3 tries
+g.add_conditional_edges("verify", route_after_verify)  # pass / retry if tries left / human
 loop = g.compile(checkpointer=SqliteSaver.from_conn_string(".review/cache/loop.db"))
 ```
 

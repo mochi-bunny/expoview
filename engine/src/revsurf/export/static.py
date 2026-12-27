@@ -1,4 +1,4 @@
-"""Export the SQLite index as static JSON files matching the API layout in docs/02_architecture.md."""
+"""Export the SQLite index as static JSON, in the API layout of docs/02_architecture.md."""
 
 from __future__ import annotations
 
@@ -46,7 +46,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
     with ReviewDatabase(config.index_db_path) as db:
         run = db.get_latest_run()
         if run is None:
-            raise RuntimeError("No analysis run found in SQLite index. Run `revsurf analyse` first.")
+            raise RuntimeError(
+                "No analysis run found in SQLite index. Run `revsurf analyse` first."
+            )
 
         nodes, edges = db.get_graph("root")
         states = db.get_review_states(run.run_id)
@@ -143,7 +145,9 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         root_tree = TreeResponseShape(
             run_id=run.run_id,
             root="root",
-            children=[to_graph_node(nodes_by_id[cid]) for cid in sorted(children_map.get(None, []))],
+            children=[
+                to_graph_node(nodes_by_id[cid]) for cid in sorted(children_map.get(None, []))
+            ],
         )
         _write_json(out_dir / "tree" / "root.json", root_tree.model_dump())
 
@@ -284,6 +288,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                     )
                     for tc in ar.tool_calls
                 ],
+                output=ar.output,
             ).model_dump()
             for ar in agent_runs
         ]

@@ -1,11 +1,19 @@
-"""Developer role: capability-bounded via PathGuard and Claude Agent SDK interface."""
+"""Developer role: changes code in a workspace copy through guarded tools.
+
+The tools run through the Claude Agent SDK, so they need a Claude provider. With any other provider
+the agent has no tools and can only reply, and its trace shows that.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from revsurf.agents.agent_sdk import run_with_agent_sdk
 from revsurf.agents.guards import PathGuard
-from revsurf.agents.llm import LLMClient
+from revsurf.agents.llm import AnthropicLLMClient, ClaudeCodeLLMClient, LLMClient, LLMError
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec, developer_prompt
 from revsurf.agents.tracing import AgentTraceBuilder
+from revsurf.agents.workspace import DeveloperTools, Workspace
 from revsurf.model.types import AgentRunRecord
 
 
@@ -17,12 +25,13 @@ def run_developer(
     utility_index_text: str,
     acceptance_tests_text: str,
     task: TaskSpec,
+    workspace: Workspace,
     guard: PathGuard,
     llm: LLMClient,
     role_memory: str = "",
-    target_path: str = "",
+    progress: Callable[[str], None] = lambda _: None,
 ) -> tuple[str, AgentRunRecord]:
-    """Run the developer agent with tool calls checked by PathGuard."""
+    """Ask the developer agent for the change. Only real events may be added to the trace."""
     prompt = developer_prompt(
         design_slice=design_slice,
         policy=policy,
@@ -40,21 +49,24 @@ def run_developer(
         task_node_id=task.node_id,
     )
 
-    if target_path:
-        ok, reason = guard.can_use_tool("read_file", {"path": target_path})
-        tracer.record_tool("read_file", {"path": target_path}, "ok" if ok else reason)
-
-        # Demonstrate read-only acceptance test enforcement in trace.
-        ro_ok, ro_reason = guard.can_use_tool(
-            "edit_file", {"path": "tests/acceptance/test_retry.py"}
-        )
-        tracer.record_tool(
-            "edit_file",
-            {"path": "tests/acceptance/test_retry.py"},
-            "ok" if ro_ok else ro_reason,
-        )
-
-    resp = llm.complete(prompt, max_tokens=800)
+    if isinstance(llm, (AnthropicLLMClient, ClaudeCodeLLMClient)):
+        tools = DeveloperTools(workspace, guard, tracer, progress)
+        try:
+            resp = run_with_agent_sdk(
+                prompt,
+                tools.specs(),
+                tools.call,
+                model_label=llm.model_label(prompt.model),
+                use_login=isinstance(llm, ClaudeCodeLLMClient),
+            )
+        except LLMError as exc:
+            # A crash or timeout uses up one try. Edits made so far stay and still get checked.
+            progress(f"  stopped early: {exc}")
+            note = f"[No reply. {exc}]"
+            tracer.record_no_reply(llm.model_label(prompt.model), note)
+            return note, tracer.build()
+    else:
+        progress("  no tools: only the claude-code and anthropic providers can edit code")
+        resp = llm.complete(prompt, max_tokens=800)
     tracer.record_llm(resp)
-    tracer.record_tool("run_tests", {"suite": "acceptance"}, "checked_by_manager")
     return resp.text, tracer.build()

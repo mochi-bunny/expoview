@@ -2,7 +2,7 @@
 
 from revsurf.parse.hashing import canonical_json, normalize_source, sha256_prefixed
 from revsurf.parse.identity import make_node_id, module_id_from_path
-from revsurf.parse.walker import ParseResult, Parser, PythonAstParser, parse_repository
+from revsurf.parse.walker import Parser, ParseResult, PythonAstParser, parse_repository
 
 __all__ = [
     "ParseResult",

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import json
+import os
 import re
 import subprocess
 import sys
@@ -22,6 +24,7 @@ class TestRunResult:
     stdout: str = ""
     stderr: str = ""
     exit_code: int = 0
+    failures: dict[str, str] = field(default_factory=dict)  # "<file>::<test>" -> error
 
     @property
     def ok(self) -> bool:
@@ -50,6 +53,14 @@ def _extract_test_targets(test_file: Path, origin: TestOrigin) -> list[tuple[str
     return out
 
 
+def _safe_env() -> dict[str, str]:
+    """Tests can be written by a model, so they must not see API keys or tokens."""
+    keep = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    # Cached bytecode can hide an edit made within the same second.
+    return {**env, "PYTHONDONTWRITEBYTECODE": "1"}
+
+
 def discover_and_run_tests(repo_root: Path) -> TestRunResult:
     """Execute tests/acceptance and tests/developer via pytest or stdlib unittest runner."""
     tests_dir = repo_root / "tests"
@@ -59,6 +70,7 @@ def discover_and_run_tests(repo_root: Path) -> TestRunResult:
     coverage_items: list[CoverageItem] = []
     passed_total = 0
     failed_total = 0
+    failures: dict[str, str] = {}
     stdout_chunks: list[str] = []
     stderr_chunks: list[str] = []
 
@@ -88,30 +100,39 @@ for name in sorted(dir(mod)):
             results[name] = {{"passed": False, "error": f"{{type(exc).__name__}}: {{exc}}"}}
 print("REVSURF_RESULTS=" + json.dumps(results))
 """
-            proc = subprocess.run(
-                [sys.executable, "-c", runner_code],
-                cwd=repo_root,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=30,
-            )
+            try:
+                proc = subprocess.run(
+                    [sys.executable, "-c", runner_code],
+                    cwd=repo_root,
+                    env=_safe_env(),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+            except subprocess.TimeoutExpired:
+                proc = subprocess.CompletedProcess([], 1, "", "Timed out after 30s")
             stdout_chunks.append(proc.stdout)
             if proc.stderr:
                 stderr_chunks.append(proc.stderr)
 
-            parsed_results: dict[str, dict[str, object]] = {}
+            parsed_results: dict[str, dict[str, object]] | None = None
             for line in proc.stdout.splitlines():
                 if line.startswith("REVSURF_RESULTS="):
-                    import json
-
                     parsed_results = json.loads(line.split("=", 1)[1])
+
+            if parsed_results is None:
+                # The file never ran, for example because the code it imports is broken.
+                error = (proc.stderr.strip().splitlines() or ["The test file did not run"])[-1]
+                names = [test_id.split("::", 1)[1] for test_id, _ in targets] or ["(whole file)"]
+                parsed_results = {name: {"passed": False, "error": error} for name in names}
 
             for fn_name, info in sorted(parsed_results.items()):
                 if info.get("passed"):
                     passed_total += 1
                 else:
                     failed_total += 1
+                    failures[f"{tf.stem}::{fn_name}"] = str(info.get("error", ""))
 
             for test_id, node_id in targets:
                 fn_name = test_id.split("::", 1)[1]
@@ -132,4 +153,5 @@ print("REVSURF_RESULTS=" + json.dumps(results))
         stdout="\n".join(stdout_chunks),
         stderr="\n".join(stderr_chunks),
         exit_code=0 if failed_total == 0 else 1,
+        failures=failures,
     )

@@ -2,10 +2,13 @@
 
 - blind_summary_prompt has NO parameter for design text, structure map, or project memory.
   Comments and docstrings are stripped, because they can state the design.
+- drift_check_prompt receives a finished summary and the design. It has NO parameter for source.
 - qa_prompt has NO parameter for source code, developer tests, or the task objective, because an
   objective can describe what is wrong with the code.
-- developer_prompt receives design slice, read-only acceptance tests, structure map, and utility index.
+- developer_prompt receives design slice, read-only acceptance tests, structure map, and utility
+  index.
 - manager_prompt receives policy, design doc, role memory, structure map, and trace summary.
+- qa_memory_prompt, like qa_prompt, has NO parameter for source code, diffs or developer results.
 """
 
 from __future__ import annotations
@@ -128,6 +131,22 @@ def blind_container_prompt(
     )
 
 
+def drift_check_prompt(is_text: str, ought_text: str, model: str | None = None) -> BuiltPrompt:
+    """Build the comparison of a finished blind summary with the ratified design."""
+    return BuiltPrompt(
+        role="drift_check",
+        model=model or DEFAULT_MODELS["drift_check"],
+        system_blocks=(
+            CacheBlock(text=_load_template("drift_check"), cache_ttl=DEFAULT_CACHE_TTLS["policy"]),
+        ),
+        task_text=(
+            f"<design>\n{ought_text.strip()}\n</design>\n\n"
+            f"<summary>\n{is_text.strip()}\n</summary>"
+        ),
+        tools=(),
+    )
+
+
 def qa_prompt(
     design: DesignDoc,
     policy: Policy,
@@ -227,4 +246,50 @@ def manager_prompt(
         system_blocks=(bp1, bp2, bp3),
         task_text=focus,
         tools=("check_reuse", "check_structure", "read_trace", "run_tests"),
+    )
+
+
+def _memory_prompt(role: str, node_id: str, known: str, body: str) -> BuiltPrompt:
+    template = _load_template("memory_propose")
+    return BuiltPrompt(
+        role=f"{role}_memory",
+        model=DEFAULT_MODELS[role],
+        system_blocks=(CacheBlock(text=template, cache_ttl=DEFAULT_CACHE_TTLS["policy"]),),
+        task_text=(
+            f"You are the {role} agent. The task was on `{node_id}`.\n\n"
+            f"## Lessons You Already Have\n{known.strip() or 'none'}\n\n{body}"
+        ),
+        tools=(),
+    )
+
+
+def qa_memory_prompt(
+    design: DesignDoc, qa_tests: str, evidence: str, node_id: str, known: str = ""
+) -> BuiltPrompt:
+    """Ask QA for lessons. It sees only the design, its own tests and that they passed."""
+    body = f"{design.render()}\n\n## Your Tests\n```python\n{qa_tests.strip()}\n```\n\n"
+    return _memory_prompt("qa", node_id, known, f"{body}## Evidence\n{evidence}")
+
+
+def work_memory_prompt(
+    role: str, design: DesignDoc, record: str, evidence: str, node_id: str, known: str = ""
+) -> BuiltPrompt:
+    """Ask the developer or the manager for lessons from the record of the work."""
+    if role not in ("developer", "manager"):
+        raise ValueError(f"{role} may not see the record of the work")
+    body = f"{design.render()}\n\n## Record Of The Work\n{record.strip()}\n\n"
+    return _memory_prompt(role, node_id, known, f"{body}## Evidence\n{evidence}")
+
+
+def memory_review_prompt(policy: Policy, design: DesignDoc, lessons: str) -> BuiltPrompt:
+    role_text = f"{_load_template('memory_review')}\n\n{policy.render()}"
+    return BuiltPrompt(
+        role="memory_review",
+        model=DEFAULT_MODELS["manager"],
+        system_blocks=(
+            CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"]),
+            CacheBlock(text=design.render(), cache_ttl=DEFAULT_CACHE_TTLS["design"]),
+        ),
+        task_text=f"## Proposed Lessons\n{lessons}",
+        tools=(),
     )

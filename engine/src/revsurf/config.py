@@ -8,6 +8,7 @@ from pathlib import Path
 # Pinned one model per role because prompt caches are per model (docs/03_prompt_caching.md).
 DEFAULT_MODELS: dict[str, str] = {
     "blind_summary": "claude-haiku-5-5",
+    "drift_check": "claude-haiku-5-5",
     "qa": "claude-sonnet-5-6",
     "developer": "claude-sonnet-5-6",
     "manager": "claude-sonnet-5-6",
@@ -147,6 +148,7 @@ class EngineConfig:
     offline: bool = False
     provider: str = "anthropic"  # one of PROVIDERS; ignored when offline
     prompt_version_container: str = "is-container-v1"
+    prompt_version_drift: str = "drift-v1"
     summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
     max_developer_retries: int = 3
     duplicate_similarity_threshold: float = 0.72
