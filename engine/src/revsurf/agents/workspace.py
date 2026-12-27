@@ -13,6 +13,7 @@ from typing import Any
 from revsurf.agents.guards import PathGuard
 from revsurf.agents.tracing import AgentTraceBuilder
 from revsurf.checks.tests import discover_and_run_tests
+from revsurf.parse import is_installed_packages
 
 MAX_READ_CHARS = 60_000
 # Left out of the copy: history, caches, and anything likely to hold secrets.
@@ -22,7 +23,11 @@ _NOT_COPIED = shutil.ignore_patterns(
 
 
 def copy_project(source: Path, target: Path) -> None:
-    shutil.copytree(source, target, ignore=_NOT_COPIED, symlinks=True)
+    def ignore(folder: str, names: list[str]) -> set[str]:
+        packages = {n for n in names if is_installed_packages(Path(folder, n))}
+        return _NOT_COPIED(folder, names) | packages
+
+    shutil.copytree(source, target, ignore=ignore, symlinks=True)
 
 
 def _text_files(root: Path) -> dict[str, str]:

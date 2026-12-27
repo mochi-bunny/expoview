@@ -50,12 +50,14 @@ from revsurf.agents.prompts.builder import (  # noqa: E402
     qa_prompt,
 )
 from revsurf.agents.roles.drift_check import parse_verdict, run_drift_check  # noqa: E402
+from revsurf.agents.workspace import copy_project  # noqa: E402
 from revsurf.config import (  # noqa: E402
     DEFAULT_MODELS,
     GEMINI_PRICING_PER_MTOK,
     EngineConfig,
 )
 from revsurf.export.static import export_static_site_data  # noqa: E402
+from revsurf.parse import parse_repository  # noqa: E402
 from revsurf.pipeline import analyse_repository, run_task_loop  # noqa: E402
 from revsurf.store.db import ReviewDatabase  # noqa: E402
 
@@ -1035,6 +1037,32 @@ class TestReviewSurface(unittest.TestCase):
             shutil.copytree(DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__"))
             with mock.patch.dict(sys.modules, {"langgraph.checkpoint.sqlite": None}):
                 self._resume_scenario(repo)
+
+    def test_virtual_environments_are_skipped_whatever_they_are_called(self) -> None:
+        tmp_path = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp_path)
+
+        def write(rel: str, text: str = "def f():\n    return 1\n") -> None:
+            path = tmp_path / "project" / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+        write("shop/cart.py")
+        write("env/settings.py")  # an ordinary package that happens to be called env
+        write("my-python/pyvenv.cfg", "home = /usr/bin\n")
+        write("my-python/lib/python3.12/site-packages/dep/core.py")
+        write("tools/conda/conda-meta/history", "")
+        write("tools/conda/lib/dep.py")
+        write("lib/python3.12/site-packages/dep/core.py")  # the project folder is itself one
+
+        wanted = {"shop/cart.py", "env/settings.py"}
+        parsed = parse_repository(tmp_path / "project")
+        self.assertEqual({n.path for n in parsed.nodes if n.kind == "function"}, wanted)
+
+        copy = tmp_path / "copy"
+        copy_project(tmp_path / "project", copy)
+        self.assertEqual({p.relative_to(copy).as_posix() for p in copy.rglob("*.py")}, wanted)
+
 
 if __name__ == "__main__":
     unittest.main()

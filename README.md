@@ -85,9 +85,8 @@ uv run --extra dev revsurf analyse /path/to/project --provider claude-code
 uv run --extra dev revsurf serve /path/to/project
 ```
 
-**If your project has a virtual environment inside it,** name it `.venv`, which is skipped. A folder
-called `venv` or `env` would be analysed too, and every installed package would be sent to the AI.
-Folders called `tests`, `site`, `extension` and `node_modules` are skipped as well.
+Virtual environments are skipped, whatever they are called. So are folders called `tests`, `site`,
+`extension` and `node_modules`.
 
 You get summaries, the graph and the structure checks. To compare the code with a design, add these
 files to your project. All of them are optional.
