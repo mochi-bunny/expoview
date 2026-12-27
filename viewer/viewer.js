@@ -2,6 +2,8 @@
 // Key invariant: columns are rigid. Overlays never move anything, and opening a card only pushes
 // down the cards below it in the same column.
 
+import "./theme.js";
+
 const BADGES = {
   needs_correction: "!",
   unverified: "?",
@@ -52,7 +54,7 @@ const REASON_LABEL = {
 };
 
 const state = {
-  dataBase: "../data",
+  dataBase: document.body.dataset.base || "../data", // the VS Code extension sets data-base
   run: null,
   graph: null,
   rootNodes: new Map(), // every node in the project, by id
@@ -63,9 +65,13 @@ const state = {
   selectedNodeId: null,
   zoom: 1,
   cards: new Map(), // node id -> elements of its card in the graph
+  columnWidths: new Map(), // package -> width the user dragged it to
   agents: [],
   session: { writable: false, reviewer: "" },
 };
+
+// Set only inside the VS Code extension, which saves reviews and opens help for the page.
+const vscode = window.acquireVsCodeApi ? window.acquireVsCodeApi() : null;
 
 function safeFilename(nodeId) {
   return nodeId.replaceAll("/", "_").replaceAll(":", "__");
@@ -194,6 +200,111 @@ function makeCard(n, kind) {
   return root;
 }
 
+// ---------- Widths the user can drag ----------
+
+function redraw() {
+  applyZoom();
+  drawEdges();
+}
+
+// A bar that sets a width by dragging or with the arrow keys; double-click goes back to automatic.
+// `side` is the edge of the resized box the bar sits on. `scale` is screen pixels per width unit.
+function makeResizer({ label, side, min, max, width, setWidth, scale = () => 1 }) {
+  const bar = document.createElement("div");
+  bar.className = "resizer";
+  bar.tabIndex = 0;
+  bar.title = "Drag to change the width. Double-click to reset.";
+  bar.setAttribute("role", "separator");
+  bar.setAttribute("aria-orientation", "vertical");
+  bar.setAttribute("aria-label", label);
+  const dir = side === "right" ? 1 : -1;
+  const set = (value) => {
+    setWidth(value === null ? null : Math.round(Math.min(max(), Math.max(min, value))));
+    bar.setAttribute("aria-valuenow", String(Math.round(width())));
+  };
+  let grab = null; // where on the bar the pointer took hold
+  bar.onpointerdown = (ev) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    grab = ev.clientX - bar.getBoundingClientRect().left;
+    bar.setPointerCapture(ev.pointerId);
+    bar.classList.add("active");
+  };
+  bar.onpointermove = (ev) => {
+    if (grab === null) return;
+    // The graph is centred, so the edge can move less than the width does: repeat until it meets
+    // the pointer.
+    for (let i = 0; i < 6; i++) {
+      const off = ev.clientX - grab - bar.getBoundingClientRect().left;
+      const before = width();
+      if (Math.abs(off) < 1) break;
+      set(before + (dir * off) / scale());
+      if (width() === before) break;
+    }
+  };
+  bar.onpointerup = bar.onpointercancel = () => {
+    grab = null;
+    bar.classList.remove("active");
+  };
+  bar.ondblclick = () => set(null);
+  bar.onkeydown = (ev) => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    set(width() + dir * (ev.key === "ArrowRight" ? 24 : -24));
+  };
+  return bar;
+}
+
+function columnResizer(column, pkg) {
+  const apply = () => {
+    const w = state.columnWidths.get(pkg);
+    if (w) column.style.setProperty("--w", `${w}px`);
+    else column.style.removeProperty("--w");
+  };
+  apply();
+  return makeResizer({
+    label: `Width of ${pkg}`,
+    side: "right",
+    min: 240,
+    max: () => 1100,
+    width: () => column.offsetWidth,
+    scale: () => state.zoom,
+    setWidth: (w) => {
+      if (w === null) state.columnWidths.delete(pkg);
+      else state.columnWidths.set(pkg, w);
+      apply();
+      redraw();
+    },
+  });
+}
+
+function setUpInspectorWidth() {
+  const workspace = document.querySelector(".workspace");
+  const pane = document.querySelector(".inspector-pane");
+  const outline = document.querySelector(".outline-pane");
+  // The graph always keeps some room.
+  const max = () => Math.max(260, workspace.clientWidth - outline.offsetWidth - 280);
+  const bar = makeResizer({
+    label: "Width of the side panel",
+    side: "left",
+    min: 260,
+    max,
+    width: () => pane.offsetWidth,
+    setWidth: (w) => {
+      if (w === null) workspace.style.removeProperty("--inspector");
+      else workspace.style.setProperty("--inspector", `${w}px`);
+    },
+  });
+  bar.classList.add("inspector-resizer");
+  workspace.append(bar);
+  window.addEventListener("resize", () => {
+    if (workspace.style.getPropertyValue("--inspector") && pane.offsetWidth > max()) {
+      workspace.style.setProperty("--inspector", `${max()}px`);
+    }
+  });
+}
+
 // Builds the cards once per scope. Everything after that only updates them.
 function buildGraph() {
   const host = document.getElementById("graph-columns");
@@ -214,6 +325,7 @@ function buildGraph() {
       }
       column.append(card);
     }
+    column.append(columnResizer(column, pkg));
     host.append(column);
   }
 }
@@ -386,7 +498,7 @@ function setUpPanning() {
   new ResizeObserver(applyZoom).observe(stage);
   stage.addEventListener("pointerdown", (ev) => {
     // Touch already scrolls, and text in an open card must stay selectable.
-    if (ev.pointerType !== "mouse" || ev.button !== 0 || ev.target.closest("button, .drop")) return;
+    if (ev.pointerType !== "mouse" || ev.button !== 0 || ev.target.closest("button, .drop, .resizer")) return;
     last = { x: ev.clientX, y: ev.clientY };
     stage.setPointerCapture(ev.pointerId);
     stage.classList.add("dragging");
@@ -413,6 +525,12 @@ function setOpen(id, open) {
   drop.hidden = !open;
   head.setAttribute("aria-expanded", String(open));
   root.classList.toggle("open", open);
+  // A column is wide while it has an open card. Keep the clicked title where it was on screen.
+  const column = root.closest(".column");
+  const before = head.getBoundingClientRect().left;
+  column.classList.toggle("wide", Boolean(column.querySelector(".node.open")));
+  redraw();
+  document.querySelector(".graph-stage").scrollBy(head.getBoundingClientRect().left - before, 0);
   document.getElementById("collapse-all").hidden = ![...state.cards.keys()].some(isOpen);
 }
 
@@ -441,7 +559,7 @@ async function toggleCard(nodeId) {
   if (!detail || !state.cards.has(nodeId)) return;
   fillCard(detail);
   setOpen(nodeId, true);
-  state.cards.get(nodeId).drop.scrollIntoView({ block: "nearest" });
+  state.cards.get(nodeId).drop.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 // ---------- Outline ----------
@@ -657,7 +775,32 @@ function renderConnections(host, scope, graph) {
   return true;
 }
 
-// ---------- Review: accept, contest, comment (only when served by `revsurf serve`) ----------
+// ---------- Review: accept, contest, comment (in VS Code, or served by `revsurf serve`) ----------
+
+/** Save through the extension, which answers with { type: "saved", error? }. */
+function saveInVsCode(message) {
+  return new Promise((resolve, reject) => {
+    const done = ({ data }) => {
+      if (data.type !== "saved") return;
+      window.removeEventListener("message", done);
+      if (data.error) reject(new Error(data.error));
+      else resolve();
+    };
+    window.addEventListener("message", done);
+    vscode.postMessage(message);
+  });
+}
+
+async function saveOnServer(nodeId, path, body) {
+  const res = await fetch(`../nodes/${encodeURIComponent(nodeId)}/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-review-surface": "1" },
+    body: JSON.stringify(body),
+  });
+  if (res.ok) return;
+  const reply = await res.json().catch(() => ({}));
+  throw new Error(typeof reply.detail === "string" ? reply.detail : "Could not save.");
+}
 
 const FEEDBACK_LABEL = { accept: "accepted this", contest: "contested this", comment: "commented" };
 
@@ -711,21 +854,17 @@ function bindReview(host, detail) {
   const main = host.querySelector(".review-actions");
   let kind = null;
 
-  const send = async (path, body) => {
+  const send = async (act, text = "") => {
     const buttons = host.querySelectorAll(".review-actions button");
     const wasDisabled = [...buttons].map((b) => b.disabled);
     buttons.forEach((b) => (b.disabled = true));
     error.textContent = "";
     try {
-      const res = await fetch(`../nodes/${encodeURIComponent(detail.id)}/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-review-surface": "1" },
-        body: JSON.stringify({ hash: detail.content_hash, ...body }),
-      });
-      if (!res.ok) {
-        const reply = await res.json().catch(() => ({}));
-        throw new Error(typeof reply.detail === "string" ? reply.detail : "Could not save.");
-      }
+      const hash = detail.content_hash;
+      if (vscode) await saveInVsCode({ type: "review", kind: act, id: detail.id, hash, text });
+      else if (act === "contest") await saveOnServer(detail.id, "contest", { hash, reason: text });
+      else if (act === "comment") await saveOnServer(detail.id, "comments", { hash, text });
+      else await saveOnServer(detail.id, "accept", { hash });
       await reloadAfterReview(detail.id);
     } catch (err) {
       error.textContent = err instanceof TypeError ? "Could not reach the local server." : err.message;
@@ -745,7 +884,7 @@ function bindReview(host, detail) {
     main.hidden = false;
     error.textContent = "";
   };
-  main.querySelector('[data-act="accept"]').onclick = () => send("accept", {});
+  main.querySelector('[data-act="accept"]').onclick = () => send("accept");
   main.querySelector('[data-act="contest"]').onclick = () => openForm("contest");
   main.querySelector('[data-act="comment"]').onclick = () => openForm("comment");
   form.querySelector('[data-act="cancel"]').onclick = closeForm;
@@ -757,9 +896,7 @@ function bindReview(host, detail) {
   form.onsubmit = (ev) => {
     ev.preventDefault();
     const text = box.value.trim();
-    if (!text) return;
-    if (kind === "contest") send("contest", { reason: text });
-    else send("comments", { text });
+    if (text) send(kind, text);
   };
 }
 
@@ -875,6 +1012,12 @@ async function selectNode(nodeId) {
         `${a.input_tokens + a.cache_creation_tokens + a.cache_read_tokens} input tokens · $${a.cost.toFixed(4)}` +
         ((a.tool_calls || []).length
           ? `<br/>${a.tool_calls.map((t) => escapeHtml(`${t.tool} → ${t.result_ref}`)).join("<br/>")}`
+          : a.role === "developer"
+            ? "<br/>No tools used"
+            : "") +
+        // The summary is already shown under "Is".
+        (a.output && a.role !== "blind_summary"
+          ? `<details><summary>Reply</summary><pre class="trace-reply">${escapeHtml(a.output)}</pre></details>`
           : "") +
         `</div>`
     )
@@ -954,17 +1097,27 @@ async function loadRun() {
 }
 
 async function init() {
-  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    document.documentElement.setAttribute("data-theme", "dark");
-  }
   document.getElementById("theme-toggle").onclick = () => {
     const cur = document.documentElement.getAttribute("data-theme");
     document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
   };
 
+  if (vscode) {
+    document.getElementById("help-link").onclick = (ev) => {
+      ev.preventDefault();
+      vscode.postMessage({ type: "help" });
+    };
+    // Something was reviewed from the outline: show it without closing any open cards.
+    window.addEventListener("message", ({ data }) => {
+      if (data.type === "changed" && state.selectedNodeId) reloadAfterReview(state.selectedNodeId);
+    });
+  }
+
   const { run, root } = await loadRun();
   state.overlaysRegistry = await fetchJson("overlays/index.json");
-  state.session = await fetchJson("session.json").catch(() => state.session);
+  state.session = vscode
+    ? { writable: true, reviewer: document.body.dataset.reviewer }
+    : await fetchJson("session.json").catch(() => state.session);
   state.agents = await fetchJson(`runs/${run.run_id}/agents.json`).catch(() => []);
 
   const runLink = run.actions_run_url
@@ -988,10 +1141,8 @@ async function init() {
   setUpZoom();
   setUpPanning();
   // Redraw lines whenever a card opens, a form appears or the window changes size.
-  new ResizeObserver(() => {
-    applyZoom();
-    drawEdges();
-  }).observe(document.getElementById("graph-columns"));
+  setUpInspectorWidth();
+  new ResizeObserver(redraw).observe(document.getElementById("graph-columns"));
 
   renderOverlayToggles();
   showGraph(root);

@@ -52,6 +52,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
+  padding: 0; /* VS Code adds side padding to webviews */
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   background: var(--rs-bg);
   color: var(--rs-fg);
@@ -88,7 +89,7 @@ button, select {
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 400px;
+  grid-template-columns: 220px minmax(0, 1fr) var(--inspector, 400px);
   grid-template-rows: minmax(0, 1fr); /* panes scroll on their own; the page never does */
   min-height: 0;
 }
@@ -99,7 +100,7 @@ button, select {
   overflow-y: auto;
   padding: 10px;
 }
-.inspector-pane { border-right: none; border-left: 1px solid var(--rs-border); }
+.inspector-pane { grid-area: 1 / 3; border-right: none; border-left: 1px solid var(--rs-border); }
 
 .pane-title {
   font-size: 11px;
@@ -211,7 +212,24 @@ button, select {
 #graph-canvas { position: relative; min-width: min-content; transform-origin: 0 0; }
 #graph-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 #graph-columns { display: flex; justify-content: center; align-items: flex-start; gap: clamp(52px, 9cqw, 96px); padding: 4px clamp(48px, 7cqw, 64px) 24px 4px; }
-.column { flex: 0 1 320px; min-width: 190px; display: flex; flex-direction: column; gap: 14px; }
+.column { position: relative; flex: 0 1 320px; min-width: 190px; display: flex; flex-direction: column; gap: 14px; }
+
+/* A column with an open card gets room to read; --w is the width the user dragged it to. */
+.column.wide { flex: none; width: var(--w, clamp(300px, 100cqw - 80px, 520px)); min-width: 0; }
+
+.resizer { touch-action: none; cursor: col-resize; outline: none; z-index: 2; }
+.resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 5px;
+  border-radius: 2px;
+  background: var(--rs-border);
+}
+.resizer:hover::after, .resizer:focus-visible::after, .resizer.active::after { background: var(--rs-stale); }
+.column > .resizer { display: none; position: absolute; top: 0; bottom: 0; right: -18px; width: 14px; }
+.column.wide > .resizer { display: block; }
+.inspector-resizer { grid-area: 1 / 3; position: relative; justify-self: start; width: 14px; margin-left: -7px; }
+.inspector-resizer:not(:hover, :focus-visible, .active)::after { background: none; }
 
 /* A node is a header button with an optional dropdown and, for modules, its parts below. */
 .node { position: relative; border-radius: 10px; }
@@ -398,5 +416,43 @@ button, select {
 .pseudocode b { color: var(--rs-stale); }
 
 @media (max-width: 1050px) {
-  .workspace { grid-template-columns: 160px minmax(0, 1fr) 320px; }
+  .workspace { grid-template-columns: 160px minmax(0, 1fr) var(--inspector, 320px); }
+}
+
+.trace-reply {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+/* ---------- Help page ---------- */
+.help {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.help h1 { font-size: 22px; margin: 0 0 8px; }
+.help h2 { font-size: 16px; margin: 28px 0 8px; }
+.help li { margin: 6px 0; }
+.help dl { display: grid; grid-template-columns: 90px 1fr; gap: 10px 12px; margin: 0; }
+.help dl.help-marks { grid-template-columns: 28px 1fr; }
+.help dt { font-weight: 600; }
+.help dd { margin: 0; }
+.help-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+.help-three section { border: 1px solid var(--rs-border); border-radius: 8px; background: var(--rs-surface); padding: 12px 14px; }
+.help-three h2 { margin: 0 0 4px; }
+.help-three p { margin: 0; }
+.help-link {
+  border: 1px solid var(--rs-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: var(--rs-bg);
+  color: var(--rs-fg);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
 }
