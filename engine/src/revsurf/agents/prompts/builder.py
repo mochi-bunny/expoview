@@ -1,7 +1,7 @@
 """Per-role cached prompt builders where blinding is enforced by typed parameters.
 
 - blind_summary_prompt has NO parameter for design text, structure map, or project memory.
-  Comments and docstrings are stripped, because they can state the design.
+  It accepts only CleanCode, without comments or docstrings, because they can state the design.
 - drift_check_prompt receives a finished summary and the design. It has NO parameter for source.
 - qa_prompt has NO parameter for source code, developer tests, or the task objective, because an
   objective can describe what is wrong with the code.
@@ -18,15 +18,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from revsurf.agents.llm import BuiltPrompt, CacheBlock
-from revsurf.agents.prompts.sanitize import executable_code_only, outline_only
+from revsurf.agents.prompts.sanitize import CleanCode
 from revsurf.config import (
     CONTAINER_OUTLINE_CHAR_CAP,
-    CONTAINER_SOURCE_CHAR_CAP,
     DEFAULT_CACHE_TTLS,
     DEFAULT_MODELS,
 )
 from revsurf.hashing import sha256_prefixed
-from revsurf.syntax import language_of
 
 QA_OBJECTIVE = "Write acceptance tests for this node from its ratified design"
 
@@ -81,26 +79,23 @@ def _render_focus_block(task: TaskSpec) -> str:
 
 
 def blind_summary_prompt(
-    node_source: str,
+    code: CleanCode,
     style_memory: str = "",
     model: str | None = None,
-    lang: str = "python",
 ) -> BuiltPrompt:
     """Build a blind IS summary prompt.
 
-    Comments and docstrings are removed from Python here. For other languages that needs the whole
-    file's syntax tree, so `node_source` must be the code from revsurf.syntax, without comments.
-
     By construction, this function accepts NO design document, NO structure map,
-    and NO project memory—only the extracted source text and optional formatting style notes.
+    and NO project memory—only the cleaned code and optional formatting style notes.
     """
+    _require_clean([code])
     role_text = _load_template("blind_summary")
     if style_memory.strip():
         role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
     bp1 = CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"])
     task = (
-        f"Summarize what this {lang} unit actually does based strictly on the code below:\n\n"
-        f"```{lang}\n{executable_code_only(node_source) if lang == 'python' else node_source}\n```"
+        f"Summarize what this {code.lang} unit actually does based strictly on the code below:\n\n"
+        f"```{code.lang}\n{code.text}\n```"
     )
     return BuiltPrompt(
         role="blind_summary",
@@ -111,34 +106,33 @@ def blind_summary_prompt(
     )
 
 
+def _require_clean(files: Sequence[CleanCode]) -> None:
+    """Refuse raw source at run time too: its comments could tell the blind agent the design."""
+    if not all(isinstance(code, CleanCode) for code in files):
+        raise TypeError("Blind prompts accept only code from code_for_ai()")
+
+
 def blind_container_prompt(
     kind: str,
     name: str,
-    files: Sequence[tuple[str, str]],
+    files: Sequence[CleanCode],
     style_memory: str = "",
     model: str | None = None,
 ) -> BuiltPrompt:
     """Build a blind IS summary prompt for a class, module or package.
 
-    Accepts only (path, source) pairs. Like blind_summary_prompt, it has no design parameter and
-    strips comments and docstrings from Python; other languages arrive without them.
+    Like blind_summary_prompt, it accepts only cleaned code and has no design parameter.
     """
+    _require_clean(files)
     role_text = _load_template("blind_container")
     if style_memory.strip():
         role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
-    too_big = sum(len(source) for _, source in files) > CONTAINER_SOURCE_CHAR_CAP
-    reduce_source = outline_only if too_big else executable_code_only
-    blocks = [
-        (path, reduce_source(source) if path.endswith(".py") or "." not in path else source)
-        for path, source in files
-    ]
-    if sum(len(text) for _, text in blocks) > CONTAINER_OUTLINE_CHAR_CAP:
-        share = CONTAINER_OUTLINE_CHAR_CAP // len(blocks)
-        blocks = [(p, t if len(t) <= share else f"{t[:share]}\n...") for p, t in blocks]
+    texts = [f.text for f in files]
+    if sum(map(len, texts)) > CONTAINER_OUTLINE_CHAR_CAP:
+        share = CONTAINER_OUTLINE_CHAR_CAP // len(texts)
+        texts = [t if len(t) <= share else f"{t[:share]}\n..." for t in texts]
     code = "\n\n".join(
-        f"File {path}:\n```{language_of(path) or 'python'}\n{text}\n```"
-        for path, text in blocks
-        if text
+        f"File {f.path}:\n```{f.lang}\n{text}\n```" for f, text in zip(files, texts, strict=True)
     )
     return BuiltPrompt(
         role="blind_summary",

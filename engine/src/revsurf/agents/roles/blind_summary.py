@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from revsurf.agents.llm import LLMClient, LLMError
 from revsurf.agents.prompts.builder import blind_container_prompt, blind_summary_prompt
+from revsurf.agents.prompts.sanitize import CleanCode, code_for_ai
 from revsurf.agents.tracing import AgentTraceBuilder
 from revsurf.model.types import AgentRunRecord, Node, SummaryRecord
 
@@ -37,12 +38,12 @@ def run_blind_summary(
     llm: LLMClient,
     style_memory: str = "",
     prompt_version: str = "is-v6",
-    files: Sequence[tuple[str, str]] = (),
+    files: Sequence[CleanCode] = (),
 ) -> tuple[SummaryRecord, AgentRunRecord]:
     """Generate a blind IS summary from source code alone and record its trace.
 
-    Functions are summarized from node.source. Classes, modules and packages pass the
-    (path, source) pairs they cover in `files`. Takes no design text: the caller compares the
+    Functions are summarized from their own code. Classes, modules and packages pass the
+    cleaned files they cover in `files`. Takes no design text: the caller compares the
     finished summary with the design.
     """
     if files:
@@ -56,11 +57,7 @@ def run_blind_summary(
             style_memory=style_memory,
         )
     else:
-        prompt = blind_summary_prompt(
-            node_source=node.facts.code if node.facts else node.source,
-            style_memory=style_memory,
-            lang=node.lang,
-        )
+        prompt = blind_summary_prompt(code_for_ai(node), style_memory=style_memory)
     tracer = AgentTraceBuilder(
         run_id=run_id,
         role="blind_summary",

@@ -21,13 +21,13 @@ from revsurf.agents.memory import (
     render_role_memory_md,
 )
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
-from revsurf.agents.prompts.sanitize import executable_code_only
+from revsurf.agents.prompts.sanitize import CleanCode, files_for_ai
 from revsurf.agents.roles.blind_summary import run_blind_summary
 from revsurf.agents.roles.drift_check import DriftVerdict, run_drift_check
 from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import discover_and_run_tests
-from revsurf.config import CONTAINER_SOURCE_CHAR_CAP, DEFAULT_MODELS, EngineConfig
+from revsurf.config import DEFAULT_MODELS, EngineConfig
 from revsurf.graph.build import CodeGraph, build_graph
 from revsurf.graph.metrics.compute import compute_all_metrics, detect_cycles
 from revsurf.hashing import canonical_json, sha256_prefixed
@@ -136,8 +136,8 @@ def _analysed_part(config: EngineConfig) -> str:
     return path.read_text(encoding="utf-8").strip() if path.exists() else ""
 
 
-def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
-    """Return the (path, source) pairs a class, module or package summary covers."""
+def _container_files(node: Node, graph: CodeGraph) -> list[CleanCode]:
+    """Return the cleaned files a class, module or package summary covers."""
     if node.kind == "function":
         return []
     covered = [node]
@@ -147,17 +147,7 @@ def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
             for nid, n in sorted(graph.nodes.items())
             if n.kind == "module" and nid.startswith(f"{node.node_id}.")
         ]
-    files: list[tuple[str, str]] = []
-    for n in covered:
-        if n.facts:
-            files.append((n.path, n.facts.code))
-        elif executable_code_only(n.source).strip():
-            files.append((n.path, n.source))
-    files = [(path, text) for path, text in files if text.strip()]
-    if sum(len(text) for _, text in files) > CONTAINER_SOURCE_CHAR_CAP:
-        outlines = {n.path: n.facts.outline for n in covered if n.facts}
-        files = [(path, outlines.get(path, text)) for path, text in files]
-    return files
+    return files_for_ai(covered)
 
 
 def _only_wraps_a_folder(node: Node, graph: CodeGraph) -> bool:
@@ -293,7 +283,7 @@ def analyse_repository(
         if llm is not None:
             expected_model = llm.model_label(DEFAULT_MODELS["blind_summary"])
             style_mem = load_role_memory(config.agents_dir, "blind_summary")
-            pending: list[tuple[Node, str, list[tuple[str, str]]]] = []
+            pending: list[tuple[Node, str, list[CleanCode]]] = []
             for nid in sorted(graph.nodes):
                 node = graph.nodes[nid]
                 files = _container_files(node, graph)
@@ -307,7 +297,8 @@ def analyse_repository(
                 if files:
                     # A package's own hash does not cover its modules, so the code it was
                     # summarized from is part of the version.
-                    digest = sha256_prefixed(canonical_json(files)).removeprefix("sha256:")
+                    covered = canonical_json([(f.path, f.text) for f in files])
+                    digest = sha256_prefixed(covered).removeprefix("sha256:")
                     version = f"{config.prompt_version_container}-{digest[:12]}"
                 cached = db.get_cached_summary(nid, node.content_hash, "is")
                 if (
@@ -320,7 +311,7 @@ def analyse_repository(
                     pending.append((node, version, files))
 
             def summarize(
-                job: tuple[Node, str, list[tuple[str, str]]],
+                job: tuple[Node, str, list[CleanCode]],
             ) -> tuple[SummaryRecord, AgentRunRecord]:
                 node, version, files = job
                 return run_blind_summary(

@@ -57,6 +57,7 @@ from revsurf.agents.prompts.builder import (  # noqa: E402
     drift_check_prompt,
     qa_prompt,
 )
+from revsurf.agents.prompts.sanitize import CleanCode, code_for_ai, files_for_ai  # noqa: E402
 from revsurf.agents.roles.drift_check import parse_verdict, run_drift_check  # noqa: E402
 from revsurf.agents.workspace import copy_project  # noqa: E402
 from revsurf.cli import main as cli_main  # noqa: E402
@@ -68,11 +69,20 @@ from revsurf.config import (  # noqa: E402
 )
 from revsurf.export.markdown import write_folder_summaries  # noqa: E402
 from revsurf.export.static import export_static_site_data  # noqa: E402
+from revsurf.model.types import Node  # noqa: E402
 from revsurf.parse import parse_repository  # noqa: E402
 from revsurf.pipeline import analyse_repository, run_task_loop  # noqa: E402
 from revsurf.store.db import ReviewDatabase  # noqa: E402
 
 DEMO_REPO = ROOT / "demos" / "demo-repo"
+
+
+def clean(source: str, path: str = "m.py") -> CleanCode:
+    return code_for_ai(python_node(source, path))
+
+
+def python_node(source: str, path: str = "m.py") -> Node:
+    return Node("m", "module", path, "m", None, 1, 1, "sha256:x", source=source)
 
 
 class TestReviewSurface(unittest.TestCase):
@@ -97,8 +107,8 @@ class TestReviewSurface(unittest.TestCase):
 
     def test_prompt_cache_prefix_hit_on_second_spawn(self) -> None:
         llm = FakeLLMClient()
-        p1 = blind_summary_prompt("def a(): return 1")
-        p2 = blind_summary_prompt("def b(): return 2")
+        p1 = blind_summary_prompt(clean("def a(): return 1"))
+        p2 = blind_summary_prompt(clean("def b(): return 2"))
         self.assertEqual(p1.prefix_hash, p2.prefix_hash)
 
         r1 = llm.complete(p1)
@@ -130,7 +140,7 @@ class TestReviewSurface(unittest.TestCase):
             mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "x"}),
             mock.patch("revsurf.agents.llm.subprocess.run", fake_run),
         ):
-            resp = client.complete(blind_summary_prompt("def a(x): return x + 1"))
+            resp = client.complete(blind_summary_prompt(clean("def a(x): return x + 1")))
         cmd = seen["cmd"]
         assert isinstance(cmd, list)
         self.assertEqual(cmd[cmd.index("--tools") + 1], "")
@@ -169,7 +179,7 @@ class TestReviewSurface(unittest.TestCase):
             },
         }
         client, post = self._gemini((200, reply))
-        prompt = blind_summary_prompt("def a(x): return x + 1")
+        prompt = blind_summary_prompt(clean("def a(x): return x + 1"))
         resp = client.complete(prompt)
         self.assertEqual(resp.text, "Adds one.")
         self.assertEqual(resp.model, client.model_label(prompt.model))
@@ -181,7 +191,7 @@ class TestReviewSurface(unittest.TestCase):
         self.assertEqual(body["contents"][0]["parts"], [{"text": prompt.task_text}])
 
     def test_gemini_retries_rate_limits_and_rejects_incomplete_answers(self) -> None:
-        prompt = blind_summary_prompt("def a(): return 1")
+        prompt = blind_summary_prompt(clean("def a(): return 1"))
         ok = {"candidates": [{"content": {"parts": [{"text": "A."}]}, "finishReason": "STOP"}]}
         limited = {"error": {"message": "slow down", "details": [{"retryDelay": "17s"}]}}
         client, _ = self._gemini((429, limited), (200, ok))
@@ -205,7 +215,7 @@ class TestReviewSurface(unittest.TestCase):
             self.assertIn(client.model_label(model), GEMINI_PRICING_PER_MTOK)
 
     def test_sarvam_sends_only_the_prompt_and_rejects_incomplete_answers(self) -> None:
-        prompt = blind_summary_prompt("def a(x): return x + 1")
+        prompt = blind_summary_prompt(clean("def a(x): return x + 1"))
 
         def reply(text: str, finish: str) -> dict[str, object]:
             message = {"content": text, "reasoning_content": "hidden"}
@@ -245,7 +255,7 @@ class TestReviewSurface(unittest.TestCase):
             self.assertNotIn("secret-key", str(caught.exception))
         for model in DEFAULT_MODELS.values():
             self.assertIn(client.model_label(model), SARVAM_PRICING_PER_MTOK)
-        long_prompt = blind_summary_prompt("x = 1\n" * 20_000)
+        long_prompt = blind_summary_prompt(clean("x = 1\n" * 20_000))
         for text, model in ((prompt, "sarvam-105b-conversations"), (long_prompt, "sarvam-105b")):
             client = client_for((200, reply("A.", "stop")))
             client.complete(text)
@@ -302,7 +312,7 @@ class TestReviewSurface(unittest.TestCase):
     def test_unreadable_drift_answer_is_an_error_not_a_match(self) -> None:
         good = '{"checks": [{"design": "a", "code": "b", "verdict": "match"}]}'
         bad = ("looks fine", "{}", '{"checks": []}', '{"checks": [{"verdict": "ok"}]}', '{"checks"')
-        reply = FakeLLMClient().complete(blind_summary_prompt("def a(): return 1"))
+        reply = FakeLLMClient().complete(blind_summary_prompt(clean("def a(): return 1")))
         for text in bad:
             with self.assertRaises(ValueError):
                 parse_verdict(text)
@@ -390,7 +400,8 @@ class TestReviewSurface(unittest.TestCase):
         named = mock.Mock()
         named.name = "read_file"
         with mock.patch("claude_agent_sdk.create_sdk_mcp_server"):
-            options = build_options(blind_summary_prompt("x = 1"), [named], "/tmp", use_login=True)
+            prompt = blind_summary_prompt(clean("x = 1"))
+            options = build_options(prompt, [named], "/tmp", use_login=True)
         self.assertEqual(options.tools, [])  # no shell or built-in file tools
         self.assertEqual(options.allowed_tools, ["mcp__project__read_file"])
         self.assertEqual(options.setting_sources, [])
@@ -904,8 +915,9 @@ class TestReviewSurface(unittest.TestCase):
 
     def test_very_large_containers_are_reduced_to_an_outline(self) -> None:
         source = "def f(x):\n    return SECRET_BODY + x\n"
-        small = blind_container_prompt("module", "m", [("m.py", source)])
-        large = blind_container_prompt("module", "m", [("m.py", source + "Y = 1\n" * 20_000)])
+        big = source + "Y = 1\n" * 20_000
+        small = blind_container_prompt("module", "m", files_for_ai([python_node(source)]))
+        large = blind_container_prompt("module", "m", files_for_ai([python_node(big)]))
         self.assertIn("SECRET_BODY", small.task_text)
         self.assertNotIn("SECRET_BODY", large.task_text)
         self.assertIn("def f(x):", large.task_text)
@@ -1141,7 +1153,7 @@ class TestReviewSurface(unittest.TestCase):
         llm = AnthropicLLMClient(api_key="k")
         url = f"http://127.0.0.1:{server.server_port}"
         llm._client = anthropic.Anthropic(api_key="k", base_url=url, max_retries=0)
-        prompt = blind_summary_prompt("def f(a, b): return a + b")
+        prompt = blind_summary_prompt(clean("def f(a, b): return a + b"))
         self.assertEqual(llm.complete(prompt, max_tokens=500).text, "Adds.")
         self.assertGreater(sent[0]["max_tokens"], 4000)
         case = "cut"
@@ -1292,7 +1304,7 @@ def test_malformed_summaries_are_asked_for_again(bad: str) -> None:
             return LLMResponse(self.replies.pop(0), "m", "p", 1, 0, 0, 0.0)
 
     node = next(n for n in parse_repository(DEMO_REPO).nodes if n.node_id == "billing.fees")
-    files = [("billing/fees.py", "def f(): return 1")]
+    files = [clean("def f(): return 1", "billing/fees.py")]
     summary, _ = run_blind_summary("r", node, Scripted([bad, good]), files=files)  # type: ignore[arg-type]
     assert summary.text == good
     with pytest.raises(LLMError, match="No usable summary"):
@@ -1384,6 +1396,22 @@ def test_comments_in_other_languages_never_reach_the_blind_agent(tmp_path: Path)
     for node in read:
         assert node.facts is not None
         assert "SECRET" not in node.facts.code + node.facts.outline, node.node_id
+
+
+def test_blind_prompts_refuse_code_that_was_not_cleaned(tmp_path: Path) -> None:
+    raw = 'def f(x):\n    """SECRET"""\n    return x  # SECRET\n'
+    with pytest.raises(TypeError, match="code_for_ai"):
+        blind_summary_prompt(raw)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="code_for_ai"):
+        blind_container_prompt("module", "m", [("m.py", raw)])  # type: ignore[list-item]
+
+    write_other_languages(tmp_path)
+    (tmp_path / "web" / "python_part.py").write_text(raw)
+    nodes = [n for n in parse_repository(tmp_path).nodes if not n.is_folder]
+    assert {"python", "bash"} < {n.lang for n in nodes}
+    for node in nodes:
+        for outline in (False, True):
+            assert "SECRET" not in code_for_ai(node, outline).text, node.node_id
 
 
 def test_other_languages_can_be_analysed_and_tested(tmp_path: Path) -> None:
