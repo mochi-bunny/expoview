@@ -1,7 +1,7 @@
 import * as os from "os";
 import * as path from "path";
 
-const API_KEY_VARS = ["GEMINI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
+const API_KEY_VARS = ["GEMINI_API_KEY", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
 
 export type Problem = "wrong-folder" | "engine-missing" | "python-missing" | "claude-missing" | "failed";
 

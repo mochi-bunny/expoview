@@ -14,9 +14,10 @@ DEFAULT_MODELS: dict[str, str] = {
     "manager": "claude-sonnet-5-6",
 }
 
-PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini")
+PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini", "sarvam")
 PROVIDER_HELP = (
-    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; gemini: GEMINI_API_KEY"
+    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; "
+    "gemini: GEMINI_API_KEY; sarvam: SARVAM_API_KEY"
 )
 
 # Prompts name a Claude model per role; the gemini provider uses the matching tier instead.
@@ -31,6 +32,22 @@ GEMINI_MODELS: dict[str, tuple[str, str]] = {
 GEMINI_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
     "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
     "gemini-3.8-flash": (1.50, 0.15, 7.50),
+}
+
+# The sarvam provider's match for each Claude model. In our tests the conversations model was more
+# reliable for summaries and drift checks; sarvam-105b sometimes wrote until it was cut off.
+SARVAM_MODELS: dict[str, str] = {
+    "claude-haiku-5-5": "sarvam-105b-conversations",
+    "claude-sonnet-5-6": "sarvam-105b",
+}
+# sarvam-105b-conversations reads 32K tokens. Longer prompts go to sarvam-105b, which reads 128K.
+SARVAM_LONG_PROMPT_CHARS = 70_000
+
+# As above. Sarvam charges in rupees (10, 0.25 and 25 per 1M tokens, introductory pricing until
+# the end of 2026), so these dollar figures are approximate.
+SARVAM_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
+    "sarvam-105b": (0.11, 0.003, 0.28),
+    "sarvam-105b-conversations": (0.11, 0.003, 0.28),
 }
 
 DEFAULT_CACHE_TTLS: dict[str, str] = {

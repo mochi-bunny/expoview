@@ -14,8 +14,8 @@ the design.
 You need:
 
 - Python 3.11 or later and [uv](https://docs.astral.sh/uv/)
-- One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, a Gemini API
-  key, or an Anthropic API key
+- One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, or an API
+  key for Gemini, Anthropic or Sarvam
 - Node.js and VS Code, only for the extension
 
 **1. Install the engine.** Run every command below from `engine/`.
@@ -170,6 +170,7 @@ Add `--help` to any command to see its options.
 | `anthropic` (default) | `ANTHROPIC_API_KEY` | Claude Haiku and Sonnet |
 | `claude-code` | A local Claude Code login | Claude Haiku and Sonnet |
 | `gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) | Gemini Flash-Lite and Flash |
+| `sarvam` | `SARVAM_API_KEY` from [Sarvam](https://dashboard.sarvam.ai) | Sarvam 105B Conversations and 105B |
 
 To use a key, put it in a file named `.env` in this folder. Git ignores it.
 
@@ -183,10 +184,10 @@ The tool does not read `.env` itself. Load it for one command like this, from `e
 (set -a; . ../.env; set +a; uv run --extra dev revsurf analyse ../demos/demo-repo-three --provider gemini)
 ```
 
-On Gemini's free tier, run one analysis at a time. The tool waits and retries when it hits the rate
+With `gemini` on the free tier or with `sarvam`, run one analysis at a time. The tool waits and retries when it hits the rate
 limit, without printing anything. The `anthropic` option has not been tested with a real key yet.
 
-Gemini models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
+Gemini and Sarvam models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
 may use what you send to improve its products, so use a paid key for private code. Summaries are
 regenerated when the provider changes.
 
@@ -213,7 +214,7 @@ was running starts over. A finished loop starts again, and so does an interrupte
 tests, design or task changed since. Use `--restart` to ignore the saved progress.
 
 The developer runs on the Claude Agent SDK, so it can edit code only with `claude-code` or
-`anthropic`. With `gemini` it has no tools and reports that it is blocked. Tests run on your
+`anthropic`. With `gemini` and `sarvam` it has no tools and reports that it is blocked. Tests run on your
 computer and may be written by a model. They get no API keys, but they are not sandboxed.
 
 ### Role Memory
@@ -253,7 +254,7 @@ If VS Code asks you to select a debugger, a different folder is open.
 The first analysis asks which AI to use:
 
 - `claude-code` uses the Claude Code login on that computer.
-- `gemini` and `anthropic` use your own API key, kept in VS Code's secure storage. Run
+- `gemini`, `anthropic` and `sarvam` use your own API key, kept in VS Code's secure storage. Run
   **Review: Set API key** or **Review: Delete API key** to change it.
 - `offline` uses no AI, so its summaries are placeholders.
 

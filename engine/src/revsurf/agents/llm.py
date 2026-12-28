@@ -12,7 +12,14 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from revsurf.config import GEMINI_MODELS, GEMINI_PRICING_PER_MTOK, MODEL_PRICING_PER_MTOK
+from revsurf.config import (
+    GEMINI_MODELS,
+    GEMINI_PRICING_PER_MTOK,
+    MODEL_PRICING_PER_MTOK,
+    SARVAM_LONG_PROMPT_CHARS,
+    SARVAM_MODELS,
+    SARVAM_PRICING_PER_MTOK,
+)
 from revsurf.hashing import canonical_json, sha256_prefixed
 
 
@@ -106,7 +113,7 @@ class AnthropicLLMClient:
         if not self._api_key:
             raise LLMError(
                 "ANTHROPIC_API_KEY is not set. Use --provider claude-code to use your local "
-                "Claude Code login, --provider gemini to use a GEMINI_API_KEY, or --offline "
+                "Claude Code login, --provider gemini or sarvam with that key, or --offline "
                 "for fake responses."
             )
         import anthropic  # type: ignore[import-untyped]
@@ -248,6 +255,44 @@ class ClaudeCodeLLMClient:
         return self.complete(prompt, max_tokens=1)
 
 
+_RETRY_STATUSES = (429, 500, 502, 503, 504)
+_MAX_ATTEMPTS = 6
+
+
+def _post_with_retries(
+    service: str, client: Any, url: str, headers: dict[str, str], body: dict[str, Any]
+) -> dict[str, Any]:
+    """POST and return the JSON reply, waiting out rate limits, overloads and lost connections."""
+    import httpx
+
+    failure = ""
+    for attempt in range(1, _MAX_ATTEMPTS + 1):
+        delay = min(2.0**attempt, 30.0)
+        try:
+            resp = client.post(url, headers=headers, json=body)
+        except httpx.HTTPError as exc:
+            failure = f"Could not reach the {service} API ({type(exc).__name__})"
+        else:
+            try:
+                payload = resp.json()
+            except ValueError:
+                payload = {}
+            if resp.status_code == 200 and payload:
+                return dict(payload)
+            error = payload.get("error") or {}
+            failure = f"{service} API error {resp.status_code}: {error.get('message', '')[:500]}"
+            if resp.status_code not in _RETRY_STATUSES:
+                raise LLMError(failure)
+            # Gemini's rate limits say how long to wait, e.g. {"retryDelay": "17s"}.
+            for item in error.get("details") or []:
+                match = re.fullmatch(r"([\d.]+)s", str(item.get("retryDelay", "")))
+                if match:
+                    delay = min(float(match.group(1)) + 1.0, 65.0)
+        if attempt < _MAX_ATTEMPTS:
+            time.sleep(delay)
+    raise LLMError(f"{failure} (gave up after {_MAX_ATTEMPTS} attempts)")
+
+
 class GeminiLLMClient:
     """Direct Gemini API client.
 
@@ -256,8 +301,6 @@ class GeminiLLMClient:
     """
 
     BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-    RETRY_STATUSES = (429, 500, 502, 503, 504)
-    MAX_ATTEMPTS = 6
     # Thinking counts toward the output limit, so it gets room on top of the answer.
     THINKING_HEADROOM = 4096
 
@@ -270,7 +313,6 @@ class GeminiLLMClient:
             )
         import httpx
 
-        self._httpx = httpx
         self._client = httpx.Client(timeout=timeout_s)
 
     def _model_for(self, model: str) -> tuple[str, str]:
@@ -294,35 +336,9 @@ class GeminiLLMClient:
         }
 
     def _post(self, model: str, body: dict[str, Any]) -> dict[str, Any]:
-        for attempt in range(1, self.MAX_ATTEMPTS + 1):
-            delay = min(2.0**attempt, 30.0)
-            try:
-                resp = self._client.post(
-                    f"{self.BASE_URL}/{model}:generateContent",
-                    headers={"x-goog-api-key": self._api_key},
-                    json=body,
-                )
-            except self._httpx.HTTPError as exc:
-                failure = f"Could not reach the Gemini API ({type(exc).__name__})"
-            else:
-                try:
-                    payload = resp.json()
-                except ValueError:
-                    payload = {}
-                if resp.status_code == 200 and payload:
-                    return dict(payload)
-                error = payload.get("error") or {}
-                failure = f"Gemini API error {resp.status_code}: {error.get('message', '')[:500]}"
-                if resp.status_code not in self.RETRY_STATUSES:
-                    raise LLMError(failure)
-                # Rate limits say how long to wait, e.g. {"retryDelay": "17s"}.
-                for item in error.get("details") or []:
-                    match = re.fullmatch(r"([\d.]+)s", str(item.get("retryDelay", "")))
-                    if match:
-                        delay = min(float(match.group(1)) + 1.0, 65.0)
-            if attempt < self.MAX_ATTEMPTS:
-                time.sleep(delay)
-        raise LLMError(f"{failure} (gave up after {self.MAX_ATTEMPTS} attempts)")
+        url = f"{self.BASE_URL}/{model}:generateContent"
+        headers = {"x-goog-api-key": self._api_key}
+        return _post_with_retries("Gemini", self._client, url, headers, body)
 
     def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
         model = self.model_label(prompt.model)
@@ -350,6 +366,78 @@ class GeminiLLMClient:
             prefix_hash=prompt.prefix_hash,
             input_tokens=uncached,
             cache_creation_tokens=0,  # Gemini caches implicitly and reports only reads
+            cache_read_tokens=cached,
+            cost=round(cost, 6),
+        )
+
+    def warm(self, prompt: BuiltPrompt) -> LLMResponse:
+        return self.complete(prompt, max_tokens=1)
+
+
+class SarvamLLMClient:
+    """Direct Sarvam chat completions client. Sends only the BuiltPrompt: no tools, no history."""
+
+    URL = "https://api.sarvam.ai/v2/chat/completions"
+    # Summaries of large folders can run past the usual limit, so replies get some extra room.
+    EXTRA_TOKENS = 1536
+    MAX_CUT_OFF_REPLIES = 3
+
+    # Replies normally take seconds, but some calls hang, so give up early and retry.
+    def __init__(self, api_key: str | None = None, timeout_s: float = 45.0) -> None:
+        self._api_key = (api_key or os.environ.get("SARVAM_API_KEY", "")).strip()
+        if not self._api_key:
+            raise LLMError(
+                "SARVAM_API_KEY is not set. Create a key at https://dashboard.sarvam.ai "
+                "and export it, or choose another --provider."
+            )
+        import httpx
+
+        self._client = httpx.Client(timeout=timeout_s)
+
+    def model_label(self, model: str) -> str:
+        try:
+            return SARVAM_MODELS[model]
+        except KeyError:
+            raise LLMError(f"No Sarvam model is configured for {model}") from None
+
+    def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+        model = self.model_label(prompt.model)
+        system = "\n\n".join(b.text for b in prompt.system_blocks)
+        too_long = len(system) + len(prompt.task_text) > SARVAM_LONG_PROMPT_CHARS
+        body = {
+            "model": "sarvam-105b" if too_long else model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt.task_text},
+            ],
+            "max_tokens": max_tokens + self.EXTRA_TOKENS,
+            "reasoning_effort": "none",
+        }
+        headers = {"api-subscription-key": self._api_key}
+        # A reply sometimes repeats itself until it is cut off. Asking again usually fixes that.
+        for _ in range(self.MAX_CUT_OFF_REPLIES):
+            payload = _post_with_retries("Sarvam", self._client, self.URL, headers, body)
+            choice = (payload.get("choices") or [{}])[0]
+            if choice.get("finish_reason") != "length":
+                break
+        text = str((choice.get("message") or {}).get("content") or "").strip()
+        finish = choice.get("finish_reason") or ""
+        # A cut-off or filtered answer must not be stored as if it were complete.
+        if finish != "stop" or not text:
+            reason = finish if finish and finish != "stop" else "empty response"
+            raise LLMError(f"Sarvam ({model}) returned no complete answer: {reason}")
+        usage = payload.get("usage") or {}
+        cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+        uncached = max(int(usage.get("prompt_tokens") or 0) - cached, 0)
+        output = int(usage.get("completion_tokens") or 0)  # includes reasoning
+        in_rate, cache_rate, out_rate = SARVAM_PRICING_PER_MTOK[model]
+        cost = (uncached * in_rate + cached * cache_rate + output * out_rate) / 1_000_000.0
+        return LLMResponse(
+            text=text,
+            model=model,  # the configured model, so saved results stay valid for long prompts too
+            prefix_hash=prompt.prefix_hash,
+            input_tokens=uncached,
+            cache_creation_tokens=0,
             cache_read_tokens=cached,
             cost=round(cost, 6),
         )
@@ -478,6 +566,8 @@ def make_llm_client(provider: str = "anthropic", offline: bool = False) -> LLMCl
         return ClaudeCodeLLMClient()
     if provider == "gemini":
         return GeminiLLMClient()
+    if provider == "sarvam":
+        return SarvamLLMClient()
     if provider == "anthropic":
         return AnthropicLLMClient()
     raise LLMError(f"Unknown provider: {provider}")

@@ -34,6 +34,7 @@ from revsurf.agents.llm import (  # noqa: E402
     GeminiLLMClient,
     LLMError,
     LLMResponse,
+    SarvamLLMClient,
     make_llm_client,
 )
 from revsurf.agents.loop import LoopResult  # noqa: E402
@@ -62,6 +63,7 @@ from revsurf.cli import main as cli_main  # noqa: E402
 from revsurf.config import (  # noqa: E402
     DEFAULT_MODELS,
     GEMINI_PRICING_PER_MTOK,
+    SARVAM_PRICING_PER_MTOK,
     EngineConfig,
 )
 from revsurf.export.markdown import write_folder_summaries  # noqa: E402
@@ -107,7 +109,11 @@ class TestReviewSurface(unittest.TestCase):
         self.assertEqual(r2.cache_creation_tokens, 0)
 
     def test_missing_key_is_an_error_not_a_silent_fake(self) -> None:
-        for provider, name in (("anthropic", "ANTHROPIC_API_KEY"), ("gemini", "GEMINI_API_KEY")):
+        for provider, name in (
+            ("anthropic", "ANTHROPIC_API_KEY"),
+            ("gemini", "GEMINI_API_KEY"),
+            ("sarvam", "SARVAM_API_KEY"),
+        ):
             with mock.patch.dict("os.environ", {name: ""}), self.assertRaises(LLMError):
                 make_llm_client(provider)
 
@@ -197,6 +203,53 @@ class TestReviewSurface(unittest.TestCase):
         client = GeminiLLMClient(api_key="k")
         for model in DEFAULT_MODELS.values():
             self.assertIn(client.model_label(model), GEMINI_PRICING_PER_MTOK)
+
+    def test_sarvam_sends_only_the_prompt_and_rejects_incomplete_answers(self) -> None:
+        prompt = blind_summary_prompt("def a(x): return x + 1")
+
+        def reply(text: str, finish: str) -> dict[str, object]:
+            message = {"content": text, "reasoning_content": "hidden"}
+            usage = {
+                "prompt_tokens": 1000,
+                "completion_tokens": 100,
+                "prompt_tokens_details": {"cached_tokens": 400},
+            }
+            return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
+
+        def client_for(*replies: tuple[int, dict[str, object]]) -> SarvamLLMClient:
+            client = SarvamLLMClient(api_key="secret-key")
+            answers = [mock.Mock(status_code=c, json=mock.Mock(return_value=b)) for c, b in replies]
+            client._client = mock.Mock(post=mock.Mock(side_effect=answers))
+            return client
+
+        client = client_for((429, {"error": {"message": "slow"}}), (200, reply("Adds.", "stop")))
+        with mock.patch("revsurf.agents.llm.time.sleep") as sleep:
+            resp = client.complete(prompt)
+        self.assertEqual(sleep.call_count, 1)
+        self.assertEqual(resp.text, "Adds.")
+        self.assertEqual((resp.input_tokens, resp.cache_read_tokens), (600, 400))
+        call = client._client.post.call_args
+        self.assertNotIn("secret-key", call.args[0] + str(call.kwargs["json"]))
+        self.assertNotIn("tools", call.kwargs["json"])
+        self.assertEqual([m["role"] for m in call.kwargs["json"]["messages"]], ["system", "user"])
+        self.assertEqual(call.kwargs["json"]["messages"][1]["content"], prompt.task_text)
+
+        bad_key = {"error": {"message": "Invalid credentials"}}
+        cut_off = (200, reply("A", "length"))
+        client = client_for(cut_off, (200, reply("B.", "stop")))
+        self.assertEqual(client.complete(prompt).text, "B.")
+        for replies in ([cut_off] * 3, [(200, reply("", "stop"))], [(403, bad_key)]):
+            client = client_for(*replies)
+            with self.assertRaises(LLMError) as caught:
+                client.complete(prompt)
+            self.assertNotIn("secret-key", str(caught.exception))
+        for model in DEFAULT_MODELS.values():
+            self.assertIn(client.model_label(model), SARVAM_PRICING_PER_MTOK)
+        long_prompt = blind_summary_prompt("x = 1\n" * 20_000)
+        for text, model in ((prompt, "sarvam-105b-conversations"), (long_prompt, "sarvam-105b")):
+            client = client_for((200, reply("A.", "stop")))
+            client.complete(text)
+            self.assertEqual(client._client.post.call_args.kwargs["json"]["model"], model)
 
     def test_writes_a_summary_file_per_folder_and_keeps_handwritten_ones(self) -> None:
         from revsurf.export.markdown import MARKER

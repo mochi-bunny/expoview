@@ -11,8 +11,9 @@ where they disagree. For every module, class and function in your project, it co
 
 - Python 3.11 or later, in any project. The tool itself runs on it.
 - One AI option: [Claude Code](https://code.claude.com/docs/en/setup) installed and logged in, a
-  [Gemini API key](https://aistudio.google.com/apikey), or an
-  [Anthropic API key](https://platform.claude.com/keys/api-keys).
+  [Gemini API key](https://aistudio.google.com/apikey), an
+  [Anthropic API key](https://platform.claude.com/keys/api-keys), or a
+  [Sarvam API key](https://dashboard.sarvam.ai).
 
 ## Install
 

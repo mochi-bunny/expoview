@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 
-export type Provider = "claude-code" | "gemini" | "anthropic" | "offline";
-type KeyProvider = "gemini" | "anthropic";
+export type Provider = "claude-code" | "gemini" | "anthropic" | "sarvam" | "offline";
+type KeyProvider = "gemini" | "anthropic" | "sarvam";
 
 const KEYS: Record<KeyProvider, { env: string; label: string; url: string }> = {
   gemini: {
@@ -14,6 +14,11 @@ const KEYS: Record<KeyProvider, { env: string; label: string; url: string }> = {
     label: "Anthropic",
     url: "https://platform.claude.com/keys/api-keys",
   },
+  sarvam: {
+    env: "SARVAM_API_KEY",
+    label: "Sarvam",
+    url: "https://dashboard.sarvam.ai",
+  },
 };
 
 const CHOICES: (vscode.QuickPickItem & { provider: Provider })[] = [
@@ -24,6 +29,7 @@ const CHOICES: (vscode.QuickPickItem & { provider: Provider })[] = [
   },
   { provider: "gemini", label: "Gemini", detail: "Uses your Gemini API key." },
   { provider: "anthropic", label: "Anthropic", detail: "Uses your Anthropic API key." },
+  { provider: "sarvam", label: "Sarvam", detail: "Uses your Sarvam API key." },
   {
     provider: "offline",
     label: "Offline",
@@ -58,7 +64,7 @@ export async function getKeys(
   secrets: vscode.SecretStorage,
   provider: Provider
 ): Promise<Record<string, string> | undefined> {
-  if (provider !== "gemini" && provider !== "anthropic") return {};
+  if (provider === "claude-code" || provider === "offline") return {};
   const { env } = KEYS[provider];
   const key =
     (await secrets.get(secretName(provider))) ||

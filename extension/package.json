@@ -2,7 +2,7 @@
   "name": "review-surface",
   "displayName": "The Review Surface",
   "description": "Compare what your code does with what it was designed to do, and find where they disagree. Works with Python, JavaScript, TypeScript, Java, C#, C++, Go, Rust, PHP, Ruby and many more.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "MeghaManoj",
   "engines": {
     "vscode": "^1.90.0"
@@ -77,12 +77,14 @@
             "claude-code",
             "gemini",
             "anthropic",
+            "sarvam",
             "offline"
           ],
           "enumDescriptions": [
             "Use the Claude Code login on this computer. No API key needed.",
             "Use your Gemini API key.",
             "Use your Anthropic API key.",
+            "Use your Sarvam API key.",
             "No AI. Summaries are placeholders and most design mismatches are missed."
           ],
           "scope": "machine",
