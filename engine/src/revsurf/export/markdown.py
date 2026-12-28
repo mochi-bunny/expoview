@@ -31,12 +31,12 @@ def _render_folder(
 ) -> str:
     modules = sorted((n for n in nodes if n.kind == "module"), key=lambda n: n.path)
     package = next(
-        (n for n in modules if not n.path.endswith(".py") or n.path.endswith("__init__.py")), None
+        (n for n in modules if n.is_folder or n.path.endswith("__init__.py")), None
     )
     lines = [MARKER, "", f"# {folder}", ""]
     if package is not None:
         lines += _render(summaries[package.node_id])
-    for path in sorted({n.path for n in nodes if n.path.endswith(".py")}):
+    for path in sorted({n.path for n in nodes if not n.is_folder}):
         module = next((n for n in modules if n.path == path), None)
         parts = sorted(
             (n for n in nodes if n.path == path and n.kind != "module"),
@@ -68,12 +68,14 @@ def write_folder_summaries(config: EngineConfig) -> tuple[list[Path], list[Path]
     folders: dict[str, list[Node]] = {}
     for node in nodes:
         path = Path(node.path)
-        directory = path.parent if path.suffix == ".py" else path
+        directory = path if node.is_folder else path.parent
         folders.setdefault(directory.as_posix(), []).append(node)
 
     written: list[Path] = []
     skipped: list[Path] = []
     for folder, members in sorted(folders.items()):
+        if config.only and folder != config.only and not folder.startswith(f"{config.only}/"):
+            continue  # only part of this folder was read
         own = {n.node_id: summaries[n.node_id] for n in members}
         if not any(own.values()):
             continue

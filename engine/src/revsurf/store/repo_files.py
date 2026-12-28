@@ -236,6 +236,12 @@ def load_harness_profile(path: Path) -> HarnessProfile:
     )
 
 
+def load_test_commands(path: Path) -> dict[str, str]:
+    """Commands that run one test file in another language, such as `node --test {file}`."""
+    data = _parse_yaml_with_fallback(path) if path.exists() else {}
+    return {k: str(data[k]) for k in ("acceptance", "developer") if data.get(k)}
+
+
 def load_role_memory(agents_dir: Path, role: str) -> str:
     """Read only the specified role's memory file (blinding rule)."""
     filename = "style.md" if role == "blind_summary" else f"{role}.md"

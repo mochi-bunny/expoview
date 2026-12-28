@@ -109,7 +109,9 @@ def detect_near_duplicates(
         for node in sorted(graph.nodes.values(), key=lambda n: n.node_id)
         if node.kind == "function" and node.source.strip()
     ]
-    tokens = {f.node_id: _normalize_ast_tokens(f.source) for f in funcs}
+    tokens = {
+        f.node_id: f.facts.shape if f.facts else _normalize_ast_tokens(f.source) for f in funcs
+    }
     pairs: list[DuplicatePair] = []
     for i, a in enumerate(funcs):
         mod_a = a.node_id.split(":", 1)[0]
@@ -118,13 +120,20 @@ def detect_near_duplicates(
             continue
         for b in funcs[i + 1 :]:
             mod_b = b.node_id.split(":", 1)[0]
-            if mod_a == mod_b:
+            if mod_a == mod_b or a.lang != b.lang:
                 continue
             tok_b = tokens[b.node_id]
             if len(tok_b) < 35:
                 continue
-            ratio = difflib.SequenceMatcher(None, tok_a, tok_b).ratio()
-            if ratio >= threshold:
+            # Shapes have one character per token, so small functions look alike more easily.
+            wanted = max(threshold, 0.85) if a.facts else threshold
+            if 2 * min(len(tok_a), len(tok_b)) / (len(tok_a) + len(tok_b)) < wanted:
+                continue
+            matcher = difflib.SequenceMatcher(None, tok_a, tok_b)
+            if matcher.quick_ratio() < wanted:
+                continue
+            ratio = matcher.ratio()
+            if ratio >= wanted:
                 pairs.append(
                     DuplicatePair(src=a.node_id, dst=b.node_id, similarity=round(ratio, 3))
                 )
@@ -262,7 +271,7 @@ def compute_all_metrics(
     cc_by_node: dict[str, int] = {}
     for nid in sorted(graph.nodes):
         node = graph.nodes[nid]
-        cc = compute_cyclomatic_complexity(node.source)
+        cc = node.facts.complexity if node.facts else compute_cyclomatic_complexity(node.source)
         cc_by_node[nid] = cc
 
     # Roll up complexity to parent modules/classes via max.

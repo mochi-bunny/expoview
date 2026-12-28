@@ -1,6 +1,6 @@
 # The Review Surface
 
-A review tool for AI-generated Python code. For every package, module, class and function it compares:
+A review tool for AI-generated code in Python and about 80 other languages. For every package, module, class and function it compares:
 
 - **Is**: what the code does. An AI writes this from the code alone and never sees the design.
 - **Ought**: what the code should do. A person writes and approves this in `.review/ought/*.md`.
@@ -78,7 +78,7 @@ the agents cannot read them. Look at the results before you open them.
 
 ## Use It on Your Own Project
 
-Your project must be Python. You can analyse it as it is:
+Your project can be in any common language, or a mix. You can analyse it as it is:
 
 ```bash
 uv run --extra dev revsurf analyse /path/to/project --provider claude-code
@@ -132,6 +132,18 @@ def test_total_of_nothing_is_zero() -> None:
 
 Tests must be plain functions: pytest fixtures and parametrised tests do not work. They run in the
 engine's Python environment, so packages your project needs must be installed there too.
+
+**Other languages.** Put a command that runs one test file in `.review/tests.yaml`, and a comment with
+`revsurf: node=<item>` in each test file. The file passes if the command succeeds.
+
+```yaml
+acceptance: node --test {file}
+developer: npx vitest run {file}
+```
+
+Node ids are the path with dots and no extension, such as `web.cart:Cart.total`. If two files would
+get the same id, such as `util.c` and `util.h`, the extension is added: `util_c`. The agent loop
+(`revsurf loop`) can only change Python code.
 
 Commit everything in `.review/` except `cache/`, which holds generated results. Add `.review/cache/`
 to your `.gitignore`.

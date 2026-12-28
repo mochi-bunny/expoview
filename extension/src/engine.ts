@@ -1,68 +1,119 @@
 import { execFile } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
+import { UserError, buildEnv } from "./env";
+import { downloadPackages, findPython } from "./python";
 
-export const API_KEY_VARS = ["GEMINI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
-
-/** A problem the user can fix, with a message that is ready to show. */
-export class UserError extends Error {
-  constructor(message: string, readonly kind: "engine-missing" | "claude-missing" | "failed") {
-    super(message);
-  }
+export interface EngineFiles {
+  bundleDir: string; // the engine shipped with the extension
+  devEngine?: string; // this repository's own engine, when the extension is being developed
+  storageDir: string;
+  /** File extensions of the languages the engine reads, such as ".ts". */
+  extensions: Set<string>;
 }
 
-/** The engine's environment: no API keys unless passed in `extra`. */
-function buildEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  for (const name of API_KEY_VARS) delete env[name];
-  // An editor opened from the Dock may not have the PATH that a terminal has.
-  const usual = [path.join(os.homedir(), ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin"];
-  env.PATH = [env.PATH, ...usual].filter(Boolean).join(path.delimiter);
-  return { ...env, ...extra };
+/** Packages that are only downloaded when a project or provider needs them. */
+export interface Needs {
+  languages: boolean;
+  onDownload: (name: string) => void;
 }
 
-/** The configured path, then this repository's own engine, then `revsurf` on the PATH. */
-function findEngine(extensionPath: string): string {
+interface Launch {
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+}
+
+/** The path in settings, then this repository's engine, then the bundled one run with Python. */
+async function findEngine(files: EngineFiles, needsAnthropic: boolean, needs: Needs): Promise<Launch> {
   const configured = vscode.workspace
     .getConfiguration("reviewSurface")
     .get<string>("enginePath", "")
     .trim();
-  if (configured) return configured;
-  const local = path.join(extensionPath, "..", "engine", ".venv", "bin", "revsurf");
-  return fs.existsSync(local) ? local : "revsurf";
+  const command = configured || files.devEngine;
+  if (command) return { command, args: [], env: {} };
+  const python = await findPython();
+  const wanted = [
+    ...(needsAnthropic ? [{ name: "the Anthropic package", file: "anthropic.txt" }] : []),
+    ...(needs.languages ? [{ name: "language support", file: "languages.txt" }] : []),
+  ];
+  const folders: string[] = [];
+  for (const { name, file } of wanted) {
+    const what = { name, requirementsFile: path.join(files.bundleDir, file) };
+    folders.push(await downloadPackages(python, what, files.storageDir, () => needs.onDownload(name)));
+  }
+  const env: Record<string, string> = folders.length ? { REVSURF_PACKAGES: folders.join(path.delimiter) } : {};
+  const script = path.join(files.bundleDir, "run.py");
+  return { command: python.command, args: [...python.args, "-I", "-B", script], env };
 }
 
-export function runRevsurfCli(
-  extensionPath: string,
+export async function runRevsurfCli(
+  files: EngineFiles,
   workspaceRoot: string,
   args: string[],
   output: vscode.OutputChannel,
-  keys: Record<string, string> = {}
+  needs: Needs,
+  keys: Record<string, string> = {},
+  cancel?: vscode.CancellationToken
 ): Promise<string> {
-  const engine = findEngine(extensionPath);
+  const engine = await findEngine(files, "ANTHROPIC_API_KEY" in keys, needs);
+  if (cancel?.isCancellationRequested) throw new vscode.CancellationError();
   return new Promise((resolve, reject) => {
     output.appendLine(`$ revsurf ${args.join(" ")}`);
-    const options = { cwd: workspaceRoot, env: buildEnv(keys), maxBuffer: 32 * 1024 * 1024 };
-    execFile(engine, args, options, (err, stdout, stderr) => {
+    const options = {
+      cwd: workspaceRoot,
+      env: buildEnv({ ...engine.env, ...keys }),
+      maxBuffer: 32 * 1024 * 1024,
+      windowsHide: true,
+    };
+    const child = execFile(engine.command, [...engine.args, ...args], options, (err, stdout, stderr) => {
+      stopListening?.dispose();
       if (stdout) output.appendLine(stdout);
       if (stderr) output.appendLine(stderr);
+      if (cancel?.isCancellationRequested) return reject(new vscode.CancellationError());
       if (!err) return resolve(stdout);
       if (err.code === "ENOENT" || err.code === "EACCES") {
-        output.appendLine(`Could not run ${engine}`);
-        const message =
-          engine === "revsurf"
-            ? "The Review Surface engine (revsurf) was not found. Install it, or set its path."
-            : `The Review Surface engine could not be run at ${engine}. Check the path.`;
+        const message = `The Review Surface engine could not be run at ${engine.command}. Check the path.`;
         return reject(new UserError(message, "engine-missing"));
       }
       // The engine explains known problems on a line that starts with "error: ".
-      const known = stderr.split("\n").find((line) => line.startsWith("error: "));
+      const known = stderr.split(/\r?\n/).find((line) => line.startsWith("error: "));
       const message = known?.slice("error: ".length) ?? "The engine failed. See the log.";
       reject(new UserError(message, "failed"));
     });
+    // SIGINT lets the engine stop its own work first.
+    const stopListening = cancel?.onCancellationRequested(() => child.kill("SIGINT"));
   });
+}
+
+/** Where the viewer and engine are: in this repository while developing, otherwise bundled. */
+export function locateFiles(context: vscode.ExtensionContext): EngineFiles & { viewerDir: string } {
+  const bundleDir = path.join(context.extensionPath, "bundle");
+  const storageDir = context.globalStorageUri.fsPath;
+  const repo = path.join(context.extensionPath, "..");
+  const extensionsIn = (engine: string): Set<string> => {
+    const file = path.join(engine, "revsurf", "languages.json");
+    return new Set([".py", ...Object.keys(JSON.parse(fs.readFileSync(file, "utf8")))]);
+  };
+  const developing = context.extensionMode !== vscode.ExtensionMode.Production;
+  if (developing && fs.existsSync(path.join(repo, "viewer"))) {
+    const venv = path.join(repo, "engine", ".venv");
+    const devEngine = [path.join(venv, "bin", "revsurf"), path.join(venv, "Scripts", "revsurf.exe")];
+    return {
+      bundleDir,
+      storageDir,
+      extensions: extensionsIn(path.join(repo, "engine", "src")),
+      viewerDir: path.join(repo, "viewer"),
+      devEngine: devEngine.find((f) => fs.existsSync(f)),
+    };
+  }
+  return {
+    bundleDir,
+    storageDir,
+    extensions: extensionsIn(path.join(bundleDir, "engine")),
+    viewerDir: path.join(bundleDir, "viewer"),
+  };
 }
 
 /** The reviewer's git name, the same one their commits carry. */

@@ -1,33 +1,84 @@
 {
   "name": "review-surface",
   "displayName": "The Review Surface",
-  "description": "Compare what AI-generated code IS (blind summary), OUGHT to be (ratified design), and is CHECKED (tests).",
-  "version": "0.1.0",
-  "publisher": "review-surface",
+  "description": "Compare what your code does with what it was designed to do, and find where they disagree. Works with Python, JavaScript, TypeScript, Java, C#, C++, Go, Rust, PHP, Ruby and many more.",
+  "version": "0.2.0",
+  "publisher": "MeghaManoj",
   "engines": {
     "vscode": "^1.90.0"
   },
-  "categories": ["Linters", "Visualization", "Other"],
-  "activationEvents": ["workspaceContains:.review"],
+  "categories": [
+    "Linters",
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:.review"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "reviewSurface.analyse", "title": "Review: Analyse workspace", "icon": "$(play)" },
-      { "command": "reviewSurface.openGraph", "title": "Review: Open graph", "icon": "$(type-hierarchy)" },
-      { "command": "reviewSurface.acceptNode", "title": "Review: Accept node" },
-      { "command": "reviewSurface.contestNode", "title": "Review: Contest node" },
-      { "command": "reviewSurface.commentNode", "title": "Review: Comment on node" },
-      { "command": "reviewSurface.help", "title": "Review: How it works", "icon": "$(question)" },
-      { "command": "reviewSurface.chooseProvider", "title": "Review: Choose AI provider" },
-      { "command": "reviewSurface.setApiKey", "title": "Review: Set API key" },
-      { "command": "reviewSurface.deleteApiKey", "title": "Review: Delete API key" }
+      {
+        "command": "reviewSurface.analyse",
+        "title": "Review: Analyse workspace",
+        "icon": "$(play)"
+      },
+      {
+        "command": "reviewSurface.analysePart",
+        "title": "Review: Analyse a folder or file",
+        "icon": "$(folder)"
+      },
+      {
+        "command": "reviewSurface.openGraph",
+        "title": "Review: Open graph",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "reviewSurface.writeDesign",
+        "title": "Review: Write design",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "reviewSurface.acceptNode",
+        "title": "Review: Accept node"
+      },
+      {
+        "command": "reviewSurface.contestNode",
+        "title": "Review: Contest node"
+      },
+      {
+        "command": "reviewSurface.commentNode",
+        "title": "Review: Comment on node"
+      },
+      {
+        "command": "reviewSurface.help",
+        "title": "Review: How it works",
+        "icon": "$(question)"
+      },
+      {
+        "command": "reviewSurface.chooseProvider",
+        "title": "Review: Choose AI provider"
+      },
+      {
+        "command": "reviewSurface.setApiKey",
+        "title": "Review: Set API key"
+      },
+      {
+        "command": "reviewSurface.deleteApiKey",
+        "title": "Review: Delete API key"
+      }
     ],
     "configuration": {
       "title": "Review Surface",
       "properties": {
         "reviewSurface.provider": {
           "type": "string",
-          "enum": ["claude-code", "gemini", "anthropic", "offline"],
+          "enum": [
+            "claude-code",
+            "gemini",
+            "anthropic",
+            "offline"
+          ],
           "enumDescriptions": [
             "Use the Claude Code login on this computer. No API key needed.",
             "Use your Gemini API key.",
@@ -37,97 +88,218 @@
           "scope": "machine",
           "markdownDescription": "Which AI writes the summaries and checks them against the design. All except `offline` send your code to that provider. If this is not set, you are asked the first time you analyse. To save an API key, run **Review: Set API key**."
         },
+        "reviewSurface.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Full path to Python 3.11 or later. Leave empty to find it automatically. Your project's tests run with this Python, so if they need installed packages, choose the one your project uses."
+        },
+        "reviewSurface.writeSummaryFiles": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Write a `SUMMARY.md` in each code folder after an analysis. A `SUMMARY.md` you wrote yourself is never replaced."
+        },
         "reviewSurface.enginePath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Full path to the `revsurf` command. Leave empty to find it automatically."
+          "markdownDescription": "For development: full path to a `revsurf` command to use instead of the engine included in the extension."
         }
       }
     },
     "viewsContainers": {
       "activitybar": [
-        { "id": "reviewSurface", "title": "Review Surface", "icon": "$(check-all)" }
+        {
+          "id": "reviewSurface",
+          "title": "Review Surface",
+          "icon": "$(check-all)"
+        }
       ]
     },
     "viewsWelcome": [
       {
         "view": "reviewSurface.outline",
-        "contents": "Compare what your code does with its approved design.\n[Analyse Workspace](command:reviewSurface.analyse)\n[How It Works](command:reviewSurface.help)"
+        "contents": "Compare what your code does with its approved design.\n[Analyse Workspace](command:reviewSurface.analyse)\n[Analyse a Folder or File](command:reviewSurface.analysePart)\n[How It Works](command:reviewSurface.help)"
       }
     ],
     "views": {
       "reviewSurface": [
-        { "id": "reviewSurface.outline", "name": "Review Outline" }
+        {
+          "id": "reviewSurface.outline",
+          "name": "Review Outline"
+        }
       ]
     },
     "menus": {
       "view/title": [
-        { "command": "reviewSurface.analyse", "when": "view == reviewSurface.outline", "group": "navigation" },
-        { "command": "reviewSurface.openGraph", "when": "view == reviewSurface.outline", "group": "navigation" },
-        { "command": "reviewSurface.help", "when": "view == reviewSurface.outline", "group": "navigation" }
+        {
+          "command": "reviewSurface.analyse",
+          "when": "view == reviewSurface.outline",
+          "group": "navigation"
+        },
+        {
+          "command": "reviewSurface.analysePart",
+          "when": "view == reviewSurface.outline",
+          "group": "1_analyse@1"
+        },
+        {
+          "command": "reviewSurface.openGraph",
+          "when": "view == reviewSurface.outline",
+          "group": "navigation"
+        },
+        {
+          "command": "reviewSurface.help",
+          "when": "view == reviewSurface.outline",
+          "group": "navigation"
+        }
       ],
       "view/item/context": [
-        { "command": "reviewSurface.acceptNode", "when": "view == reviewSurface.outline", "group": "1_review@1" },
-        { "command": "reviewSurface.contestNode", "when": "view == reviewSurface.outline", "group": "1_review@2" },
-        { "command": "reviewSurface.commentNode", "when": "view == reviewSurface.outline", "group": "1_review@3" }
+        {
+          "command": "reviewSurface.acceptNode",
+          "when": "view == reviewSurface.outline",
+          "group": "1_review@1"
+        },
+        {
+          "command": "reviewSurface.contestNode",
+          "when": "view == reviewSurface.outline",
+          "group": "1_review@2"
+        },
+        {
+          "command": "reviewSurface.commentNode",
+          "when": "view == reviewSurface.outline",
+          "group": "1_review@3"
+        },
+        {
+          "command": "reviewSurface.writeDesign",
+          "when": "view == reviewSurface.outline",
+          "group": "2_design@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "reviewSurface.analysePart",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(py|adb|ads|agda|apex|as|asm|bash|bzl|c|c\\+\\+|cairo|cbl|cc|cjs|cl|clar|clj|cljc|cljs|cob|comp|cpp|cs|cts|cu|cxx|d|dart|el|elm|erl|ex|exs|f|f03|f08|f90|f95|fish|fnl|for|frag|fs|fsx|fx|gd|gleam|glsl|go|gql|graphql|groovy|h|ha|hcl|hh|hlsl|hpp|hs|hx|hxx|ino|ipp|java|jl|js|jsx|kt|kts|lisp|lua|luau|m|mjs|ml|mm|mts|nim|nix|nut|odin|pas|php|pl|pm|pony|pp|prisma|proto|ps1|psm1|purs|r|rake|rb|rkt|rs|s|sc|scala|scm|sh|smali|sol|sql|ss|star|sv|svelte|svh|swift|tcl|tf|trigger|ts|tsx|v|vert|vhd|vhdl|vim|vue|vv|wat|wgsl|zig|zsh)$/i",
+          "group": "7_review@1"
+        }
       ]
     },
     "colors": [
       {
         "id": "reviewSurface.needsCorrection",
         "description": "Nodes that diverge from their design, fail acceptance, or break a structure clause",
-        "defaults": { "light": "#d1242f", "dark": "#f85149", "highContrast": "#f85149", "highContrastLight": "#d1242f" }
+        "defaults": {
+          "light": "#d1242f",
+          "dark": "#f85149",
+          "highContrast": "#f85149",
+          "highContrastLight": "#d1242f"
+        }
       },
       {
         "id": "reviewSurface.unverified",
         "description": "Nodes with no eval coverage or only developer tests",
-        "defaults": { "light": "#bc4c00", "dark": "#db6d28", "highContrast": "#db6d28", "highContrastLight": "#bc4c00" }
+        "defaults": {
+          "light": "#bc4c00",
+          "dark": "#db6d28",
+          "highContrast": "#db6d28",
+          "highContrastLight": "#bc4c00"
+        }
       },
       {
         "id": "reviewSurface.contested",
         "description": "Nodes whose summary is contested by reviewers",
-        "defaults": { "light": "#bf3989", "dark": "#db61a2", "highContrast": "#db61a2", "highContrastLight": "#bf3989" }
+        "defaults": {
+          "light": "#bf3989",
+          "dark": "#db61a2",
+          "highContrast": "#db61a2",
+          "highContrastLight": "#bf3989"
+        }
       },
       {
         "id": "reviewSurface.created",
         "description": "Files and nodes created since the merge base",
-        "defaults": { "light": "#1a7f37", "dark": "#3fb950", "highContrast": "#3fb950", "highContrastLight": "#1a7f37" }
+        "defaults": {
+          "light": "#1a7f37",
+          "dark": "#3fb950",
+          "highContrast": "#3fb950",
+          "highContrastLight": "#1a7f37"
+        }
       },
       {
         "id": "reviewSurface.edited",
         "description": "Files and nodes edited since acceptance",
-        "defaults": { "light": "#9a6700", "dark": "#d29922", "highContrast": "#d29922", "highContrastLight": "#9a6700" }
+        "defaults": {
+          "light": "#9a6700",
+          "dark": "#d29922",
+          "highContrast": "#d29922",
+          "highContrastLight": "#9a6700"
+        }
       },
       {
         "id": "reviewSurface.deleted",
         "description": "Files and nodes deleted since the merge base",
-        "defaults": { "light": "#d1242f", "dark": "#f85149", "highContrast": "#f85149", "highContrastLight": "#d1242f" }
+        "defaults": {
+          "light": "#d1242f",
+          "dark": "#f85149",
+          "highContrast": "#f85149",
+          "highContrastLight": "#d1242f"
+        }
       },
       {
         "id": "reviewSurface.renamed",
         "description": "Files and nodes renamed or moved",
-        "defaults": { "light": "#59636e", "dark": "#9198a1", "highContrast": "#9198a1", "highContrastLight": "#59636e" }
+        "defaults": {
+          "light": "#59636e",
+          "dark": "#9198a1",
+          "highContrast": "#9198a1",
+          "highContrastLight": "#59636e"
+        }
       },
       {
         "id": "reviewSurface.stale",
         "description": "Accepted nodes whose dependency changed",
-        "defaults": { "light": "#0969da", "dark": "#4493f8", "highContrast": "#4493f8", "highContrastLight": "#0969da" }
+        "defaults": {
+          "light": "#0969da",
+          "dark": "#4493f8",
+          "highContrast": "#4493f8",
+          "highContrastLight": "#0969da"
+        }
       },
       {
         "id": "reviewSurface.accepted",
         "description": "Nodes whose content hash matches the accepted hash",
-        "defaults": { "light": "#8250df", "dark": "#a371f7", "highContrast": "#a371f7", "highContrastLight": "#8250df" }
+        "defaults": {
+          "light": "#8250df",
+          "dark": "#a371f7",
+          "highContrast": "#a371f7",
+          "highContrastLight": "#8250df"
+        }
       }
     ]
   },
   "scripts": {
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "bundle": "node scripts/bundle.mjs",
+    "vscode:prepublish": "npm run bundle && npm run compile",
+    "package": "vsce package --no-dependencies --skip-license --out review-surface.vsix"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.90.0",
-    "typescript": "^5.5.0"
-  }
+    "typescript": "^5.5.0",
+    "@vscode/vsce": "^4.1.1"
+  },
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mochi-bunny/expoview.git",
+    "directory": "extension"
+  },
+  "keywords": [
+    "python",
+    "code review",
+    "ai",
+    "design",
+    "testing"
+  ]
 }

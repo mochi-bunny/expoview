@@ -98,6 +98,9 @@ def estimate_cost(
 class AnthropicLLMClient:
     """Direct Anthropic Messages API client with explicit per-role cache breakpoints."""
 
+    # Thinking counts towards max_tokens, so answers need room beyond their own length.
+    THINKING_HEADROOM = 8000
+
     def __init__(self, api_key: str | None = None) -> None:
         self._api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         if not self._api_key:
@@ -113,14 +116,30 @@ class AnthropicLLMClient:
     def model_label(self, model: str) -> str:
         return model
 
+    def _create(self, prompt: BuiltPrompt, max_tokens: int) -> Any:
+        import anthropic
+
+        try:
+            return self._client.messages.create(
+                model=prompt.model,
+                max_tokens=max_tokens,
+                system=[b.to_anthropic_block() for b in prompt.system_blocks],
+                messages=[{"role": "user", "content": prompt.task_text}],
+            )
+        except anthropic.APIStatusError as exc:
+            body = exc.body if isinstance(exc.body, dict) else {}
+            detail = (body.get("error") or {}).get("message") or exc.message
+            raise LLMError(f"Anthropic API error {exc.status_code}: {detail}") from exc
+        except anthropic.APIError as exc:
+            raise LLMError(f"Could not reach the Anthropic API: {exc.message}") from exc
+
     def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
-        system = [b.to_anthropic_block() for b in prompt.system_blocks]
-        resp = self._client.messages.create(
-            model=prompt.model,
-            max_tokens=max_tokens,
-            system=system,
-            messages=[{"role": "user", "content": prompt.task_text}],
-        )
+        resp = self._create(prompt, max_tokens + self.THINKING_HEADROOM)
+        if resp.stop_reason != "end_turn":
+            raise LLMError(f"{prompt.model} did not finish its answer ({resp.stop_reason}).")
+        return self._response(prompt, resp)
+
+    def _response(self, prompt: BuiltPrompt, resp: Any) -> LLMResponse:
         usage = resp.usage
         in_tok = int(getattr(usage, "input_tokens", 0) or 0)
         cc_tok = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
@@ -141,7 +160,7 @@ class AnthropicLLMClient:
         )
 
     def warm(self, prompt: BuiltPrompt) -> LLMResponse:
-        return self.complete(prompt, max_tokens=1)
+        return self._response(prompt, self._create(prompt, 1))
 
 
 class ClaudeCodeLLMClient:

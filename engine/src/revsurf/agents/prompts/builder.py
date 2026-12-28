@@ -19,8 +19,14 @@ from pathlib import Path
 
 from revsurf.agents.llm import BuiltPrompt, CacheBlock
 from revsurf.agents.prompts.sanitize import executable_code_only, outline_only
-from revsurf.config import CONTAINER_SOURCE_CHAR_CAP, DEFAULT_CACHE_TTLS, DEFAULT_MODELS
+from revsurf.config import (
+    CONTAINER_OUTLINE_CHAR_CAP,
+    CONTAINER_SOURCE_CHAR_CAP,
+    DEFAULT_CACHE_TTLS,
+    DEFAULT_MODELS,
+)
 from revsurf.hashing import sha256_prefixed
+from revsurf.syntax import language_of
 
 QA_OBJECTIVE = "Write acceptance tests for this node from its ratified design"
 
@@ -78,8 +84,12 @@ def blind_summary_prompt(
     node_source: str,
     style_memory: str = "",
     model: str | None = None,
+    lang: str = "python",
 ) -> BuiltPrompt:
     """Build a blind IS summary prompt.
+
+    Comments and docstrings are removed from Python here. For other languages that needs the whole
+    file's syntax tree, so `node_source` must be the code from revsurf.syntax, without comments.
 
     By construction, this function accepts NO design document, NO structure map,
     and NO project memory—only the extracted source text and optional formatting style notes.
@@ -89,8 +99,8 @@ def blind_summary_prompt(
         role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
     bp1 = CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"])
     task = (
-        "Summarize what this Python unit actually does based strictly on the code below:\n\n"
-        f"```python\n{executable_code_only(node_source)}\n```"
+        f"Summarize what this {lang} unit actually does based strictly on the code below:\n\n"
+        f"```{lang}\n{executable_code_only(node_source) if lang == 'python' else node_source}\n```"
     )
     return BuiltPrompt(
         role="blind_summary",
@@ -111,21 +121,31 @@ def blind_container_prompt(
     """Build a blind IS summary prompt for a class, module or package.
 
     Accepts only (path, source) pairs. Like blind_summary_prompt, it has no design parameter and
-    strips comments and docstrings.
+    strips comments and docstrings from Python; other languages arrive without them.
     """
     role_text = _load_template("blind_container")
     if style_memory.strip():
         role_text = f"{role_text}\n\n## Output Style Notes\n{style_memory.strip()}"
     too_big = sum(len(source) for _, source in files) > CONTAINER_SOURCE_CHAR_CAP
     reduce_source = outline_only if too_big else executable_code_only
-    blocks = [(path, reduce_source(source)) for path, source in files]
-    code = "\n\n".join(f"File {path}:\n```python\n{text}\n```" for path, text in blocks if text)
+    blocks = [
+        (path, reduce_source(source) if path.endswith(".py") or "." not in path else source)
+        for path, source in files
+    ]
+    if sum(len(text) for _, text in blocks) > CONTAINER_OUTLINE_CHAR_CAP:
+        share = CONTAINER_OUTLINE_CHAR_CAP // len(blocks)
+        blocks = [(p, t if len(t) <= share else f"{t[:share]}\n...") for p, t in blocks]
+    code = "\n\n".join(
+        f"File {path}:\n```{language_of(path) or 'python'}\n{text}\n```"
+        for path, text in blocks
+        if text
+    )
     return BuiltPrompt(
         role="blind_summary",
         model=model or DEFAULT_MODELS["blind_summary"],
         system_blocks=(CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"]),),
         task_text=(
-            f"Summarize the Python {kind} `{name}` based strictly on the code below:\n\n{code}"
+            f"Summarize the {kind} `{name}` based strictly on the code below:\n\n{code}"
         ),
         tools=(),
     )

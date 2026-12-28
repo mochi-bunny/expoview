@@ -74,7 +74,8 @@ const state = {
 const vscode = window.acquireVsCodeApi ? window.acquireVsCodeApi() : null;
 
 function safeFilename(nodeId) {
-  return nodeId.replaceAll("/", "_").replaceAll(":", "__");
+  // Capitals are marked, because `Cart` and `cart` are the same file on many computers.
+  return nodeId.replaceAll("/", "_").replaceAll(":", "__").replace(/[A-Z]/g, "$&~");
 }
 
 async function fetchJson(relPath) {
@@ -84,6 +85,25 @@ async function fetchJson(relPath) {
 }
 
 const packageOf = (id) => id.split(":")[0].split(".")[0];
+// The folder a module sits in, or the module itself if it is a folder. Each gets a column. Folders
+// that only hold one other folder, such as src/main/java, share the column of the folder inside.
+function columnsOf(nodes) {
+  const modules = nodes.filter((n) => n.kind === "module");
+  const known = new Set(modules.map((n) => n.id));
+  const inside = new Map();
+  for (const n of modules) {
+    if (known.has(n.parent)) inside.set(n.parent, [...(inside.get(n.parent) ?? []), n.id]);
+  }
+  const folderColumn = (id) => {
+    const [only, ...others] = inside.get(id);
+    return !others.length && inside.has(only) ? folderColumn(only) : id;
+  };
+  const column = (n) => {
+    if (inside.has(n.id)) return folderColumn(n.id);
+    return known.has(n.parent) ? n.parent : "Files";
+  };
+  return new Map(modules.map((n) => [n.id, column(n)]));
+}
 const moduleOf = (id) => id.split(":")[0];
 const isInside = (id, scope) =>
   id === scope || id.startsWith(`${scope}.`) || id.startsWith(`${scope}:`);
@@ -311,10 +331,11 @@ function buildGraph() {
   host.innerHTML = "";
   state.cards = new Map();
   const nodes = [...state.graph.nodes].sort(byId);
-  for (const pkg of [...new Set(nodes.map((n) => packageOf(n.id)))]) {
+  const columnOf = (state.columnOf = columnsOf(nodes));
+  for (const pkg of [...new Set(columnOf.values())]) {
     const column = document.createElement("div");
     column.className = "column";
-    for (const mod of nodes.filter((n) => n.kind === "module" && packageOf(n.id) === pkg)) {
+    for (const mod of nodes.filter((n) => columnOf.get(n.id) === pkg)) {
       const card = makeCard(mod, mod.id === pkg ? "package" : "module");
       const parts = nodes.filter((n) => n.kind !== "module" && moduleOf(n.id) === mod.id);
       if (parts.length) {
@@ -377,7 +398,7 @@ function drawEdges() {
       left: (h.left - origin.left) / state.zoom,
       right: (h.right - origin.left) / state.zoom,
       y: (h.top - origin.top + h.height / 2) / state.zoom,
-      col: packageOf(id),
+      col: state.columnOf.get(moduleOf(id)),
     };
   };
   const cycles = new Set(overlayEdges("cycles").map((e) => `${e.src}->${e.dst}`));

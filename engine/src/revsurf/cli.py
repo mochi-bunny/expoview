@@ -13,7 +13,9 @@ from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
 from revsurf.export.markdown import write_folder_summaries
 from revsurf.export.static import export_static_site_data
 from revsurf.pipeline import (
+    NothingToAnalyseError,
     ReviewConflictError,
+    UnsupportedLanguageError,
     analyse_repository,
     ensure_analysis_is_current,
     record_feedback,
@@ -21,6 +23,7 @@ from revsurf.pipeline import (
     run_task_loop,
 )
 from revsurf.store.db import ReviewDatabase
+from revsurf.syntax import LanguagePackMissingError
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -32,6 +35,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_analyse = sub.add_parser("analyse", help="Analyse a repository into .review/cache/index.db")
     p_analyse.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_analyse.add_argument(
+        "--only", default="", metavar="PATH", help="Analyse just this folder or file in the project"
+    )
     p_analyse.add_argument("--offline", action="store_true", help="Use recorded-response fake LLM")
     p_analyse.add_argument(
         "--provider",
@@ -114,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     try:
         return _run(args)
-    except LLMError as exc:
+    except (LLMError, UnsupportedLanguageError, LanguagePackMissingError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         if args.command == "loop":
             print(_LOOP_SAVED, file=sys.stderr)
@@ -127,17 +133,41 @@ def main(argv: list[str] | None = None) -> int:
 _LOOP_SAVED = "Finished steps are saved. Run the same command again to continue."
 
 
+class OutsideProjectError(ValueError):
+    """The path to analyse is not inside the project."""
+
+
+def _part_of(root: Path, only: str) -> str:
+    """`only` relative to the project, or an empty string for all of it."""
+    if not only:
+        return ""
+    path = (root / only).resolve()
+    if not path.is_relative_to(root):
+        raise OutsideProjectError(f"{only} is outside the project folder {root}.")
+    if not path.exists():
+        raise OutsideProjectError(f"{only} does not exist in {root}.")
+    return "" if path == root else path.relative_to(root).as_posix()
+
+
 def _run(args: argparse.Namespace) -> int:
 
     if args.command == "analyse":
-        cfg = EngineConfig(
-            repo_root=args.repo.resolve(), offline=args.offline, provider=args.provider
-        )
-        summary = analyse_repository(
-            cfg,
-            run_ai_summaries=not args.no_ai,
-            run_tests=not args.no_tests,
-        )
+        root = args.repo.resolve()
+        try:
+            cfg = EngineConfig(
+                repo_root=root,
+                offline=args.offline,
+                provider=args.provider,
+                only=_part_of(root, args.only),
+            )
+            summary = analyse_repository(
+                cfg,
+                run_ai_summaries=not args.no_ai,
+                run_tests=not args.no_tests,
+            )
+        except (NothingToAnalyseError, OutsideProjectError, LanguagePackMissingError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         written: list[Path] = []
         # Offline text is a placeholder, so it must not replace real summaries.
         if not (args.no_markdown or args.no_ai or args.offline):
@@ -155,6 +185,7 @@ def _run(args: argparse.Namespace) -> int:
                     "cycles": summary.cycles_count,
                     "layer_violations": summary.layer_violations_count,
                     "duplicates": summary.duplicates_count,
+                    "skipped_files": list(summary.skipped_files),
                     "summary_files": [str(p.relative_to(cfg.repo_root)) for p in written],
                 },
                 indent=2,

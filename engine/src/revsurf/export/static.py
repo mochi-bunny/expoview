@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -38,7 +39,8 @@ def _write_json(path: Path, payload: Any) -> None:
 
 
 def _safe_filename(node_id: str) -> str:
-    return node_id.replace("/", "_").replace(":", "__")
+    """Capitals are marked, because `Cart` and `cart` are the same file on many computers."""
+    return re.sub(r"([A-Z])", r"\1~", node_id.replace("/", "_").replace(":", "__"))
 
 
 def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:

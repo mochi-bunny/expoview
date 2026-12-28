@@ -9,11 +9,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from collections.abc import Callable
 from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 from unittest import mock
+
+import anthropic
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine" / "src"))
@@ -21,6 +27,7 @@ sys.path.insert(0, str(ROOT / "engine" / "src"))
 from revsurf.agents.guards import PathGuard  # noqa: E402
 from revsurf.agents.learning import MEMORY_ROLES  # noqa: E402
 from revsurf.agents.llm import (  # noqa: E402
+    AnthropicLLMClient,
     BuiltPrompt,
     ClaudeCodeLLMClient,
     FakeLLMClient,
@@ -51,11 +58,13 @@ from revsurf.agents.prompts.builder import (  # noqa: E402
 )
 from revsurf.agents.roles.drift_check import parse_verdict, run_drift_check  # noqa: E402
 from revsurf.agents.workspace import copy_project  # noqa: E402
+from revsurf.cli import main as cli_main  # noqa: E402
 from revsurf.config import (  # noqa: E402
     DEFAULT_MODELS,
     GEMINI_PRICING_PER_MTOK,
     EngineConfig,
 )
+from revsurf.export.markdown import write_folder_summaries  # noqa: E402
 from revsurf.export.static import export_static_site_data  # noqa: E402
 from revsurf.parse import parse_repository  # noqa: E402
 from revsurf.pipeline import analyse_repository, run_task_loop  # noqa: E402
@@ -190,7 +199,7 @@ class TestReviewSurface(unittest.TestCase):
             self.assertIn(client.model_label(model), GEMINI_PRICING_PER_MTOK)
 
     def test_writes_a_summary_file_per_folder_and_keeps_handwritten_ones(self) -> None:
-        from revsurf.export.markdown import MARKER, write_folder_summaries
+        from revsurf.export.markdown import MARKER
 
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
@@ -830,7 +839,7 @@ class TestReviewSurface(unittest.TestCase):
             external = {n["id"]: n["external"] for n in graph["nodes"]}
             self.assertFalse(external["billing.retry:with_backoff"])
             self.assertTrue(external["ledger.reconcile:reconcile"])
-            self.assertTrue((out / "graph" / "billing.account__Account.json").exists())
+            self.assertTrue((out / "graph" / "billing.account__A~ccount.json").exists())
 
             # Changing a module refreshes it and its package, and nothing unrelated.
             fees = repo / "billing" / "fees.py"
@@ -1038,6 +1047,146 @@ class TestReviewSurface(unittest.TestCase):
             with mock.patch.dict(sys.modules, {"langgraph.checkpoint.sqlite": None}):
                 self._resume_scenario(repo)
 
+    def test_anthropic_answers_get_room_and_failures_are_reported(self) -> None:
+        sent: list[dict[str, Any]] = []
+        replies = {
+            "good": (200, {"stop_reason": "end_turn"}),
+            "cut": (200, {"stop_reason": "max_tokens"}),
+            "key": (401, {"type": "error", "error": {"type": "x", "message": "invalid x-api-key"}}),
+        }
+        case = "good"
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                sent.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                status, extra = replies[case]
+                message = {
+                    "id": "m",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": "m",
+                    "content": [
+                        {"type": "thinking", "thinking": "", "signature": "s"},
+                        {"type": "text", "text": "Adds."},
+                    ],
+                    "usage": {"input_tokens": 7, "output_tokens": 3},
+                }
+                body = json.dumps(extra if status != 200 else {**message, **extra}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args: Any) -> None:
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        llm = AnthropicLLMClient(api_key="k")
+        url = f"http://127.0.0.1:{server.server_port}"
+        llm._client = anthropic.Anthropic(api_key="k", base_url=url, max_retries=0)
+        prompt = blind_summary_prompt("def f(a, b): return a + b")
+        self.assertEqual(llm.complete(prompt, max_tokens=500).text, "Adds.")
+        self.assertGreater(sent[0]["max_tokens"], 4000)
+        case = "cut"
+        with self.assertRaisesRegex(LLMError, "did not finish"):
+            llm.complete(prompt)
+        case = "key"
+        with self.assertRaisesRegex(LLMError, "401: invalid x-api-key"):
+            llm.complete(prompt)
+
+    def test_analysing_one_part_reads_only_that_part(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__"))
+            asked: list[str] = []
+            real = FakeLLMClient.complete
+
+            def spy(client: FakeLLMClient, prompt: BuiltPrompt, max_tokens: int = 512) -> Any:
+                asked.append(prompt.task_text)
+                return real(client, prompt, max_tokens)
+
+            def nodes() -> dict[str, dict[str, Any]]:
+                with ReviewDatabase(repo / ".review" / "cache" / "index.db") as db:
+                    ids = [n.node_id for n in db.get_graph("root")[0]]
+                export_static_site_data(EngineConfig(repo_root=repo), repo / "out")
+                graph = json.loads((repo / "out" / "graph" / "root.json").read_text())
+                self.assertEqual({n["id"] for n in graph["nodes"]}, set(ids))
+                return {n["id"]: n for n in graph["nodes"]}
+
+            part = EngineConfig(repo_root=repo, offline=True, only="ledger/reconcile.py")
+            with mock.patch.object(FakeLLMClient, "complete", spy):
+                analyse_repository(part)
+            self.assertEqual(
+                set(nodes()), {"ledger", "ledger.reconcile", "ledger.reconcile:reconcile"}
+            )
+            self.assertFalse([t for t in asked if "round_money" in t or "compute_fee(" in t])
+            # The forbidden import points outside the part, and is still found.
+            self.assertEqual(nodes()["ledger.reconcile"]["state"], "needs_correction")
+            # No summary claims to describe the whole package.
+            self.assertEqual(write_folder_summaries(part)[0], [])
+
+            # Reviewing works on the part, and a later full run brings everything back.
+            args = ["accept", "ledger.reconcile:reconcile", str(repo), "--refresh"]
+            self.assertEqual(cli_main(args), 0)
+            self.assertEqual(len(nodes()), 3)
+            analyse_repository(EngineConfig(repo_root=repo, offline=True))
+            self.assertEqual(len(nodes()), 17)
+
+            for bad in ("../outside", str(Path(tmp)), "missing"):
+                self.assertEqual(cli_main(["analyse", str(repo), "--offline", "--only", bad]), 2)
+
+    def test_unfamiliar_projects_can_be_analysed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "src" / "app" / "core").mkdir(parents=True)
+            (repo / "src" / "app" / "core" / "a.py").write_text("def ok():\n    return 1\n")
+            (repo / "src" / "old.py").write_text("print 'python 2'\n")
+            (repo / "src" / "latin.py").write_bytes(b"x = '\xe9'\n")
+            summary = analyse_repository(EngineConfig(repo_root=repo, offline=True))
+            self.assertEqual(summary.skipped_files, ("src/latin.py", "src/old.py"))
+            with ReviewDatabase(repo / ".review" / "cache" / "index.db") as db:
+                nodes = {n.node_id: n.parent_id for n in db.get_graph("root")[0]}
+            # Every parent exists, so nothing is missing from the outline.
+            self.assertEqual({p for p in nodes.values() if p} - set(nodes), set())
+
+    def test_an_interrupted_analysis_keeps_finished_summaries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__"))
+            real = FakeLLMClient.complete
+            calls = 0
+
+            def failing(client: FakeLLMClient, prompt: BuiltPrompt, max_tokens: int = 512) -> Any:
+                nonlocal calls
+                calls += 1
+                if calls == 6:
+                    raise LLMError("limit reached")
+                return real(client, prompt, max_tokens)
+
+            cfg = EngineConfig(repo_root=repo, offline=True)
+            with mock.patch.object(FakeLLMClient, "complete", failing):
+                with self.assertRaises(LLMError):
+                    analyse_repository(cfg)
+                calls = 100
+                analyse_repository(cfg)
+                after_stopping = calls - 100
+                shutil.rmtree(repo / ".review" / "cache")
+                calls = 100
+                analyse_repository(cfg)
+            self.assertEqual(after_stopping, calls - 100 - 5)  # five were already finished
+
+    def test_results_stay_out_of_git_without_any_setup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with ReviewDatabase(Path(tmp) / ".review" / "cache" / "index.db"):
+                pass
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            status = subprocess.check_output(["git", "-C", tmp, "status", "--porcelain", "-uall"])
+            self.assertEqual(status, b"")
+
     def test_virtual_environments_are_skipped_whatever_they_are_called(self) -> None:
         tmp_path = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp_path)
@@ -1066,3 +1215,138 @@ class TestReviewSurface(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "One sentence, at most 25 words, saying what the whole does.\n\nDEFINE f\n  Returns 1.",
+        "Returns 1.\n\nNote the constraints.\n\nDEFINE f\n  Returns 1.",
+        "",
+    ],
+)
+def test_malformed_summaries_are_asked_for_again(bad: str) -> None:
+    from revsurf.agents.llm import LLMError, LLMResponse
+    from revsurf.agents.roles.blind_summary import run_blind_summary
+
+    good = "Returns 1.\n\nDEFINE f\n  Returns 1."
+
+    class Scripted:
+        def __init__(self, replies: list[str]) -> None:
+            self.replies = replies
+
+        def complete(self, prompt: object, max_tokens: int = 0) -> LLMResponse:
+            return LLMResponse(self.replies.pop(0), "m", "p", 1, 0, 0, 0.0)
+
+    node = next(n for n in parse_repository(DEMO_REPO).nodes if n.node_id == "billing.fees")
+    files = [("billing/fees.py", "def f(): return 1")]
+    summary, _ = run_blind_summary("r", node, Scripted([bad, good]), files=files)  # type: ignore[arg-type]
+    assert summary.text == good
+    with pytest.raises(LLMError, match="No usable summary"):
+        run_blind_summary("r", node, Scripted([bad] * 3), files=files)  # type: ignore[arg-type]
+
+
+def test_linked_files_outside_the_project_are_not_read(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "a.py").write_text("def ok(): return 1\n")
+    (project / "same.py").symlink_to(project / "a.py")
+    outside = tmp_path / "secret.py"
+    outside.write_text("def secret(): return 2\n")
+    (project / "linked.py").symlink_to(outside)
+    ids = {n.node_id for n in parse_repository(project).nodes}
+    assert ids == {"a", "a:ok", "same", "same:ok"}
+
+
+def test_function_summaries_may_define_inner_functions() -> None:
+    from revsurf.agents.roles.blind_summary import layout_problem
+
+    text = "Returns 1.\n\nSET x to 1\nDEFINE inner\n  RETURN x"
+    assert layout_problem(text, outline=False) == ""
+    assert layout_problem(text, outline=True) != ""
+
+
+OTHER_LANGUAGES = {
+    "web/cart.ts": 'import { tax } from "./tax";\n// SECRET\nexport class Cart {\n'
+    "  /** SECRET */\n  total(n: number): number {\n    if (n < 0) { return 0; } // SECRET\n"
+    "    return this.plus(tax(n));\n  }\n  plus(n: number) { return n; }\n}\n",
+    "web/tax.ts": "export const tax = (n: number) => n * 2;\n",
+    "go.mod": "module example.com/shop\n",
+    "api/main.go": 'package main\n\nimport "example.com/shop/stock"\n\n'
+    "// SECRET\nfunc main() { stock.Take(1) }\n",
+    "stock/stock.go": "package stock\n\ntype Store struct{}\n\n"
+    "func (s *Store) Count() int { return 1 }\nfunc Take(n int) int { return n }\n",
+    "java/com/shop/Vat.java": "package com.shop;\npublic class Vat {\n  /** SECRET */\n"
+    "  static int rate() { return 20; }\n}\n",
+    "lib/util.rb": "# SECRET\nmodule Util\n  def self.twice(x)\n    x * 2 # SECRET\n  end\nend\n",
+    "lib/util.c": '#include "util.h"\n/* SECRET */\nint twice(int x) { return x * 2; }\n',
+    "lib/util.h": "int twice(int x);\n",
+    "lib/broken.sh": "# SECRET\nrun() {\n  if [[ $x == (#b)(*) ]] { # SECRET\n    echo 1 }\n}\n",
+    "web/View.vue": "<!-- SECRET -->\n<script setup>\n// SECRET\nconst f = () => 1\n</script>\n",
+    "web/button.tsx": "export const Button = () => <b/>;\nexport const button = 1;\n",
+    "node_modules/x/index.js": "function hidden() {}\n",
+    "web/cart.test.ts": "function hidden() {}\n",
+    "data.json": "{}\n",
+}
+
+
+def write_other_languages(root: Path) -> None:
+    for name, text in OTHER_LANGUAGES.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+
+
+def test_other_languages_give_items_and_links(tmp_path: Path) -> None:
+    write_other_languages(tmp_path)
+    result = parse_repository(tmp_path)
+    ids = {n.node_id for n in result.nodes}
+    assert {
+        "web.cart:Cart.total",
+        "web.tax:tax",
+        "stock.stock:Store.Count",
+        "java.com.shop.Vat:Vat.rate",
+        "lib.util_rb:Util.twice",
+        "lib.util_c:twice",
+        "lib.util_h",
+        "web.View:f",
+    } <= ids
+    assert not [i for i in ids if "hidden" in i or "node_modules" in i or "data" in i]
+    links = {(e.src_id, e.kind, e.dst_id) for e in result.edges}
+    assert {
+        ("web.cart", "imports", "web.tax"),
+        ("web.cart:Cart.total", "calls", "web.tax:tax"),
+        ("web.cart:Cart.total", "calls", "web.cart:Cart.plus"),
+        ("api.main", "imports", "stock"),
+        ("api.main:main", "calls", "stock.stock:Take"),
+        ("lib.util_c", "imports", "lib.util_h"),
+    } <= links
+
+
+def test_comments_in_other_languages_never_reach_the_blind_agent(tmp_path: Path) -> None:
+    write_other_languages(tmp_path)
+    result = parse_repository(tmp_path)
+    read = [n for n in result.nodes if n.facts]
+    assert len(read) > 15
+    assert sum("SECRET" in n.source for n in read) > 6
+    for node in read:
+        assert node.facts is not None
+        assert "SECRET" not in node.facts.code + node.facts.outline, node.node_id
+
+
+def test_other_languages_can_be_analysed_and_tested(tmp_path: Path) -> None:
+    write_other_languages(tmp_path)
+    (tmp_path / "tests" / "acceptance").mkdir(parents=True)
+    (tmp_path / "tests" / "acceptance" / "tax.sh").write_text("# revsurf: node=web.tax:tax\ntrue\n")
+    (tmp_path / "tests" / "acceptance" / "cart.sh").write_text(
+        "# revsurf: node=web.cart:Cart.total\nfalse\n"
+    )
+    (tmp_path / ".review").mkdir()
+    (tmp_path / ".review" / "tests.yaml").write_text("acceptance: sh {file}\n")
+    config = EngineConfig(repo_root=tmp_path, offline=True)
+    analyse_repository(config)
+    out = tmp_path / "out"
+    export_static_site_data(config, out)
+    graph = json.loads((out / "graph" / "root.json").read_text())
+    states = {n["id"]: n["state"] for n in graph["nodes"]}
+    assert states["web.cart:Cart.total"] == "needs_correction"
+    assert states["web.tax:tax"] != "needs_correction"
