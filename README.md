@@ -13,6 +13,8 @@ the design.
 [Review Surface from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MeghaManoj.review-surface).
 See [VS Code Extension](#vs-code-extension). The steps below run it from the terminal instead.
 
+Third-party libraries, AI services and how this was built are listed in [CREDITS.md](CREDITS.md).
+
 ## Quick Start
 
 You need:
@@ -246,7 +248,7 @@ The tool does not read `.env` itself. Load it for one command like this, from `e
 ```
 
 With `gemini` on the free tier or with `sarvam`, run one analysis at a time. The tool waits and retries when it hits the rate
-limit, without printing anything. The `anthropic` option has not been tested with a real key yet.
+limit, and prints a line saying how long it is waiting. The `anthropic` option has not been tested with a real key yet.
 
 Gemini and Sarvam models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
 may use what you send to improve its products, so use a paid key for private code. Summaries are
@@ -396,6 +398,45 @@ the terminal.
 **Finding your way.** The outline on the left lists the layers and the files as trees: click a
 name to show it in the graph and open it, or click its arrow (or press the right and left arrow keys)
 to open and close it without moving the graph.
+
+## What It Sends and Saves
+
+**What goes to the AI provider you choose.** Nothing is sent with `--offline` or `--no-ai`.
+
+| Agent | Sent | Never sent |
+|---|---|---|
+| Blind summary | The code, with comments and docstrings removed | The design, tests, other summaries |
+| Drift check | The summary and the approved design | The code |
+| QA | The approved design | The code and the developer's tests |
+| Developer (Claude only) | The task, design and test results. It reads and edits files in a temporary copy of the project | Nothing outside that copy |
+| Manager | The change, both sets of test results and the check results | |
+| Designer and researcher | Your messages, the policy and designs. The researcher reads the code | |
+
+Each provider handles what it receives under its own terms. On Gemini's free tier, Google may use it
+to improve its products, so use a paid key for private code. With `claude-code`, work goes through
+your own Claude Code login and account.
+
+**What runs on your computer.**
+- `analyse` runs the project's tests, and the agent loop runs tests the agents write. Only use the
+  tool on projects you trust: tests run without a sandbox.
+- The agent loop works in a temporary copy and never changes your code. It saves its change as a
+  patch, `.review/cache/loop-changes.patch`, for you to read and apply.
+
+**What it writes in the reviewed project.**
+- `.review/cache/`: the results database, the exported graph data and the loop's patch. Git can
+  ignore this folder.
+- `SUMMARY.md` in each code folder, unless you use `--no-markdown`.
+- `.review/structure.yaml`: the proposed layer map, in its `layers:` block only.
+- `.review/acceptance.json` and `.review/feedback.json`: reviews, with the reviewer's git name.
+- `.review/agents/`: each agent's notes, after a loop.
+- `.review/design/<name>/`: a design session, including your conversation in `session.json`.
+- `.review/ought/`: a design, only when you approve one.
+
+**Keys.** The tool reads keys from environment variables and never writes them anywhere. The VS Code
+extension keeps them in VS Code's secure storage.
+
+**No warranty.** The AI can be wrong, both in summaries and in fixes. Treat its output as a review aid,
+and read a patch before applying it.
 
 ## Summary Files
 
