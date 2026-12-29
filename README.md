@@ -17,7 +17,7 @@ See [VS Code Extension](#vs-code-extension). The steps below run it from the ter
 
 You need:
 
-- Python 3.11 or later and [uv](https://docs.astral.sh/uv/)
+- Python 3.11 or later, and [uv](https://docs.astral.sh/uv/) or pip
 - One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, or an API
   key for Gemini, Anthropic or Sarvam
 - Node.js and VS Code, only for the extension
@@ -28,6 +28,16 @@ You need:
 cd engine
 uv sync --extra dev
 ```
+
+Without uv, use pip and the pinned versions in `engine/requirements.txt` instead:
+
+```bash
+cd engine
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt        # or requirements-dev.txt, to also run the tests
+```
+
+Then type `revsurf` where the commands below say `uv run --extra dev revsurf`.
 
 **2. Analyse a demo.** This one uses your Claude Code login. To use an API key instead, see
 [Choose the AI Provider](#choose-the-ai-provider).
