@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from revsurf.agents.design import slug
 from revsurf.agents.llm import LLMError
@@ -23,6 +24,7 @@ from revsurf.pipeline import (
     refresh_review_states,
     run_design_workflow,
     run_task_loop,
+    update_layer_map,
 )
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import git_user_name
@@ -82,6 +84,18 @@ def _build_parser() -> argparse.ArgumentParser:
         p_feedback.add_argument(
             "--hash", type=str, default=None, help="Refuse if the item is not this exact version"
         )
+
+    p_layers = sub.add_parser(
+        "layers",
+        help="Save layer guesses in structure.yaml as proposed, approve them, and list the map",
+    )
+    p_layers.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_layers.add_argument(
+        "--approve", action="append", default=[], metavar="PATH", help="Approve this entry"
+    )
+    p_layers.add_argument("--approve-all", action="store_true", help="Approve every proposal")
+    p_layers.add_argument("--reviewer", type=str, default=None, help="Default: your git user.name")
+    p_layers.add_argument("--json", action="store_true", help="Print the map as JSON")
 
     p_check = sub.add_parser("check", help="Exit non-zero on needs_correction findings")
     p_check.add_argument("repo", type=Path, default=Path("."), nargs="?")
@@ -194,6 +208,63 @@ def _design(args: argparse.Namespace) -> int:
     return 0
 
 
+def _layer_report(cfg: EngineConfig, result: Any, as_json: bool) -> str:
+    """The layer map as a short table, or as JSON."""
+    from revsurf.store.repo_files import load_structure_map
+
+    entries = load_structure_map(cfg.structure_path).layers
+    view = result.view
+    files_per_entry: dict[str, int] = {}
+    for key in view.entry.values():
+        files_per_entry[key] = files_per_entry.get(key, 0) + 1
+    rows = [
+        {
+            "path": k,
+            "layer": e.layer,
+            "status": "approved" if e.status == "ratified" else "proposed",
+            "clause_id": e.clause_id,
+            "confidence": e.confidence,
+            "evidence": e.evidence,
+            "approved_by": e.approved_by,
+            "files": files_per_entry.get(k, 0),
+        }
+        for k, e in sorted(entries.items())
+    ]
+    breaks = [
+        {
+            "src": b.src,
+            "dst": b.dst,
+            "rule": b.clause_id,
+            "reason": b.reason,
+            "counts": "finding" if approved else "waits for approval",
+        }
+        for b, approved in view.breaks
+    ]
+    if as_json:
+        payload = {"entries": rows, "unmapped": view.unmapped, "rule_breaks": breaks}
+        return json.dumps(payload, indent=2)
+    out = []
+    if result.approved_now:
+        out.append(f"Approved: {', '.join(result.approved_now)}")
+    if result.proposals_changed:
+        out.append(f"Updated the proposals in {cfg.structure_path.relative_to(cfg.repo_root)}")
+    width = max((len(k) for k in entries), default=4)
+    for r in rows:
+        mark = "approved" if r["status"] == "approved" else f"proposed ({r['confidence']})"
+        out.append(f"  {r['clause_id']:<6} {r['path']:<{width}}  {r['layer']:<16} {mark}")
+        if r["status"] == "proposed":
+            out.append(f"  {'':<6} {'':<{width}}  why: {r['evidence']}")
+    waiting = sum(r["status"] == "proposed" for r in rows)
+    out.append(f"{len(rows)} entries, {waiting} waiting for approval")
+    if view.unmapped:
+        out.append("Not in the map: " + ", ".join(view.unmapped))
+    for b in breaks:
+        out.append(f"  {b['rule']}: {b['src']} -> {b['dst']}. {b['reason']} ({b['counts']})")
+    if result.states_refreshed:
+        out.append("Review states updated.")
+    return "\n".join(out)
+
+
 def _run(args: argparse.Namespace) -> int:
 
     if args.command == "analyse":
@@ -261,6 +332,22 @@ def _run(args: argparse.Namespace) -> int:
         print(f"Saved {entry.kind} on {entry.node_id} @ {entry.content_hash}")
         return 0
 
+    if args.command == "layers":
+        root = args.repo.resolve()
+        cfg = EngineConfig(repo_root=root)
+        try:
+            result = update_layer_map(
+                cfg,
+                approve=args.approve or None,
+                approve_all=args.approve_all,
+                approver=args.reviewer or git_user_name(root),
+            )
+        except KeyError as exc:
+            print(f"error: {exc.args[0]}", file=sys.stderr)
+            return 2
+        print(_layer_report(cfg, result, as_json=args.json))
+        return 0
+
     if args.command == "check":
         cfg = EngineConfig(repo_root=args.repo.resolve())
         with ReviewDatabase(cfg.index_db_path) as db:
@@ -271,9 +358,7 @@ def _run(args: argparse.Namespace) -> int:
             states = db.get_review_states(run.run_id)
         needs = [nid for nid, s in sorted(states.items()) if s.state == "needs_correction"]
         unver = [nid for nid, s in sorted(states.items()) if s.state == "unverified"]
-        print(
-            f"Run {run.run_id}: {len(needs)} needs_correction, {len(unver)} unverified"
-        )
+        print(f"Run {run.run_id}: {len(needs)} needs_correction, {len(unver)} unverified")
         if needs:
             return 1
         if args.fail_on_unverified and unver:

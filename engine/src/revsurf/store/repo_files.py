@@ -24,12 +24,26 @@ class OughtEntry:
 
 
 @dataclass(frozen=True)
+class LayerEntry:
+    """One line of the layer map: a folder or file, and the layer its code belongs to."""
+
+    layer: str
+    status: str = "ratified"  # "proposed" until a person approves it
+    clause_id: str = ""
+    confidence: str = ""
+    evidence: str = ""
+    approved_by: str = ""
+
+
+@dataclass(frozen=True)
 class StructureMap:
     version: str = "v1"
     owners: dict[str, str] = field(default_factory=dict)
     writable_paths: dict[str, list[str]] = field(default_factory=dict)
     forbidden_imports: list[dict[str, str]] = field(default_factory=list)
     prohibited_dirs: list[str] = field(default_factory=list)
+    layers: dict[str, LayerEntry] = field(default_factory=dict)  # folder or file -> entry
+    layer_rules: list[dict[str, str]] | None = None  # None: use the default rules
     raw_text: str = ""
 
 
@@ -258,12 +272,100 @@ def load_structure_map(path: Path) -> StructureMap:
             else []
         ),
         prohibited_dirs=(
-            data.get("prohibited_dirs", [])
-            if isinstance(data.get("prohibited_dirs"), list)
-            else []
+            data.get("prohibited_dirs", []) if isinstance(data.get("prohibited_dirs"), list) else []
+        ),
+        layers=_layer_entries(data.get("layers")),
+        layer_rules=(
+            [r for r in data["layer_rules"] if isinstance(r, dict)]
+            if isinstance(data.get("layer_rules"), list)
+            else None
         ),
         raw_text=raw_text,
     )
+
+
+def _layer_entries(raw: object) -> dict[str, LayerEntry]:
+    """Read `layers:`. A plain `folder: Layer` line was written by a person, so it is approved."""
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, LayerEntry] = {}
+    for key, value in raw.items():
+        path = str(key).strip("/")
+        if isinstance(value, dict) and value.get("layer"):
+            status = str(value.get("status", "ratified"))
+            out[path] = LayerEntry(
+                layer=str(value["layer"]),
+                status="proposed" if status == "proposed" else "ratified",
+                clause_id=str(value.get("clause_id", "")),
+                confidence=str(value.get("confidence", "")),
+                evidence=str(value.get("evidence", "")),
+                approved_by=str(value.get("approved_by", "")),
+            )
+        elif isinstance(value, str) and value.strip():
+            out[path] = LayerEntry(layer=value.strip())
+    return out
+
+
+_LAYERS_HEADER = """\
+# Layer map: which layer each folder or file belongs to.
+# "proposed" entries are revsurf's guesses from the code. Approve them with
+#   revsurf layers --approve <path>   (or --approve-all), or with Approve in the graph.
+# Approved entries are never changed by the tool. Edit them by hand like any other rule.
+"""
+
+
+def save_layer_map(path: Path, entries: dict[str, LayerEntry]) -> bool:
+    """Rewrite only the `layers:` block of structure.yaml, keeping the rest as written.
+
+    Returns True if the file changed.
+    """
+    lines = ["layers:"] if entries else ["layers: {}"]
+    for key in sorted(entries):
+        e = entries[key]
+        lines.append(f"  {json.dumps(key)}:")
+        fields = {
+            "layer": e.layer,
+            "status": e.status,
+            "clause_id": e.clause_id,
+            "confidence": e.confidence,
+            "evidence": e.evidence,
+            "approved_by": e.approved_by,
+        }
+        for name, value in fields.items():
+            if value:
+                lines.append(f"    {name}: {json.dumps(value, ensure_ascii=False)}")
+    block = _LAYERS_HEADER + "\n".join(lines) + "\n"
+
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    kept = old.splitlines(keepends=True)
+    start = next((i for i, ln in enumerate(kept) if re.match(r"layers\s*:", ln)), None)
+    if start is None:
+        body = old + ("" if not old or old.endswith("\n") else "\n") + ("\n" if old else "")
+        new = body + block
+    else:
+        # Our own header comment sits just above the key; drop it so it is not repeated.
+        top = start
+        header_lines = _LAYERS_HEADER.splitlines(keepends=True)
+        if kept[max(0, start - len(header_lines)) : start] == header_lines:
+            top = start - len(header_lines)
+        end = start + 1
+        while end < len(kept) and (not kept[end].strip() or kept[end][0] in " \t#"):
+            if (
+                kept[end].startswith("#")
+                and end + 1 < len(kept)
+                and not kept[end + 1][:1].isspace()
+            ):
+                break
+            end += 1
+        # Keep blank lines that separate the block from the next key.
+        while end > start + 1 and not kept[end - 1].strip():
+            end -= 1
+        new = "".join(kept[:top]) + block + "".join(kept[end:])
+    if new == old:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new, encoding="utf-8")
+    return True
 
 
 def load_harness_profile(path: Path) -> HarnessProfile:

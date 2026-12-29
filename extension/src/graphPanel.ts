@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 
-export type ReviewKind = "accept" | "contest" | "comment";
+export type ReviewKind = "accept" | "contest" | "comment" | "approve-layer";
 
 export interface ReviewRequest {
   kind: ReviewKind;

@@ -1,0 +1,95 @@
+{
+  "entries": [
+    {
+      "approved_by": "",
+      "clause_id": "L-01",
+      "confidence": "low",
+      "evidence": "2 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 2,
+      "layer": "Logic",
+      "path": "cart",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-02",
+      "confidence": "low",
+      "evidence": "3 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 3,
+      "layer": "Logic",
+      "path": "catalog",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-03",
+      "confidence": "low",
+      "evidence": "2 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 2,
+      "layer": "Logic",
+      "path": "shipping",
+      "status": "proposed"
+    }
+  ],
+  "layers": [
+    {
+      "about": "The business rules, such as prices, orders or loans.",
+      "modules": [
+        {
+          "confidence": "low",
+          "entry": "cart",
+          "id": "cart.basket",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "cart",
+          "id": "cart.discounts",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "catalog",
+          "id": "catalog.search",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "catalog",
+          "id": "catalog.stock",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "catalog",
+          "id": "catalog.text",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "shipping",
+          "id": "shipping.labels",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "shipping",
+          "id": "shipping.quote",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        }
+      ],
+      "name": "Logic"
+    }
+  ],
+  "links": [],
+  "rule_breaks": [],
+  "run_id": "r_20261229_134859",
+  "unmapped": []
+}

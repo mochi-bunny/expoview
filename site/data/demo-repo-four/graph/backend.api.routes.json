@@ -212,6 +212,7 @@
       "id": "backend.api",
       "kind": "module",
       "label": "api",
+      "layer": "",
       "parent": "backend",
       "path": "backend/api/__init__.py",
       "state": "needs_correction"
@@ -222,6 +223,7 @@
       "id": "backend.api.auth",
       "kind": "module",
       "label": "auth",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/auth.py",
       "state": "needs_correction"
@@ -232,6 +234,7 @@
       "id": "backend.api.auth:create_token",
       "kind": "function",
       "label": "create_token",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "unverified"
@@ -242,6 +245,7 @@
       "id": "backend.api.auth:normalise_email",
       "kind": "function",
       "label": "normalise_email",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "unverified"
@@ -252,6 +256,7 @@
       "id": "backend.api.auth:verify_token",
       "kind": "function",
       "label": "verify_token",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "needs_correction"
@@ -262,6 +267,7 @@
       "id": "backend.api.errors",
       "kind": "module",
       "label": "errors",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/errors.py",
       "state": "unverified"
@@ -272,6 +278,7 @@
       "id": "backend.api.errors:ApiError",
       "kind": "class",
       "label": "ApiError",
+      "layer": "API",
       "parent": "backend.api.errors",
       "path": "backend/api/errors.py",
       "state": "unverified"
@@ -282,6 +289,7 @@
       "id": "backend.api.routes",
       "kind": "module",
       "label": "routes",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -292,6 +300,7 @@
       "id": "backend.api.routes:current_customer",
       "kind": "function",
       "label": "current_customer",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -302,6 +311,7 @@
       "id": "backend.api.routes:get_order",
       "kind": "function",
       "label": "get_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -312,6 +322,7 @@
       "id": "backend.api.routes:handle",
       "kind": "function",
       "label": "handle",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -322,6 +333,7 @@
       "id": "backend.api.routes:post_order",
       "kind": "function",
       "label": "post_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -332,6 +344,7 @@
       "id": "backend.api.routes:post_register",
       "kind": "function",
       "label": "post_register",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -342,6 +355,7 @@
       "id": "backend.api.routes:post_sign_in",
       "kind": "function",
       "label": "post_sign_in",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -352,6 +366,7 @@
       "id": "backend.api.server",
       "kind": "module",
       "label": "server",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -362,6 +377,7 @@
       "id": "backend.api.server:ShopHandler.answer",
       "kind": "function",
       "label": "answer",
+      "layer": "API",
       "parent": "backend.api.server:ShopHandler",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -372,6 +388,7 @@
       "id": "backend.db",
       "kind": "module",
       "label": "db",
+      "layer": "",
       "parent": "backend",
       "path": "backend/db/__init__.py",
       "state": "unverified"
@@ -382,6 +399,7 @@
       "id": "backend.db.repository",
       "kind": "module",
       "label": "repository",
+      "layer": "Data",
       "parent": "backend.db",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -392,6 +410,7 @@
       "id": "backend.db.repository:find_order",
       "kind": "function",
       "label": "find_order",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -402,6 +421,7 @@
       "id": "backend.db.repository:list_products",
       "kind": "function",
       "label": "list_products",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -412,6 +432,7 @@
       "id": "backend.services",
       "kind": "module",
       "label": "services",
+      "layer": "",
       "parent": "backend",
       "path": "backend/services/__init__.py",
       "state": "needs_correction"
@@ -422,6 +443,7 @@
       "id": "backend.services.customers",
       "kind": "module",
       "label": "customers",
+      "layer": "Data",
       "parent": "backend.services",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -432,6 +454,7 @@
       "id": "backend.services.customers:register",
       "kind": "function",
       "label": "register",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -442,6 +465,7 @@
       "id": "backend.services.customers:sign_in",
       "kind": "function",
       "label": "sign_in",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -452,6 +476,7 @@
       "id": "backend.services.orders",
       "kind": "module",
       "label": "orders",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -462,6 +487,7 @@
       "id": "backend.services.orders:place_order",
       "kind": "function",
       "label": "place_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"

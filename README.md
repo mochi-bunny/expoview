@@ -117,7 +117,19 @@ forbidden_imports:
     to: "admin"
     clause_id: "S-LAYER-01"
     reason: "The shop must not depend on admin code"
+layers:                  # optional: correct the layer the tool guessed
+  shop/web: "Front end"
+  shop/jobs.py: "Background jobs"
 ```
+
+**Layers.** The tool puts every file in a layer: Front end, API, Logic, Data, Background jobs or
+Operations. It goes by what the code does, not what it is called: the file type, then what the code
+uses (a web server, SQL, the browser's page, a scheduler), then words in its own code. Files with no
+clear sign are placed by their links: one used only by front-end code is front end, and one used by
+the API that uses the data layer is logic. Folder and file names count for little. Anything still
+unclear is Logic. Each file shows why it was placed where it is. The graph opens on
+the layers when a project has more than one; click a layer to see only its files and what they use.
+Use **Folders** to group by folder instead. A layer name you write under `layers:` is used as is.
 
 **Tests**, in `tests/acceptance/test_*.py` and `tests/developer/test_*.py`. The comment links a test to
 the item it covers:
@@ -255,10 +267,11 @@ Each agent answers for its own tests:
 3. **The manager** runs each proposed test and checks it against the design. Only approved ones join
    QA's tests, as `tests/acceptance/test_proposed_*.py`.
 4. **QA's tests** run, without the developer's.
-5. **The manager** gets fresh results for both kinds of test, plus the structure checks. If the
-   feature works as designed, it ends the loop.
+5. **The manager** does not trust the developer's report. It reruns both kinds of test itself and
+   runs the structure check and the reuse check, which fails work that nearly copies existing code
+   (`U-DRY`). If all pass and the feature works as designed, it ends the loop.
 
-Failed tests go straight back to the developer, up to 3 tries in total. After that, or if the design
+Failed tests, and the rule a change breaks, go straight back to the developer, up to 3 tries in total. After that, or if the design
 itself is unclear, the manager explains the problem so a human can decide.
 
 The agents work on a temporary copy, so your project is not changed. If they change anything, the

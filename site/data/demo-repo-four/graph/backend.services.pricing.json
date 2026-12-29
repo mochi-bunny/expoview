@@ -50,6 +50,7 @@
       "id": "backend.services.orders",
       "kind": "module",
       "label": "orders",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -60,6 +61,7 @@
       "id": "backend.services.orders:place_order",
       "kind": "function",
       "label": "place_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"
@@ -70,6 +72,7 @@
       "id": "backend.services.pricing",
       "kind": "module",
       "label": "pricing",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/pricing.py",
       "state": "needs_correction"
@@ -80,6 +83,7 @@
       "id": "backend.services.pricing:order_total",
       "kind": "function",
       "label": "order_total",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "unverified"
@@ -90,6 +94,7 @@
       "id": "backend.services.pricing:shipping_cost",
       "kind": "function",
       "label": "shipping_cost",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "needs_correction"
@@ -100,6 +105,7 @@
       "id": "backend.services.pricing:subtotal",
       "kind": "function",
       "label": "subtotal",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "unverified"

@@ -39,6 +39,7 @@ if _USE_PYDANTIC:
         state: str = "unverified"
         has_children: bool = False
         external: bool = False  # outside the requested scope, shown as a neighbour
+        layer: str = ""  # Front end, API, Logic, Data, Background jobs or Operations
 
     class GraphEdgeShape(BaseModel):
         src: str
@@ -166,6 +167,7 @@ else:
         state: str = "unverified"
         has_children: bool = False
         external: bool = False  # outside the requested scope, shown as a neighbour
+        layer: str = ""  # Front end, API, Logic, Data, Background jobs or Operations
 
     @dataclass
     class GraphEdgeShape(_CompatBase):  # type: ignore[no-redef]

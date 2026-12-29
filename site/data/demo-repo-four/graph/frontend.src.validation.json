@@ -38,6 +38,7 @@
       "id": "frontend.src.app",
       "kind": "module",
       "label": "app.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -48,6 +49,7 @@
       "id": "frontend.src.app:createAccount",
       "kind": "function",
       "label": "createAccount",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -58,6 +60,7 @@
       "id": "frontend.src.validation",
       "kind": "module",
       "label": "validation.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/validation.js",
       "state": "needs_correction"
@@ -68,6 +71,7 @@
       "id": "frontend.src.validation:isValidEmail",
       "kind": "function",
       "label": "isValidEmail",
+      "layer": "Front end",
       "parent": "frontend.src.validation",
       "path": "frontend/src/validation.js",
       "state": "unverified"
@@ -78,6 +82,7 @@
       "id": "frontend.src.validation:passwordProblem",
       "kind": "function",
       "label": "passwordProblem",
+      "layer": "Front end",
       "parent": "frontend.src.validation",
       "path": "frontend/src/validation.js",
       "state": "needs_correction"

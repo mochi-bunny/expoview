@@ -68,6 +68,7 @@
       "id": "billing.charge",
       "kind": "module",
       "label": "charge",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/charge.py",
       "state": "unverified"
@@ -78,6 +79,7 @@
       "id": "billing.charge:run_charge",
       "kind": "function",
       "label": "run_charge",
+      "layer": "Logic",
       "parent": "billing.charge",
       "path": "billing/charge.py",
       "state": "unverified"
@@ -88,6 +90,7 @@
       "id": "billing.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -98,6 +101,7 @@
       "id": "billing.fees:compute_fee",
       "kind": "function",
       "label": "compute_fee",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "created"
@@ -108,6 +112,7 @@
       "id": "billing.fees:fee_preview_with_ledger",
       "kind": "function",
       "label": "fee_preview_with_ledger",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -118,6 +123,7 @@
       "id": "billing.helpers",
       "kind": "module",
       "label": "helpers",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/helpers.py",
       "state": "unverified"
@@ -128,6 +134,7 @@
       "id": "billing.helpers:round_currency",
       "kind": "function",
       "label": "round_currency",
+      "layer": "Logic",
       "parent": "billing.helpers",
       "path": "billing/helpers.py",
       "state": "unverified"
@@ -138,6 +145,7 @@
       "id": "ledger",
       "kind": "module",
       "label": "ledger",
+      "layer": "",
       "parent": null,
       "path": "ledger/__init__.py",
       "state": "needs_correction"
@@ -148,6 +156,7 @@
       "id": "ledger.post",
       "kind": "module",
       "label": "post",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/post.py",
       "state": "needs_correction"

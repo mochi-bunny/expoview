@@ -224,6 +224,7 @@
       "id": "backend.api.routes",
       "kind": "module",
       "label": "routes",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -234,6 +235,7 @@
       "id": "backend.api.routes:get_order",
       "kind": "function",
       "label": "get_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -244,6 +246,7 @@
       "id": "backend.api.routes:handle",
       "kind": "function",
       "label": "handle",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -254,6 +257,7 @@
       "id": "backend.api.server",
       "kind": "module",
       "label": "server",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -264,6 +268,7 @@
       "id": "backend.api.server:main",
       "kind": "function",
       "label": "main",
+      "layer": "API",
       "parent": "backend.api.server",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -274,6 +279,7 @@
       "id": "backend.db",
       "kind": "module",
       "label": "db",
+      "layer": "",
       "parent": "backend",
       "path": "backend/db/__init__.py",
       "state": "unverified"
@@ -284,6 +290,7 @@
       "id": "backend.db.connection",
       "kind": "module",
       "label": "connection",
+      "layer": "Data",
       "parent": "backend.db",
       "path": "backend/db/connection.py",
       "state": "unverified"
@@ -294,6 +301,7 @@
       "id": "backend.db.connection:connect",
       "kind": "function",
       "label": "connect",
+      "layer": "Data",
       "parent": "backend.db.connection",
       "path": "backend/db/connection.py",
       "state": "unverified"
@@ -304,6 +312,7 @@
       "id": "backend.db.connection:migrate",
       "kind": "function",
       "label": "migrate",
+      "layer": "Data",
       "parent": "backend.db.connection",
       "path": "backend/db/connection.py",
       "state": "unverified"
@@ -314,6 +323,7 @@
       "id": "backend.db.migrations",
       "kind": "module",
       "label": "migrations",
+      "layer": "",
       "parent": "backend.db",
       "path": "backend/db/migrations",
       "state": "accepted"
@@ -324,6 +334,7 @@
       "id": "backend.db.migrations.001_init",
       "kind": "module",
       "label": "001_init.sql",
+      "layer": "Data",
       "parent": "backend.db.migrations",
       "path": "backend/db/migrations/001_init.sql",
       "state": "accepted"
@@ -334,6 +345,7 @@
       "id": "backend.db.repository",
       "kind": "module",
       "label": "repository",
+      "layer": "Data",
       "parent": "backend.db",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -344,6 +356,7 @@
       "id": "backend.db.repository:add_refund",
       "kind": "function",
       "label": "add_refund",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -354,6 +367,7 @@
       "id": "backend.db.repository:change_stock",
       "kind": "function",
       "label": "change_stock",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -364,6 +378,7 @@
       "id": "backend.db.repository:find_order",
       "kind": "function",
       "label": "find_order",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -374,6 +389,7 @@
       "id": "backend.db.repository:find_payment",
       "kind": "function",
       "label": "find_payment",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -384,6 +400,7 @@
       "id": "backend.db.repository:find_product",
       "kind": "function",
       "label": "find_product",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -394,6 +411,7 @@
       "id": "backend.db.repository:insert_order",
       "kind": "function",
       "label": "insert_order",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -404,6 +422,7 @@
       "id": "backend.db.repository:insert_payment",
       "kind": "function",
       "label": "insert_payment",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -414,6 +433,7 @@
       "id": "backend.db.repository:list_products",
       "kind": "function",
       "label": "list_products",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -424,6 +444,7 @@
       "id": "backend.db.repository:set_order_status",
       "kind": "function",
       "label": "set_order_status",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -434,6 +455,7 @@
       "id": "backend.services.inventory",
       "kind": "module",
       "label": "inventory",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/inventory.py",
       "state": "needs_correction"
@@ -444,6 +466,7 @@
       "id": "backend.services.inventory:release",
       "kind": "function",
       "label": "release",
+      "layer": "Logic",
       "parent": "backend.services.inventory",
       "path": "backend/services/inventory.py",
       "state": "unverified"
@@ -454,6 +477,7 @@
       "id": "backend.services.inventory:reserve",
       "kind": "function",
       "label": "reserve",
+      "layer": "Logic",
       "parent": "backend.services.inventory",
       "path": "backend/services/inventory.py",
       "state": "created"
@@ -464,6 +488,7 @@
       "id": "backend.services.orders",
       "kind": "module",
       "label": "orders",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -474,6 +499,7 @@
       "id": "backend.services.orders:cancel_order",
       "kind": "function",
       "label": "cancel_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -484,6 +510,7 @@
       "id": "backend.services.orders:mark_refunded",
       "kind": "function",
       "label": "mark_refunded",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"
@@ -494,6 +521,7 @@
       "id": "backend.services.orders:place_order",
       "kind": "function",
       "label": "place_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"
@@ -504,6 +532,7 @@
       "id": "backend.services.payments",
       "kind": "module",
       "label": "payments",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/payments.py",
       "state": "needs_correction"
@@ -514,6 +543,7 @@
       "id": "backend.services.payments:charge",
       "kind": "function",
       "label": "charge",
+      "layer": "Logic",
       "parent": "backend.services.payments",
       "path": "backend/services/payments.py",
       "state": "unverified"
@@ -524,6 +554,7 @@
       "id": "backend.services.payments:refund",
       "kind": "function",
       "label": "refund",
+      "layer": "Logic",
       "parent": "backend.services.payments",
       "path": "backend/services/payments.py",
       "state": "needs_correction"

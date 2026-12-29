@@ -26,6 +26,7 @@
       "id": "catalog.search",
       "kind": "module",
       "label": "search",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/search.py",
       "state": "needs_correction"
@@ -36,6 +37,7 @@
       "id": "catalog.search:find_products",
       "kind": "function",
       "label": "find_products",
+      "layer": "Logic",
       "parent": "catalog.search",
       "path": "catalog/search.py",
       "state": "created"
@@ -46,6 +48,7 @@
       "id": "shipping.labels",
       "kind": "module",
       "label": "labels",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/labels.py",
       "state": "unverified"
@@ -56,6 +59,7 @@
       "id": "shipping.labels:make_code",
       "kind": "function",
       "label": "make_code",
+      "layer": "Logic",
       "parent": "shipping.labels",
       "path": "shipping/labels.py",
       "state": "unverified"

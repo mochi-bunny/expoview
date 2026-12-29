@@ -26,6 +26,7 @@
       "id": "lending.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "lending",
       "path": "lending/fees.py",
       "state": "needs_correction"
@@ -36,6 +37,7 @@
       "id": "lending.fees:fee_notice",
       "kind": "function",
       "label": "fee_notice",
+      "layer": "Logic",
       "parent": "lending.fees",
       "path": "lending/fees.py",
       "state": "unverified"
@@ -46,6 +48,7 @@
       "id": "notices.messages",
       "kind": "module",
       "label": "messages",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/messages.py",
       "state": "unverified"
@@ -56,6 +59,7 @@
       "id": "notices.messages:tidy_title",
       "kind": "function",
       "label": "tidy_title",
+      "layer": "Logic",
       "parent": "notices.messages",
       "path": "notices/messages.py",
       "state": "unverified"

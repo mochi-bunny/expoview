@@ -1,0 +1,85 @@
+{
+  "entries": [
+    {
+      "approved_by": "",
+      "clause_id": "L-01",
+      "confidence": "low",
+      "evidence": "4 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 4,
+      "layer": "Logic",
+      "path": "billing",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-02",
+      "confidence": "low",
+      "evidence": "3 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 3,
+      "layer": "Logic",
+      "path": "ledger",
+      "status": "proposed"
+    }
+  ],
+  "layers": [
+    {
+      "about": "The business rules, such as prices, orders or loans.",
+      "modules": [
+        {
+          "confidence": "low",
+          "entry": "billing",
+          "id": "billing.charge",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "billing",
+          "id": "billing.fees",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "billing",
+          "id": "billing.helpers",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "billing",
+          "id": "billing.retry",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "ledger",
+          "id": "ledger.post",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "ledger",
+          "id": "ledger.reconcile",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "ledger",
+          "id": "ledger.utils",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        }
+      ],
+      "name": "Logic"
+    }
+  ],
+  "links": [],
+  "rule_breaks": [],
+  "run_id": "r_20261229_134742",
+  "unmapped": []
+}

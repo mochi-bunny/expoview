@@ -1,0 +1,340 @@
+{
+  "entries": [
+    {
+      "approved_by": "",
+      "clause_id": "L-01",
+      "confidence": "medium",
+      "evidence": "4 files: the code runs a web server; words in the code: 401, 404, header, headers, http",
+      "files": 4,
+      "layer": "API",
+      "path": "backend/api",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-02",
+      "confidence": "high",
+      "evidence": "3 files: the code contains SQL queries; .sql file",
+      "files": 3,
+      "layer": "Data",
+      "path": "backend/db",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-03",
+      "confidence": "high",
+      "evidence": "the code contains SQL queries",
+      "files": 1,
+      "layer": "Data",
+      "path": "backend/services/customers.py",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-04",
+      "confidence": "medium",
+      "evidence": "used by the Logic layer, and uses the Data layer",
+      "files": 1,
+      "layer": "Logic",
+      "path": "backend/services/inventory.py",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-05",
+      "confidence": "medium",
+      "evidence": "used by the API layer, and uses the Data layer",
+      "files": 1,
+      "layer": "Logic",
+      "path": "backend/services/orders.py",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-06",
+      "confidence": "medium",
+      "evidence": "used by the Logic layer, and uses the Data layer",
+      "files": 1,
+      "layer": "Logic",
+      "path": "backend/services/payments.py",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-07",
+      "confidence": "medium",
+      "evidence": "used only by the Logic layer",
+      "files": 1,
+      "layer": "Logic",
+      "path": "backend/services/pricing.py",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-08",
+      "confidence": "medium",
+      "evidence": "5 files: the code calls a web API; the code changes the web page",
+      "files": 5,
+      "layer": "Front end",
+      "path": "frontend",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-09",
+      "confidence": "high",
+      "evidence": ".sh file; the code is a shell script; words in the code: backup, backups; named ops",
+      "files": 1,
+      "layer": "Operations",
+      "path": "ops",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-10",
+      "confidence": "medium",
+      "evidence": "4 files: words in the code: deliver, due, email, job, jobs; named worker",
+      "files": 4,
+      "layer": "Background jobs",
+      "path": "worker",
+      "status": "proposed"
+    }
+  ],
+  "layers": [
+    {
+      "about": "What users see and click: pages, forms and browser code.",
+      "modules": [
+        {
+          "confidence": "high",
+          "entry": "frontend",
+          "id": "frontend.src.api",
+          "reason": "the code calls a web API; named frontend",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "frontend",
+          "id": "frontend.src.app",
+          "reason": "the code changes the web page; words in the code: button, click, element, form; named frontend",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "frontend",
+          "id": "frontend.src.cart",
+          "reason": "used only by the Front end layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "frontend",
+          "id": "frontend.src.format",
+          "reason": "used only by the Front end layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "frontend",
+          "id": "frontend.src.validation",
+          "reason": "used only by the Front end layer",
+          "status": "proposed"
+        }
+      ],
+      "name": "Front end"
+    },
+    {
+      "about": "Receives requests and sends answers: routes, handlers and the server.",
+      "modules": [
+        {
+          "confidence": "medium",
+          "entry": "backend/api",
+          "id": "backend.api.auth",
+          "reason": "used only by the API layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "backend/api",
+          "id": "backend.api.errors",
+          "reason": "words in the code: http, status; named api; used by the API layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "backend/api",
+          "id": "backend.api.routes",
+          "reason": "words in the code: 401, 404, request; named routes",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "backend/api",
+          "id": "backend.api.server",
+          "reason": "the code runs a web server; words in the code: header, headers, http, request; named server",
+          "status": "proposed"
+        }
+      ],
+      "name": "API"
+    },
+    {
+      "about": "The business rules, such as prices, orders or loans.",
+      "modules": [
+        {
+          "confidence": "medium",
+          "entry": "backend/services/inventory.py",
+          "id": "backend.services.inventory",
+          "reason": "used by the Logic layer, and uses the Data layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "backend/services/orders.py",
+          "id": "backend.services.orders",
+          "reason": "used by the API layer, and uses the Data layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "backend/services/payments.py",
+          "id": "backend.services.payments",
+          "reason": "used by the Logic layer, and uses the Data layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "backend/services/pricing.py",
+          "id": "backend.services.pricing",
+          "reason": "used only by the Logic layer",
+          "status": "proposed"
+        }
+      ],
+      "name": "Logic"
+    },
+    {
+      "about": "Stores and reads data: queries, models and database changes.",
+      "modules": [
+        {
+          "confidence": "high",
+          "entry": "backend/db",
+          "id": "backend.db.connection",
+          "reason": "the code opens a database; named db",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "backend/db",
+          "id": "backend.db.migrations.001_init",
+          "reason": ".sql file; the code contains SQL queries; named migrations",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "backend/db",
+          "id": "backend.db.repository",
+          "reason": "the code contains SQL queries; named repository",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "backend/services/customers.py",
+          "id": "backend.services.customers",
+          "reason": "the code contains SQL queries",
+          "status": "proposed"
+        }
+      ],
+      "name": "Data"
+    },
+    {
+      "about": "Work done in the background, such as queues and emails.",
+      "modules": [
+        {
+          "confidence": "medium",
+          "entry": "worker",
+          "id": "worker.src.emails",
+          "reason": "words in the code: email, job; named worker; used by the Background jobs layer",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "worker",
+          "id": "worker.src.main",
+          "reason": "words in the code: deliver, due, email, job; named worker",
+          "status": "proposed"
+        },
+        {
+          "confidence": "high",
+          "entry": "worker",
+          "id": "worker.src.queue",
+          "reason": "words in the code: due, email, job, jobs; named queue",
+          "status": "proposed"
+        },
+        {
+          "confidence": "medium",
+          "entry": "worker",
+          "id": "worker.src.retry",
+          "reason": "used only by the Background jobs layer",
+          "status": "proposed"
+        }
+      ],
+      "name": "Background jobs"
+    },
+    {
+      "about": "Keeps the system running: scripts, backups and deployment.",
+      "modules": [
+        {
+          "confidence": "high",
+          "entry": "ops",
+          "id": "ops.backup",
+          "reason": ".sh file; the code is a shell script; words in the code: backup, backups; named ops",
+          "status": "proposed"
+        }
+      ],
+      "name": "Operations"
+    }
+  ],
+  "links": [
+    {
+      "dst": "Data",
+      "src": "API",
+      "weight": 8
+    },
+    {
+      "dst": "Logic",
+      "src": "API",
+      "weight": 2
+    },
+    {
+      "dst": "API",
+      "src": "Logic",
+      "weight": 3
+    },
+    {
+      "dst": "Data",
+      "src": "Logic",
+      "weight": 16
+    }
+  ],
+  "rule_breaks": [
+    {
+      "approved": false,
+      "clause_id": "L-RULE-03",
+      "dst": "backend.api.errors",
+      "dst_layer": "API",
+      "reason": "Business rules must not depend on the API",
+      "src": "backend.services.inventory",
+      "src_layer": "Logic"
+    },
+    {
+      "approved": false,
+      "clause_id": "L-RULE-03",
+      "dst": "backend.api.errors:ApiError",
+      "dst_layer": "API",
+      "reason": "Business rules must not depend on the API",
+      "src": "backend.services.inventory:reserve",
+      "src_layer": "Logic"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "unmapped": []
+}

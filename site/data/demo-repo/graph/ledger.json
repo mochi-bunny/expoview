@@ -86,6 +86,7 @@
       "id": "billing",
       "kind": "module",
       "label": "billing",
+      "layer": "",
       "parent": null,
       "path": "billing/__init__.py",
       "state": "needs_correction"
@@ -96,6 +97,7 @@
       "id": "billing.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -106,6 +108,7 @@
       "id": "billing.retry",
       "kind": "module",
       "label": "retry",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/retry.py",
       "state": "needs_correction"
@@ -116,6 +119,7 @@
       "id": "billing.retry:with_backoff",
       "kind": "function",
       "label": "with_backoff",
+      "layer": "Logic",
       "parent": "billing.retry",
       "path": "billing/retry.py",
       "state": "needs_correction"
@@ -126,6 +130,7 @@
       "id": "ledger",
       "kind": "module",
       "label": "ledger",
+      "layer": "",
       "parent": null,
       "path": "ledger/__init__.py",
       "state": "needs_correction"
@@ -136,6 +141,7 @@
       "id": "ledger.post",
       "kind": "module",
       "label": "post",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/post.py",
       "state": "needs_correction"
@@ -146,6 +152,7 @@
       "id": "ledger.post:post_entry",
       "kind": "function",
       "label": "post_entry",
+      "layer": "Logic",
       "parent": "ledger.post",
       "path": "ledger/post.py",
       "state": "needs_correction"
@@ -156,6 +163,7 @@
       "id": "ledger.reconcile",
       "kind": "module",
       "label": "reconcile",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/reconcile.py",
       "state": "needs_correction"
@@ -166,6 +174,7 @@
       "id": "ledger.reconcile:reconcile",
       "kind": "function",
       "label": "reconcile",
+      "layer": "Logic",
       "parent": "ledger.reconcile",
       "path": "ledger/reconcile.py",
       "state": "unverified"
@@ -176,6 +185,7 @@
       "id": "ledger.utils",
       "kind": "module",
       "label": "utils",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/utils.py",
       "state": "unverified"
@@ -186,6 +196,7 @@
       "id": "ledger.utils:round_money",
       "kind": "function",
       "label": "round_money",
+      "layer": "Logic",
       "parent": "ledger.utils",
       "path": "ledger/utils.py",
       "state": "unverified"

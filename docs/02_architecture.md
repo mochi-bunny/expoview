@@ -444,6 +444,37 @@ Rules: one channel per overlay, colour reserved for review state, at most two ov
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+### 4.4a Layers (built)
+
+Every file gets a layer: Front end, API, Logic, Data, Background jobs or Operations. People name
+folders as they like, so the guess rests on what the code does:
+
+1. A person's setting under `layers:` in `.review/structure.yaml` always wins.
+2. Evidence in the code: the file type (`.html`, `.sql`, `.sh`) and what it uses, such as a web
+   server, SQL, the browser's page, a scheduler or an email library. Library names count only when
+   imported. This alone decides most files.
+3. Words in the file's own code, such as `request` or `job`. Imports and names from other files,
+   such as `repository.insert_order` or `ApiError`, are left out, and so are web words in a file
+   that calls someone else's API. There are no Data words: only real database use counts.
+4. Folder and file names add a little.
+5. The rest are placed by their links, one file at a time, starting with the one whose neighbours
+   are best known. Used only by one layer: that layer (except Data). Used by the API and using
+   Data: Logic. Only decisions made on good evidence are passed on.
+6. Anything still unclear is Logic.
+
+Tested with every folder and most files of `demo-repo-four` renamed to meaningless names: all 23
+files land where they do with the real names. Classes and functions take their file's layer;
+folders get none. Each file records why, and the viewer shows it.
+
+- **Whole project, Layers:** one lane per layer, in that order, with a card per file. Calls between
+  functions are drawn between their files. It is the default when a project has more than one layer.
+- **One layer:** only that layer's files, grouped by folder, with "Used by" and "Uses" columns for
+  files in other layers, each labelled with its layer.
+- **Folders** groups the whole project by folder, as before.
+
+The export adds `layer` to every graph node and writes `layers.json`: each layer, its files with the
+reason, and how many calls and imports cross from one layer to another.
+
 ### 4.5 Database view: schema relations
 
 **Status: planned.** This panel sits under the swimlane flow. The swimlane view itself (views such as Back-end, sections such as Databases, lanes and `flow_id`) is not specified in this document yet and has to be defined first.
@@ -715,6 +746,7 @@ site/
     overlays/index.json
     overlays/<name>/<scope>.json
     runs/<run_id>/agents.json
+    layers.json                              each layer, its files and why, links between layers
     schema/<view>/<section>/<flow_id>.json   planned (4.5)
     source/<node_id>.json                    planned (4.6), only nodes shown in a chart
 ```

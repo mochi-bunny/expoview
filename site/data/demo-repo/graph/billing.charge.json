@@ -38,6 +38,7 @@
       "id": "billing.charge",
       "kind": "module",
       "label": "charge",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/charge.py",
       "state": "unverified"
@@ -48,6 +49,7 @@
       "id": "billing.charge:run_charge",
       "kind": "function",
       "label": "run_charge",
+      "layer": "Logic",
       "parent": "billing.charge",
       "path": "billing/charge.py",
       "state": "unverified"
@@ -58,6 +60,7 @@
       "id": "billing.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -68,6 +71,7 @@
       "id": "billing.fees:compute_fee",
       "kind": "function",
       "label": "compute_fee",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "created"
@@ -78,6 +82,7 @@
       "id": "billing.retry",
       "kind": "module",
       "label": "retry",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/retry.py",
       "state": "needs_correction"
@@ -88,6 +93,7 @@
       "id": "billing.retry:with_backoff",
       "kind": "function",
       "label": "with_backoff",
+      "layer": "Logic",
       "parent": "billing.retry",
       "path": "billing/retry.py",
       "state": "needs_correction"

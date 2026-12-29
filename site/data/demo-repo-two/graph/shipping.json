@@ -80,6 +80,7 @@
       "id": "cart.basket",
       "kind": "module",
       "label": "basket",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -90,6 +91,7 @@
       "id": "cart.basket:order_total",
       "kind": "function",
       "label": "order_total",
+      "layer": "Logic",
       "parent": "cart.basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -100,6 +102,7 @@
       "id": "catalog",
       "kind": "module",
       "label": "catalog",
+      "layer": "",
       "parent": null,
       "path": "catalog/__init__.py",
       "state": "needs_correction"
@@ -110,6 +113,7 @@
       "id": "catalog.search",
       "kind": "module",
       "label": "search",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/search.py",
       "state": "needs_correction"
@@ -120,6 +124,7 @@
       "id": "catalog.search:find_products",
       "kind": "function",
       "label": "find_products",
+      "layer": "Logic",
       "parent": "catalog.search",
       "path": "catalog/search.py",
       "state": "created"
@@ -130,6 +135,7 @@
       "id": "catalog.stock",
       "kind": "module",
       "label": "stock",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/stock.py",
       "state": "needs_correction"
@@ -140,6 +146,7 @@
       "id": "catalog.stock:needs_reorder",
       "kind": "function",
       "label": "needs_reorder",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "created"
@@ -150,6 +157,7 @@
       "id": "shipping",
       "kind": "module",
       "label": "shipping",
+      "layer": "",
       "parent": null,
       "path": "shipping/__init__.py",
       "state": "needs_correction"
@@ -160,6 +168,7 @@
       "id": "shipping.labels",
       "kind": "module",
       "label": "labels",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/labels.py",
       "state": "unverified"
@@ -170,6 +179,7 @@
       "id": "shipping.labels:make_code",
       "kind": "function",
       "label": "make_code",
+      "layer": "Logic",
       "parent": "shipping.labels",
       "path": "shipping/labels.py",
       "state": "unverified"
@@ -180,6 +190,7 @@
       "id": "shipping.quote",
       "kind": "module",
       "label": "quote",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/quote.py",
       "state": "needs_correction"
@@ -190,6 +201,7 @@
       "id": "shipping.quote:delivery_date",
       "kind": "function",
       "label": "delivery_date",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "created"
@@ -200,6 +212,7 @@
       "id": "shipping.quote:dispatch_note",
       "kind": "function",
       "label": "dispatch_note",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "unverified"
@@ -210,6 +223,7 @@
       "id": "shipping.quote:shipping_cost",
       "kind": "function",
       "label": "shipping_cost",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "needs_correction"

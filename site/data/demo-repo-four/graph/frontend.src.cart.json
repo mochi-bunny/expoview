@@ -50,6 +50,7 @@
       "id": "frontend.src.app",
       "kind": "module",
       "label": "app.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -60,6 +61,7 @@
       "id": "frontend.src.app:changeCart",
       "kind": "function",
       "label": "changeCart",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -70,6 +72,7 @@
       "id": "frontend.src.app:showProducts",
       "kind": "function",
       "label": "showProducts",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -80,6 +83,7 @@
       "id": "frontend.src.cart",
       "kind": "module",
       "label": "cart.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/cart.js",
       "state": "needs_correction"
@@ -90,6 +94,7 @@
       "id": "frontend.src.cart:addItem",
       "kind": "function",
       "label": "addItem",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "needs_correction"
@@ -100,6 +105,7 @@
       "id": "frontend.src.cart:cartTotal",
       "kind": "function",
       "label": "cartTotal",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "created"
@@ -110,6 +116,7 @@
       "id": "frontend.src.cart:removeItem",
       "kind": "function",
       "label": "removeItem",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "unverified"

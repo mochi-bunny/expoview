@@ -68,6 +68,7 @@
       "id": "backend.api.routes",
       "kind": "module",
       "label": "routes",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -78,6 +79,7 @@
       "id": "backend.api.routes:post_register",
       "kind": "function",
       "label": "post_register",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -88,6 +90,7 @@
       "id": "backend.api.routes:post_sign_in",
       "kind": "function",
       "label": "post_sign_in",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -98,6 +101,7 @@
       "id": "backend.services.customers",
       "kind": "module",
       "label": "customers",
+      "layer": "Data",
       "parent": "backend.services",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -108,6 +112,7 @@
       "id": "backend.services.customers:clean_email",
       "kind": "function",
       "label": "clean_email",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -118,6 +123,7 @@
       "id": "backend.services.customers:hash_password",
       "kind": "function",
       "label": "hash_password",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -128,6 +134,7 @@
       "id": "backend.services.customers:register",
       "kind": "function",
       "label": "register",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -138,6 +145,7 @@
       "id": "backend.services.customers:sign_in",
       "kind": "function",
       "label": "sign_in",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"

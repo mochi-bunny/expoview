@@ -24,6 +24,7 @@ from revsurf.pipeline import (
     ensure_analysis_is_current,
     record_feedback,
     refresh_review_states,
+    update_layer_map,
 )
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import git_user_name
@@ -35,6 +36,10 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 class AcceptBody(BaseModel):
     hash: str
+
+
+class LayerApproveBody(BaseModel):
+    path: str  # a layer map entry, or "*" for every proposal
 
 
 class ContestBody(BaseModel):
@@ -145,6 +150,22 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
     @app.post("/nodes/{node_id}/comments")
     def comment(node_id: str, body: CommentBody) -> Any:
         return save(node_id, "comment", body.hash, body.text)
+
+    @app.post("/layers/approve")
+    def approve_layer(body: LayerApproveBody) -> Any:
+        with lock:
+            try:
+                every = body.path == "*"
+                result = update_layer_map(
+                    config,
+                    approve=None if every else [body.path],
+                    approve_all=every,
+                    approver=author,
+                )
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=str(exc.args[0])) from exc
+            export_static_site_data(config, data_dir)
+        return {"approved": result.approved_now}
 
     app.mount("/viewer", StaticFiles(directory=VIEWER_DIR), name="viewer")
     app.mount("/data", StaticFiles(directory=data_dir), name="data")

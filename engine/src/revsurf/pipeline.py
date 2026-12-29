@@ -25,6 +25,12 @@ from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
 from revsurf.agents.prompts.sanitize import CleanCode, files_for_ai
 from revsurf.agents.roles.blind_summary import run_blind_summary
 from revsurf.agents.roles.drift_check import DriftVerdict, run_drift_check
+from revsurf.checks.layer_map import (
+    LayerView,
+    approve_layers,
+    resolve_layers,
+    update_layer_proposals,
+)
 from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import discover_and_run_tests
@@ -127,9 +133,7 @@ def _limit_to(parsed: ParseResult, only: str) -> ParseResult:
 
 
 def _parse(config: EngineConfig) -> ParseResult:
-    return parse_repository(
-        config.repo_root, excluded_dirs=config.excluded_dirs, skip_broken=True
-    )
+    return parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs, skip_broken=True)
 
 
 def _analysed_part(config: EngineConfig) -> str:
@@ -203,6 +207,11 @@ def analyse_repository(
     ought_entries = load_ought_entries(config.ought_dir)
     acceptance = load_acceptance(config.acceptance_path)
     structure_map = load_structure_map(config.structure_path)
+    # Save the layer guesses as "proposed" entries for a person to approve. Approved ones stay.
+    if update_layer_proposals(
+        config.repo_root, config.structure_path, whole.nodes.values(), whole.edges, structure_map
+    ):
+        structure_map = load_structure_map(config.structure_path)
     harness = load_harness_profile(config.harness_path)
 
     design_version = next(
@@ -503,6 +512,48 @@ def ensure_analysis_is_current(config: EngineConfig) -> None:
         analysed = {n.node_id: n.content_hash for n in db.get_graph("root")[0]}
     if analysed != {n.node_id: n.content_hash for n in parsed.nodes}:
         raise ReviewConflictError("The code changed since the last analysis. Run analyse again.")
+
+
+@dataclass(frozen=True)
+class LayerMapResult:
+    view: LayerView
+    approved_now: list[str]
+    proposals_changed: bool
+    states_refreshed: bool
+
+
+def update_layer_map(
+    config: EngineConfig,
+    approve: list[str] | None = None,
+    approve_all: bool = False,
+    approver: str = "human",
+) -> LayerMapResult:
+    """Refresh the proposed layers in structure.yaml, approve some, and report. No AI calls."""
+    project = _parse(config)
+    whole = build_graph(project.nodes, project.edges)
+    structure = load_structure_map(config.structure_path)
+    changed = update_layer_proposals(
+        config.repo_root, config.structure_path, whole.nodes.values(), whole.edges, structure
+    )
+    approved: list[str] = []
+    if approve or approve_all:
+        structure = load_structure_map(config.structure_path)
+        approved = approve_layers(
+            config.structure_path, structure, None if approve_all else approve, approver
+        )
+    structure = load_structure_map(config.structure_path)
+    view = resolve_layers(config.repo_root, whole.nodes.values(), whole.edges, structure)
+    # Approving can turn a layer-rule break into a finding, so update the states if they exist.
+    refreshed = False
+    if approved and config.index_db_path.exists():
+        try:
+            ensure_analysis_is_current(config)
+        except ReviewConflictError:
+            pass
+        else:
+            refresh_review_states(config)
+            refreshed = True
+    return LayerMapResult(view, approved, changed, refreshed)
 
 
 def refresh_review_states(config: EngineConfig) -> None:
