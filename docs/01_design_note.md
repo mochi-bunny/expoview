@@ -162,7 +162,7 @@ Earns it
 
 Earns it
 
-**Designer separate from developer.** On privilege grounds, not cognitive ones. It must be structurally unable to write code.
+**Designer separate from developer.** On privilege grounds, not cognitive ones. It must be structurally unable to write code. It works with the user before the loop starts, and learns about the code only through a read-only researcher. Its output is a design document and an SRS that the user approves.
 
 Earns it
 
@@ -191,9 +191,10 @@ When the manager hands out a piece of work, tests come first and from QA, not fr
 
 1. The manager sends the ratified design for the task to QA. QA writes acceptance tests from the design alone, with no access to the implementation or to the developer’s tests.
 2. The manager gives the developer the design, the acceptance tests, the structure map and the utility index. The acceptance tests are read-only to the developer, enforced as a capability rather than requested.
-3. The developer works until every acceptance test passes, adding its own tests for internals, edge cases and regressions where needed. These are tagged as developer tests.
-4. The developer submits the change, its own tests and the test run to the manager.
-5. The manager does not take the report on trust. It reruns the acceptance tests and the developer tests itself and runs the structure and reuse checks, reading the results rather than the summary. Passing work goes on to the review surface; failing work goes back with the failing test or the clause it breaks.
+3. The developer changes the code and writes its own tests for internals, edge cases and regressions. These are tagged as developer tests, and they are the only tests the developer runs. It may propose extra acceptance tests.
+4. Once the developer's tests pass, the manager runs each proposed acceptance test and judges it against the design. Only approved tests join QA's; the rest are returned with the reason.
+5. QA's acceptance tests run. QA never sees or runs the developer's tests. A failure goes back to the developer.
+6. The manager takes neither result on trust. It gets fresh results for both kinds of test and runs the structure and reuse checks. When both pass and the feature performs as intended, the manager concludes the loop on that feature. Otherwise the work goes back with the failing test or the clause it breaks.
 
 #### When the developer disputes a test
 
@@ -208,7 +209,7 @@ Every request and its outcome is logged against the node. Repeated disputes on t
 
 Test rule
 
-Acceptance tests come from QA and are fixed for the developer; the developer may only request changes, through the manager, and only QA revises them. Developer tests are additions, never substitutes. Work is accepted on the manager’s own test run, not on the developer’s claim that the tests pass.
+Acceptance tests come from QA and are fixed for the developer; the developer may only request changes or propose additions, through the manager, and only QA revises existing ones. The developer runs only developer tests, and QA runs only acceptance tests. Developer tests are additions, never substitutes. Work is accepted on the manager’s own test run, not on the developer’s claim that the tests pass.
 
 ### Folder structure as policy
 

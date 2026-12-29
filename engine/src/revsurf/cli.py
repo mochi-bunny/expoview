@@ -8,6 +8,7 @@ import re
 import sys
 from pathlib import Path
 
+from revsurf.agents.design import slug
 from revsurf.agents.llm import LLMError
 from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
 from revsurf.export.markdown import write_folder_summaries
@@ -20,9 +21,11 @@ from revsurf.pipeline import (
     ensure_analysis_is_current,
     record_feedback,
     refresh_review_states,
+    run_design_workflow,
     run_task_loop,
 )
 from revsurf.store.db import ReviewDatabase
+from revsurf.store.repo_files import git_user_name
 from revsurf.syntax import LanguagePackMissingError
 
 
@@ -108,6 +111,16 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Start from the beginning instead of continuing an interrupted loop",
     )
 
+    p_design = sub.add_parser(
+        "design", help="Plan features with the designer and researcher agents, before any code"
+    )
+    p_design.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_design.add_argument("--idea", default="", help="What you want to build")
+    p_design.add_argument(
+        "--name", default="", help="Name of the design. Use the same name to continue it"
+    )
+    p_design.add_argument("--provider", choices=PROVIDERS, default="anthropic", help=PROVIDER_HELP)
+
     p_serve = sub.add_parser("serve", help="Open the viewer locally and save feedback")
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_serve.add_argument("--port", type=int, default=8000)
@@ -147,6 +160,38 @@ def _part_of(root: Path, only: str) -> str:
     if not path.exists():
         raise OutsideProjectError(f"{only} does not exist in {root}.")
     return "" if path == root else path.relative_to(root).as_posix()
+
+
+def _design(args: argparse.Namespace) -> int:
+    root = args.repo.resolve()
+    if not root.is_dir():
+        print(f"error: {root} is not a folder", file=sys.stderr)
+        return 2
+
+    def ask(question: str) -> str | None:
+        try:
+            return input(question)
+        except EOFError:
+            return None
+
+    idea = args.idea.strip()
+    if not idea and not args.name:
+        idea = (ask("What would you like to build? ") or "").strip()
+        if not idea:
+            return 0
+    session = run_design_workflow(
+        EngineConfig(repo_root=root, provider=args.provider),
+        name=slug(args.name or idea),
+        idea=idea,
+        reviewer=git_user_name(root),
+        ask=ask,
+        say=lambda text: print(text, flush=True),
+        progress=lambda text: print(text, file=sys.stderr, flush=True),
+        repo_arg=str(args.repo),
+    )
+    if session.messages and session.stage != "planned":
+        print(f"To continue: revsurf design {args.repo} --name {session.name}")
+    return 0
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -271,6 +316,9 @@ def _run(args: argparse.Namespace) -> int:
             )
         )
         return 0
+
+    if args.command == "design":
+        return _design(args)
 
     if args.command == "serve":
         import uvicorn

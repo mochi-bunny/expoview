@@ -10,7 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -91,9 +91,11 @@ def _safe_env() -> dict[str, str]:
 
 
 def discover_and_run_tests(
-    repo_root: Path, commands: Mapping[str, str] | None = None
+    repo_root: Path,
+    commands: Mapping[str, str] | None = None,
+    suites: Sequence[str] = ("acceptance", "developer"),
 ) -> TestRunResult:
-    """Execute tests/acceptance and tests/developer .
+    """Execute the test files in tests/<suite> for each suite.
 
     Python tests run function by function. Test files in other languages run one by one with the
     given commands (from .review/tests.yaml), and pass if the command succeeds.
@@ -109,7 +111,7 @@ def discover_and_run_tests(
     stdout_chunks: list[str] = []
     stderr_chunks: list[str] = []
 
-    for origin in ("acceptance", "developer"):
+    for origin in suites:
         suite_dir = tests_dir / origin
         if not suite_dir.exists():
             continue
@@ -128,7 +130,7 @@ def discover_and_run_tests(
             else:
                 passed_total += 1
             coverage_items += [
-                CoverageItem(node_id=n, test_id=test_id, origin=origin, passed=not error)
+                CoverageItem(n, test_id, origin, passed=not error)  # type: ignore[arg-type]
                 for n in dict.fromkeys(marked)
             ]
         test_files = sorted(suite_dir.glob("test_*.py"))

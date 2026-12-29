@@ -72,6 +72,7 @@ The AI checks can be wrong. Read the finding before you act on it.
 | `demos/demo-repo` | Billing and ledger | `billing.retry:with_backoff` |
 | `demos/demo-repo-two` | A small online shop | `catalog.stock:reserve` |
 | `demos/demo-repo-three` | A lending library | `lending.loans:next_reader` |
+| `demos/demo-repo-four` | An online shop: JavaScript front end, Python API, TypeScript worker | `backend.services.orders:cancel_order` |
 
 Each has problems planted in it. The expected results are in `demo_seeds/`, outside the demos so
 the agents cannot read them. Look at the results before you open them.
@@ -154,6 +155,7 @@ to your `.gitignore`.
 |---|---|
 | `analyse` | Reads the code, runs the tests, writes the summaries and checks for drift |
 | `serve` | Opens the viewer on your computer and saves reviews |
+| `design` | Works out a new feature with you and writes a design document, an SRS and a plan |
 | `loop` | Runs the QA, developer and manager agents on one function |
 | `accept`, `contest`, `comment` | Records a review from the terminal |
 | `check` | Exits with an error if anything needs correction, for use in CI |
@@ -163,7 +165,7 @@ Add `--help` to any command to see its options.
 
 ## Choose the AI Provider
 
-`analyse` and `loop` take `--provider`:
+`analyse`, `design` and `loop` take `--provider`:
 
 | Provider | Needs | Models |
 |---|---|---|
@@ -191,6 +193,51 @@ Gemini and Sarvam models and prices are set in `engine/src/revsurf/config.py`. O
 may use what you send to improve its products, so use a paid key for private code. Summaries are
 regenerated when the provider changes.
 
+## Design a New Feature
+
+`design` is a conversation in the terminal. It comes before the agent loop and never changes your
+code.
+
+```bash
+cd engine
+uv run --extra dev revsurf design ../demos/demo-repo-four --provider claude-code --name wishlist
+```
+
+Two agents work with you:
+
+- **The designer** talks with you, keeps the feature list, and checks each feature against your
+  policy and approved designs. It never sees your code.
+- **The researcher** reads the code when the designer asks. It reports whether a feature already
+  exists, what adding it could break and what has to change. It cannot edit anything.
+
+1. Describe what you want, then answer the designer's questions. Say which features you agree to and
+   which to drop.
+2. Type `/draft`. The designer writes the design document and the SRS (the detailed requirements).
+3. Read `srs.md`. Ask for changes and draft again, or edit the file yourself.
+4. Type `/approve`, then `yes`. The "Behaviour to Approve" section of the SRS becomes the approved
+   design in `.review/ought/`, and the SRS goes to the manager.
+5. The manager splits it into ordered tasks, each with a `revsurf loop` command. Run them one at a
+   time, and apply each patch before you start the next.
+
+`/features` shows the list. `/quit` saves, and the same command continues later. A feature that breaks
+a rule cannot be drafted until you change the feature or the rule.
+
+Everything is saved in `.review/design/<name>/`:
+
+| File | What it is |
+|---|---|
+| `research/F1.md` | The researcher's instructions for one feature |
+| `design.md` | The design document, in plain words |
+| `srs.md` | The requirements you approve |
+| `plan.md`, `tasks.json` | The manager's tasks |
+| `session.json` | The conversation. Leave it out of git if it is private |
+
+Put rules the agents should follow in `.review/policy.md`, such as "Orders must never be deleted".
+The file is optional.
+
+The researcher can search the whole project with `claude-code` or `anthropic`. With `gemini` and
+`sarvam` it gets only the parts of the code most likely to matter.
+
 ## Agent Loop
 
 `loop` runs QA → developer → manager on one function:
@@ -200,10 +247,19 @@ cd engine
 uv run --extra dev revsurf loop billing.retry:with_backoff ../demos/demo-repo --provider claude-code
 ```
 
-After each developer try, the engine runs every test and structure check itself. A failed try goes
-straight back to the developer with the reason. The manager takes over once the checks pass or after
-3 tries. It passes the work, or explains what is wrong so a human can decide. If it rejects work that
-passed the checks, the developer uses any tries that are left.
+Each agent answers for its own tests:
+
+1. **QA** writes acceptance tests from the design. It never sees the code or the developer's tests.
+2. **The developer** changes the code, and writes and runs only its own tests in `tests/developer/`.
+   It can read QA's tests but not run or edit them, and it can propose up to 3 extra ones.
+3. **The manager** runs each proposed test and checks it against the design. Only approved ones join
+   QA's tests, as `tests/acceptance/test_proposed_*.py`.
+4. **QA's tests** run, without the developer's.
+5. **The manager** gets fresh results for both kinds of test, plus the structure checks. If the
+   feature works as designed, it ends the loop.
+
+Failed tests go straight back to the developer, up to 3 tries in total. After that, or if the design
+itself is unclear, the manager explains the problem so a human can decide.
 
 The agents work on a temporary copy, so your project is not changed. If they change anything, the
 result is saved as `.review/cache/loop-changes.patch`. Read it, then apply it from the project

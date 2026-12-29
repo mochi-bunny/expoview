@@ -8,6 +8,8 @@
 - developer_prompt receives design slice, read-only acceptance tests, structure map, and utility
   index.
 - manager_prompt receives policy, design doc, role memory, structure map, and trace summary.
+- designer and researcher prompts receive the policy, approved designs and project outline. The
+  designer never receives source code; it knows the code only through the research findings.
 - qa_memory_prompt, like qa_prompt, has NO parameter for source code, diffs or developer results.
 """
 
@@ -223,7 +225,14 @@ def developer_prompt(
         model=model or DEFAULT_MODELS["developer"],
         system_blocks=(bp1, bp2, bp3),
         task_text=focus,
-        tools=("edit_file", "list_files", "read_file", "run_tests", "write_file"),
+        tools=(
+            "edit_file",
+            "list_files",
+            "propose_qa_test",
+            "read_file",
+            "run_tests",
+            "write_file",
+        ),
     )
 
 
@@ -260,6 +269,21 @@ def manager_prompt(
         system_blocks=(bp1, bp2, bp3),
         task_text=focus,
         tools=("check_reuse", "check_structure", "read_trace", "run_tests"),
+    )
+
+
+def test_review_prompt(policy: Policy, design: DesignDoc, node_id: str, tests: str) -> BuiltPrompt:
+    """Ask the manager to judge acceptance tests that the developer proposed."""
+    role_text = f"{_load_template('test_review')}\n\n{policy.render()}"
+    return BuiltPrompt(
+        role="test_review",
+        model=DEFAULT_MODELS["manager"],
+        system_blocks=(
+            CacheBlock(text=role_text, cache_ttl=DEFAULT_CACHE_TTLS["policy"]),
+            CacheBlock(text=design.render(), cache_ttl=DEFAULT_CACHE_TTLS["design"]),
+        ),
+        task_text=f"The task is on `{node_id}`.\n\n## Proposed Tests\n{tests}",
+        tools=(),
     )
 
 
@@ -305,5 +329,99 @@ def memory_review_prompt(policy: Policy, design: DesignDoc, lessons: str) -> Bui
             CacheBlock(text=design.render(), cache_ttl=DEFAULT_CACHE_TTLS["design"]),
         ),
         task_text=f"## Proposed Lessons\n{lessons}",
+        tools=(),
+    )
+
+
+@dataclass(frozen=True)
+class ProjectContext:
+    """What the product design agents know about the project. It stays the same between turns."""
+
+    policy: str
+    designs: str
+    outline: str
+
+    def blocks(self, template: str) -> tuple[CacheBlock, ...]:
+        return (
+            CacheBlock(text=_load_template(template), cache_ttl=DEFAULT_CACHE_TTLS["policy"]),
+            CacheBlock(
+                text=(
+                    f"## Policy\n{self.policy.strip() or 'none written'}\n\n"
+                    f"## Approved Designs\n{self.designs.strip() or 'none yet'}\n\n"
+                    f"## Project Outline\n{self.outline.strip()}"
+                ),
+                cache_ttl=DEFAULT_CACHE_TTLS["design"],
+            ),
+        )
+
+
+def designer_prompt(
+    context: ProjectContext, conversation: str, features: str, findings: str, note: str = ""
+) -> BuiltPrompt:
+    """One turn of the product design conversation. The designer has no tools and sees no code."""
+    return BuiltPrompt(
+        role="designer",
+        model=DEFAULT_MODELS["designer"],
+        system_blocks=context.blocks("designer"),
+        task_text=_design_task(conversation, features, findings, note),
+        tools=(),
+    )
+
+
+def design_text_prompt(
+    kind: str,
+    context: ProjectContext,
+    conversation: str,
+    features: str,
+    findings: str,
+    note: str = "",
+) -> BuiltPrompt:
+    """Write one of the two documents: kind is "design_document" or "srs"."""
+    return BuiltPrompt(
+        role=kind,
+        model=DEFAULT_MODELS["designer"],
+        system_blocks=context.blocks(kind),
+        task_text=_design_task(conversation, features, findings, note),
+        tools=(),
+    )
+
+
+def _design_task(conversation: str, features: str, findings: str, note: str) -> str:
+    text = (
+        f"## Conversation\n{conversation.strip()}\n\n## Features\n{features.strip() or 'none yet'}"
+        f"\n\n## Research Findings\n{findings.strip() or 'none yet'}"
+    )
+    return f"{text}\n\n{note.strip()}" if note.strip() else text
+
+
+def researcher_prompt(context: ProjectContext, features: str, code: str = "") -> BuiltPrompt:
+    """Ask about features. `code` is only for providers that cannot give the agent tools."""
+    task = f"## Features\n{features.strip()}"
+    if code.strip():
+        task += f"\n\n## Code\n{code.strip()}"
+    return BuiltPrompt(
+        role="researcher",
+        model=DEFAULT_MODELS["researcher"],
+        system_blocks=context.blocks("researcher"),
+        task_text=task,
+        tools=() if code.strip() else ("find_links", "read_file", "search_code"),
+    )
+
+
+def manager_plan_prompt(policy: str, outline: str, srs: str, note: str = "") -> BuiltPrompt:
+    """Turn the approved SRS into tasks."""
+    return BuiltPrompt(
+        role="manager_plan",
+        model=DEFAULT_MODELS["manager"],
+        system_blocks=(
+            CacheBlock(
+                text=_load_template("manager_plan"), cache_ttl=DEFAULT_CACHE_TTLS["policy"]
+            ),
+            CacheBlock(
+                text=f"## Policy\n{policy.strip()}\n\n## Project Outline\n{outline.strip()}",
+                cache_ttl=DEFAULT_CACHE_TTLS["design"],
+            ),
+        ),
+        task_text=f"## Approved SRS\n{srs.strip()}\n\n{note.strip()}".strip(),
         tools=(),
     )

@@ -3,14 +3,29 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from revsurf.agents.llm import LLMClient
-from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec, manager_prompt
+from revsurf.agents.prompts.builder import (
+    DesignDoc,
+    Policy,
+    TaskSpec,
+    manager_prompt,
+    test_review_prompt,
+)
 from revsurf.agents.tracing import AgentTraceBuilder
 from revsurf.model.types import AgentRunRecord
 
 MAX_DIFF_CHARS = 20_000
+
+
+@dataclass(frozen=True)
+class TestReport:
+    """One suite's result from the engine's own run."""
+
+    passed: bool
+    text: str
 
 
 @dataclass(frozen=True)
@@ -20,12 +35,17 @@ class ManagerVerdict:
     reason: str
 
 
+def read_json(text: str) -> object:
+    """The JSON object in a reply, or None if there is no readable one."""
+    try:
+        return json.loads(text[text.find("{") : text.rfind("}") + 1])
+    except json.JSONDecodeError:
+        return None
+
+
 def _parse_verdict(text: str) -> ManagerVerdict:
     """Read the manager's JSON answer. Anything unreadable fails, because nobody approved it."""
-    try:
-        payload = json.loads(text[text.find("{") : text.rfind("}") + 1])
-    except json.JSONDecodeError:
-        payload = None
+    payload = read_json(text)
     if isinstance(payload, dict) and payload.get("verdict") in ("pass", "fail", "amendment"):
         return ManagerVerdict(
             verdict=str(payload["verdict"]),
@@ -33,6 +53,45 @@ def _parse_verdict(text: str) -> ManagerVerdict:
             reason=str(payload.get("reason") or "no reason given"),
         )
     return ManagerVerdict("fail", "none", "The manager's reply could not be read")
+
+
+def run_test_review(
+    run_id: str,
+    policy: Policy,
+    design: DesignDoc,
+    node_id: str,
+    proposals: Sequence[dict[str, str]],
+    results: Sequence[str],
+    llm: LLMClient,
+) -> tuple[list[tuple[bool, str]], AgentRunRecord]:
+    """Return (approved, reason) per proposed test. Anything not clearly approved is rejected."""
+    tests = "\n\n".join(
+        f"### Test {n}\n- The developer's reason: {p['reason']}\n- Engine run: {result}\n"
+        f"```python\n{p['code'].strip()}\n```"
+        for n, (p, result) in enumerate(zip(proposals, results, strict=True), 1)
+    )
+    prompt = test_review_prompt(policy, design, node_id, tests)
+    tracer = AgentTraceBuilder(
+        run_id=run_id,
+        role=prompt.role,
+        model=prompt.model,
+        prefix_hash=prompt.prefix_hash,
+        task_node_id=node_id,
+    )
+    for n, result in enumerate(results, 1):
+        tracer.record_tool("run_tests", {"suite": f"proposed test {n}"}, result.splitlines()[0])
+    resp = llm.complete(prompt, max_tokens=1000)
+    tracer.record_llm(resp)
+
+    payload = read_json(resp.text)
+    items = payload.get("decisions") if isinstance(payload, dict) else None
+    found = {i.get("test"): i for i in items or [] if isinstance(i, dict)}
+    decisions = []
+    for n in range(1, len(proposals) + 1):
+        item = found.get(n, {})
+        reason = " ".join(str(item.get("reason") or "no reason given").split())
+        decisions.append((item.get("decision") == "approve", reason))
+    return decisions, tracer.build()
 
 
 def run_manager_verify(
@@ -43,8 +102,9 @@ def run_manager_verify(
     utility_index_text: str,
     task: TaskSpec,
     developer_trace: AgentRunRecord,
-    tests_passed: bool,
-    test_report: str,
+    developer_tests: TestReport,
+    qa_tests: TestReport,
+    proposed_tests: str,
     changes: str,
     structure_violations: int,
     llm: LLMClient,
@@ -52,15 +112,19 @@ def run_manager_verify(
     tries: str = "1 of 1",
 ) -> tuple[ManagerVerdict, AgentRunRecord]:
     """Verify work using trace facts, independent test results, and structure checks."""
+    tests_passed = developer_tests.passed and qa_tests.passed
+    test_report = f"Developer tests: {developer_tests.text}\nQA tests: {qa_tests.text}"
     trace_lines = [
         f"agent_run_id={developer_trace.agent_run_id} role={developer_trace.role}",
-        f"tests_passed={tests_passed} structure_violations={structure_violations}",
+        f"developer_tests_passed={developer_tests.passed} qa_tests_passed={qa_tests.passed} "
+        f"structure_violations={structure_violations}",
         f"developer_tries_used={tries}",
         "tool_calls (all tries):",
     ]
     for tc in developer_trace.tool_calls:
         trace_lines.append(f"  {tc.seq}. {tc.tool}({tc.args}) -> {tc.result_ref}")
-    trace_lines += ["", "engine_test_run:", test_report, "", "actual_changes (diff):"]
+    trace_lines += ["", "engine_test_run:", test_report, ""]
+    trace_lines += ["proposed_qa_tests:", proposed_tests or "none", "", "actual_changes (diff):"]
     trace_lines.append(changes[:MAX_DIFF_CHARS] or "none: no file was changed")
     trace_summary = "\n".join(trace_lines)
 
@@ -81,7 +145,8 @@ def run_manager_verify(
         task_node_id=task.node_id,
     )
     tracer.record_tool("read_trace", {"agent_run_id": developer_trace.agent_run_id}, "loaded")
-    tracer.record_tool("run_tests", {"suite": "all"}, "pass" if tests_passed else "fail")
+    for suite, report in (("developer", developer_tests), ("qa", qa_tests)):
+        tracer.record_tool("run_tests", {"suite": suite}, "pass" if report.passed else "fail")
     tracer.record_tool(
         "check_structure",
         {"violations": structure_violations},

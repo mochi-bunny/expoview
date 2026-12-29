@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from revsurf.agents.design import DesignSession, DesignWorkflow
 from revsurf.agents.learning import MEMORY_ROLES, learn_from_loop
 from revsurf.agents.llm import make_llm_client
 from revsurf.agents.loop import LoopResult, run_delegation_loop
@@ -50,6 +51,7 @@ from revsurf.store.repo_files import (
     load_harness_profile,
     load_memory_archive,
     load_ought_entries,
+    load_policy,
     load_role_memory,
     load_structure_map,
     load_test_commands,
@@ -568,7 +570,10 @@ def run_task_loop(
         )
         policy = Policy(
             version="p1",
-            text="Acceptance tests are read-only. Never violate structure.yaml layer rules.",
+            text=(
+                "Acceptance tests are read-only. Never violate structure.yaml layer rules.\n"
+                + load_policy(config.policy_path)
+            ).strip(),
         )
         task = TaskSpec(objective=objective, node_id=node_id)
 
@@ -641,3 +646,42 @@ def run_task_loop(
                 save_role_memory(config.agents_dir, role, render_role_memory_md(memory))
             result.lessons = [asdict(d) for d in learned.decisions]
         return result
+
+
+def run_design_workflow(
+    config: EngineConfig,
+    name: str,
+    idea: str,
+    reviewer: str,
+    ask: Callable[[str], str | None],
+    say: Callable[[str], None],
+    progress: Callable[[str], None] = lambda _: None,
+    repo_arg: str = ".",
+) -> DesignSession:
+    """Run or continue a product design conversation. It never changes source code."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    llm = make_llm_client(config.provider, config.offline)
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        workflow = DesignWorkflow(
+            repo_root=config.repo_root,
+            repo_arg=repo_arg,
+            provider=config.provider,
+            design_dir=config.design_dir,
+            ought_dir=config.ought_dir,
+            name=name,
+            graph=build_graph(parsed.nodes, parsed.edges),
+            structure=load_structure_map(config.structure_path),
+            policy=load_policy(config.policy_path),
+            run_id=run.run_id if run else "r_design",
+            reviewer=reviewer,
+            llm=llm,
+            ask=ask,
+            say=say,
+            progress=progress,
+        )
+        try:
+            return workflow.run(idea)
+        finally:
+            for record in workflow.agent_runs:
+                db.save_agent_run(record)

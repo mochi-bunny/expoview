@@ -1,8 +1,16 @@
 """Deterministic QA -> developer -> manager verify loop.
 
-The engine checks every developer try itself. A failed try goes straight back to the developer.
-The manager takes over once the checks pass or the tries are used up. If it rejects work while
-tries are left, the developer continues; otherwise a human decides.
+Each agent answers for its own tests, and the engine runs them on its behalf:
+
+1. The developer runs only tests/developer. The engine reruns those and checks the structure rules.
+2. If the developer proposed acceptance tests, the manager runs and judges them first. Only approved
+   ones join tests/acceptance.
+3. QA's tests in tests/acceptance run. QA never sees or runs the developer's tests.
+4. The manager gets fresh results for both suites and ends the loop by passing the work.
+
+Failed developer or QA tests go straight back to the developer. The manager also takes over when the
+tries are used up. If it rejects work while tries are left, the developer continues; otherwise a
+human decides.
 
 LangGraph saves the state after every step. An interrupted loop continues from the next step, as
 long as the code, tests, design and task are the same; a finished one starts again. The state holds
@@ -13,6 +21,7 @@ langgraph, a small SQLite runner does the same.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import tempfile
 from collections.abc import Callable
@@ -24,12 +33,15 @@ from revsurf.agents.guards import PathGuard
 from revsurf.agents.llm import LLMClient, LLMError
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
 from revsurf.agents.roles.developer import run_developer
-from revsurf.agents.roles.manager import run_manager_verify
+from revsurf.agents.roles.manager import TestReport, run_manager_verify, run_test_review
 from revsurf.agents.roles.qa import run_qa
 from revsurf.agents.workspace import (
     Workspace,
     acceptance_tests_text,
     copy_project,
+    describe_tests,
+    run_proposed_test,
+    save_approved_test,
     save_qa_tests,
 )
 from revsurf.checks.structure import check_structure
@@ -49,7 +61,7 @@ class LoopState(TypedDict, total=False):
     max_retries: int
     qa_output: str
     dev_output: str
-    checks_ok: bool
+    checks_ok: bool  # whether the last engine check in this try passed
     feedback: str  # why the last try was not good enough
     verdict: str
     clause_id: str
@@ -60,8 +72,24 @@ class LoopState(TypedDict, total=False):
     saved: str  # JSON: changed files, agent logs and facts, so a new process can go on
 
 
-STEP_NAMES = {"qa": "QA", "develop": "the developer", "verify": "the manager"}
-_SAVED_FACTS = ("qa_file", "qa_tests", "try_failures", "try_changes", "verdicts", "node_hash")
+STEP_NAMES = {
+    "qa": "QA",
+    "develop": "the developer",
+    "review_tests": "the manager's review of proposed tests",
+    "run_qa": "QA's test run",
+    "verify": "the manager",
+}
+# Part of the fingerprint: progress saved by a loop with other steps cannot be continued.
+_LOOP_VERSION = 2
+_SAVED_FACTS = (
+    "qa_file",
+    "qa_tests",
+    "try_failures",
+    "try_changes",
+    "verdicts",
+    "node_hash",
+    "proposals",
+)
 
 
 @dataclass
@@ -82,6 +110,8 @@ class LoopResult:
     qa_tests: str = ""
     try_failures: list[dict[str, str]] = field(default_factory=list)  # per try: check -> error
     try_changes: list[str] = field(default_factory=list)  # per try: diff so far, if it failed
+    # QA tests the developer proposed, with the manager's decision on each.
+    proposals: list[dict[str, str]] = field(default_factory=list)
     verdicts: list[tuple[str, str]] = field(default_factory=list)  # per manager run
     lessons: list[dict[str, str]] = field(default_factory=list)  # memory decisions, for output
     node_hash: str = ""  # the node's code when the loop ended
@@ -95,22 +125,24 @@ def _blocking_failures(
     return {t: e for t, e in result.failures.items() if t in own or t not in already_failing}
 
 
+SUITE_NAMES = {"developer": "Developer tests", "acceptance": "QA tests"}
+
+
 @dataclass(frozen=True)
 class _Checks:
-    """What the engine itself found after a developer try."""
+    """What the engine itself found when it ran some of the tests."""
 
-    tests_passed: bool
-    report: str
+    suites: dict[str, TestReport]
     new_violations: int
     failures: dict[str, str]  # failing test or rule id -> what went wrong
     node_hash: str
 
     @property
     def ok(self) -> bool:
-        return self.tests_passed and self.new_violations == 0
+        return all(r.passed for r in self.suites.values()) and self.new_violations == 0
 
     def describe(self) -> str:
-        text = self.report
+        text = "\n".join(f"{SUITE_NAMES[s]}: {r.text}" for s, r in self.suites.items())
         if self.new_violations:
             text += f"\n{self.new_violations} new structure map violation(s)"
         return text
@@ -233,7 +265,9 @@ def _run_loop(
         return {(v.src, v.dst, v.clause_id) for v in check_structure(root, code, structure_map)[0]}
 
     # Problems that were there before the task are not the developer's to answer for.
-    already_failing = set(discover_and_run_tests(root).failures)
+    already_failing = {
+        suite: set(discover_and_run_tests(root, suites=(suite,)).failures) for suite in SUITE_NAMES
+    }
     known_violations = violations_in(graph)
     agent_runs: list[AgentRunRecord] = []
     facts = LoopResult(run_id, thread_id, verdict="", clause_id="", reason="")
@@ -243,6 +277,7 @@ def _run_loop(
         code = {p: t for p, t in workspace.original.items() if not p.startswith(".review/")}
         label = llm.model_label(DEFAULT_MODELS["qa"])
         parts = {
+            "loop": _LOOP_VERSION,
             "code": code,
             "design": design.render(),
             "policy": policy.render(),
@@ -290,9 +325,12 @@ def _run_loop(
         "fingerprint": fingerprint(),
     }
 
-    def run_checks() -> _Checks:
-        test_res = discover_and_run_tests(root)
-        blocking = _blocking_failures(test_res, already_failing, task.node_id)
+    def run_checks(*suites: str) -> _Checks:
+        found: dict[str, tuple[TestRunResult, dict[str, str]]] = {}
+        for suite in suites:
+            res = discover_and_run_tests(root, suites=(suite,))
+            found[suite] = res, _blocking_failures(res, already_failing[suite], task.node_id)
+        failures = {t: e for _, blocking in found.values() for t, e in blocking.items()}
         try:
             parsed = parse_repository(root, excluded_dirs=excluded_dirs)
             after = build_graph(parsed.nodes, parsed.edges)
@@ -300,17 +338,18 @@ def _run_loop(
             node = after.nodes.get(task.node_id)
         except SyntaxError as exc:
             new, node = set(), None
-            blocking["(syntax)"] = f"{Path(exc.filename or '').name}: {exc.msg}"
-        report = "\n".join(
-            [f"{test_res.passed} passed, {test_res.failed} failed"]
-            + [f"FAILED {test}: {error}" for test, error in sorted(blocking.items())]
-        ).replace(str(root), ".")
+            broken = {"(syntax)": f"{Path(exc.filename or '').name}: {exc.msg}"}
+            failures |= broken
+            for _, blocking in found.values():
+                blocking.update(broken)
         rules = {clause: f"{src} -> {dst} is forbidden" for src, dst, clause in sorted(new)}
         return _Checks(
-            tests_passed=not blocking,
-            report=report,
+            suites={
+                suite: TestReport(not blocking, describe_tests(res, root, blocking))
+                for suite, (res, blocking) in found.items()
+            },
             new_violations=len(new),
-            failures={t: e.replace(str(root), ".") for t, e in blocking.items()} | rules,
+            failures={t: e.replace(str(root), ".") for t, e in failures.items()} | rules,
             node_hash=node.content_hash if node else "",
         )
 
@@ -354,25 +393,16 @@ def _run_loop(
             workspace=workspace,
             guard=guard,
             llm=llm,
+            proposals=facts.proposals,
             role_memory=dev_memory,
             progress=progress,
         )
         agent_runs.append(ar)
-        checks = run_checks()
+        checks = run_checks("developer")
         facts.try_failures.append(checks.failures)
         # The final diff hides mistakes that a later try undid, so keep each failed try.
         facts.try_changes.append("" if checks.ok else workspace.diff())
-        if checks.ok:
-            progress("  engine checks: pass")
-        else:
-            left = max_retries - attempt
-            progress(
-                "  engine checks: fail, "
-                + (f"{left} left" if left else "no tries left, handing over to the manager")
-            )
-        done = list(state.get("completed_steps", []))
-        if "develop" not in done:
-            done.append("develop")
+        report_checks("developer tests and structure", checks, attempt)
         return {
             **state,
             "dev_output": dev_out,
@@ -381,13 +411,75 @@ def _run_loop(
             "feedback": ""
             if checks.ok
             else f"Your last try failed the engine's checks: {checks.describe()}",
-            "completed_steps": done,
+            "completed_steps": finished(state, "develop"),
+            "saved": save(),
+        }
+
+    def report_checks(what: str, checks: _Checks, attempt: int) -> None:
+        left = max_retries - attempt
+        after = f"{left} left" if left else "no tries left, handing over to the manager"
+        progress(f"  {what}: " + ("pass" if checks.ok else f"fail, {after}"))
+
+    def finished(state: LoopState, step: str) -> list[str]:
+        done = list(state.get("completed_steps", []))
+        return done if step in done else [*done, step]
+
+    def pending_proposals() -> list[dict[str, str]]:
+        return [p for p in facts.proposals if p["status"] == "pending"]
+
+    def describe_proposals(status: str = "") -> str:
+        return "\n".join(
+            f"- {', '.join(re.findall(r'^def (test_[^(]+)', p['code'], re.MULTILINE))}: "
+            f"{p['status']}. {p['decision']}".rstrip()
+            for p in facts.proposals
+            if status in ("", p["status"])
+        )
+
+    def step_review_tests(state: LoopState) -> LoopState:
+        progress("Manager: running and judging the QA tests the developer proposed")
+        waiting = pending_proposals()
+        results = [run_proposed_test(root, p["code"]) for p in waiting]
+        decisions, ar = run_test_review(
+            run_id=run_id,
+            policy=policy,
+            design=design,
+            node_id=task.node_id,
+            proposals=waiting,
+            results=results,
+            llm=llm,
+        )
+        agent_runs.append(ar)
+        for proposal, (approved, reason) in zip(waiting, decisions, strict=True):
+            proposal["status"] = "approved" if approved else "rejected"
+            proposal["decision"] = reason
+            if approved:
+                proposal["file"] = save_approved_test(root, task.node_id, proposal["code"])
+            progress(f"  {proposal['status']}: {reason}")
+        done = finished(state, "review_tests")
+        return {**state, "completed_steps": done, "saved": save()}
+
+    def step_run_qa(state: LoopState) -> LoopState:
+        progress("QA: running the acceptance tests")
+        checks = run_checks("acceptance")
+        report_checks("QA tests", checks, int(state.get("attempt", 0)))
+        feedback = ""
+        if not checks.ok:
+            facts.try_failures[-1] = facts.try_failures[-1] | checks.failures
+            facts.try_changes[-1] = workspace.diff()
+            feedback = f"Your last try failed the engine's checks: {checks.describe()}"
+            if rejected := describe_proposals("rejected"):
+                feedback += f"\nTests you proposed that the manager rejected:\n{rejected}"
+        return {
+            **state,
+            "checks_ok": checks.ok,
+            "feedback": feedback,
+            "completed_steps": finished(state, "run_qa"),
             "saved": save(),
         }
 
     def step_verify(state: LoopState) -> LoopState:
-        progress("Manager: rerunning every test and check")
-        checks = run_checks()
+        progress("Manager: checking the developer's and QA's test results")
+        checks = run_checks(*SUITE_NAMES)
         # Edits add up over the tries, so the manager sees every tool call and not only the last.
         tries = [r for r in agent_runs if r.role == "developer"]
         calls = [c for r in tries for c in r.tool_calls]
@@ -402,8 +494,9 @@ def _run_loop(
             utility_index_text=utility_index_text,
             task=task,
             developer_trace=dev_trace,
-            tests_passed=checks.tests_passed,
-            test_report=checks.report,
+            developer_tests=checks.suites["developer"],
+            qa_tests=checks.suites["acceptance"],
+            proposed_tests=describe_proposals(),
             changes=workspace.diff(),
             structure_violations=checks.new_violations,
             tries=f"{state.get('attempt', 0)} of {max_retries}",
@@ -414,9 +507,7 @@ def _run_loop(
         facts.verdicts.append((verdict.verdict, verdict.reason))
         facts.node_hash = checks.node_hash
         progress(f"  {verdict.verdict}: {verdict.reason}")
-        done = list(state.get("completed_steps", []))
-        if "verify" not in done:
-            done.append("verify")
+        done = finished(state, "verify")
         return {
             **state,
             "verdict": verdict.verdict,
@@ -431,6 +522,11 @@ def _run_loop(
         return int(state.get("attempt", 0)) < max_retries
 
     def route_after_develop(state: LoopState) -> str:
+        if state.get("checks_ok"):
+            return "review_tests" if pending_proposals() else "run_qa"
+        return "develop" if tries_left(state) else "verify"
+
+    def route_after_run_qa(state: LoopState) -> str:
         return "develop" if not state.get("checks_ok") and tries_left(state) else "verify"
 
     def route_after_verify(state: LoopState) -> str:
@@ -449,12 +545,20 @@ def _run_loop(
         sg = StateGraph(LoopState)
         sg.add_node("qa", step_qa)
         sg.add_node("develop", step_develop)
+        sg.add_node("review_tests", step_review_tests)
+        sg.add_node("run_qa", step_run_qa)
         sg.add_node("verify", step_verify)
         sg.add_node("human_gate", lambda s: s)
         sg.add_edge(START, "qa")
         sg.add_edge("qa", "develop")
         sg.add_conditional_edges(
-            "develop", route_after_develop, {"develop": "develop", "verify": "verify"}
+            "develop",
+            route_after_develop,
+            {s: s for s in ("develop", "review_tests", "run_qa", "verify")},
+        )
+        sg.add_edge("review_tests", "run_qa")
+        sg.add_conditional_edges(
+            "run_qa", route_after_run_qa, {"develop": "develop", "verify": "verify"}
         )
         sg.add_conditional_edges(
             "verify",
@@ -500,10 +604,18 @@ def _run_loop(
             restore(state, step)
         else:
             state, step = start, "qa"
-        steps = {"qa": step_qa, "develop": step_develop, "verify": step_verify}
+        steps = {
+            "qa": step_qa,
+            "develop": step_develop,
+            "review_tests": step_review_tests,
+            "run_qa": step_run_qa,
+            "verify": step_verify,
+        }
         routes: dict[str, Callable[[LoopState], str]] = {
             "qa": lambda _: "develop",
             "develop": route_after_develop,
+            "review_tests": lambda _: "run_qa",
+            "run_qa": route_after_run_qa,
             "verify": route_after_verify,
         }
         while step in steps:

@@ -1431,3 +1431,21 @@ def test_other_languages_can_be_analysed_and_tested(tmp_path: Path) -> None:
     states = {n["id"]: n["state"] for n in graph["nodes"]}
     assert states["web.cart:Cart.total"] == "needs_correction"
     assert states["web.tax:tax"] != "needs_correction"
+
+
+def test_calls_through_an_imported_file_and_self_are_linked(tmp_path: Path) -> None:
+    (tmp_path / "shop").mkdir()
+    (tmp_path / "shop" / "stock.py").write_text(
+        "class Shelf:\n    @staticmethod\n    def count(): ...\n\ndef reserve(): ...\n"
+    )
+    (tmp_path / "shop" / "orders.py").write_text(
+        "from shop import stock\nfrom shop.stock import Shelf\n\n"
+        "def place(log):\n    stock.reserve()\n    Shelf.count()\n    log.reserve()\n\n"
+        "class Desk:\n    def open(self):\n        self.greet()\n\n    def greet(self): ...\n"
+    )
+    calls = {(e.src_id, e.dst_id) for e in parse_repository(tmp_path).edges if e.kind == "calls"}
+    assert calls == {
+        ("shop.orders:place", "shop.stock:reserve"),
+        ("shop.orders:place", "shop.stock:Shelf.count"),
+        ("shop.orders:Desk.open", "shop.orders:Desk.greet"),
+    }

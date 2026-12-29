@@ -12,6 +12,8 @@ DEFAULT_MODELS: dict[str, str] = {
     "qa": "claude-sonnet-5-6",
     "developer": "claude-sonnet-5-6",
     "manager": "claude-sonnet-5-6",
+    "designer": "claude-sonnet-5-6",
+    "researcher": "claude-sonnet-5-6",
 }
 
 PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini", "sarvam")
@@ -205,6 +207,16 @@ class EngineConfig:
     @property
     def ought_dir(self) -> Path:
         return self.review_dir / "ought"
+
+    @property
+    def policy_path(self) -> Path:
+        """Optional product rules, written by a person."""
+        return self.review_dir / "policy.md"
+
+    @property
+    def design_dir(self) -> Path:
+        """One folder per product design conversation."""
+        return self.review_dir / "design"
 
     @property
     def agents_dir(self) -> Path:
