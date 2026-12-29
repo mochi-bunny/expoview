@@ -44,6 +44,7 @@
       "id": "backend.api.errors:ApiError",
       "kind": "class",
       "label": "ApiError",
+      "layer": "API",
       "parent": "backend.api.errors",
       "path": "backend/api/errors.py",
       "state": "unverified"
@@ -54,6 +55,7 @@
       "id": "backend.api.errors:ApiError.__init__",
       "kind": "function",
       "label": "__init__",
+      "layer": "API",
       "parent": "backend.api.errors:ApiError",
       "path": "backend/api/errors.py",
       "state": "unverified"
@@ -64,6 +66,7 @@
       "id": "backend.api.routes:current_customer",
       "kind": "function",
       "label": "current_customer",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -74,6 +77,7 @@
       "id": "backend.api.routes:get_order",
       "kind": "function",
       "label": "get_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -84,6 +88,7 @@
       "id": "backend.api.routes:handle",
       "kind": "function",
       "label": "handle",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -94,6 +99,7 @@
       "id": "backend.api.routes:post_sign_in",
       "kind": "function",
       "label": "post_sign_in",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -104,6 +110,7 @@
       "id": "backend.services.inventory:reserve",
       "kind": "function",
       "label": "reserve",
+      "layer": "Logic",
       "parent": "backend.services.inventory",
       "path": "backend/services/inventory.py",
       "state": "created"

@@ -6,6 +6,7 @@
       "id": "backend.services.payments:charge",
       "kind": "function",
       "label": "charge",
+      "layer": "Logic",
       "parent": "backend.services.payments",
       "path": "backend/services/payments.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.services.payments:refund",
       "kind": "function",
       "label": "refund",
+      "layer": "Logic",
       "parent": "backend.services.payments",
       "path": "backend/services/payments.py",
       "state": "needs_correction"

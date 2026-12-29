@@ -6,6 +6,7 @@
       "id": "worker.src.emails:buildEmail",
       "kind": "function",
       "label": "buildEmail",
+      "layer": "Background jobs",
       "parent": "worker.src.emails",
       "path": "worker/src/emails.ts",
       "state": "unverified"

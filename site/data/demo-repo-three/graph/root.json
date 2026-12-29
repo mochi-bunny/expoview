@@ -146,6 +146,7 @@
       "id": "lending",
       "kind": "module",
       "label": "lending",
+      "layer": "",
       "parent": null,
       "path": "lending/__init__.py",
       "state": "needs_correction"
@@ -156,6 +157,7 @@
       "id": "lending.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "lending",
       "path": "lending/fees.py",
       "state": "needs_correction"
@@ -166,6 +168,7 @@
       "id": "lending.fees:fee_notice",
       "kind": "function",
       "label": "fee_notice",
+      "layer": "Logic",
       "parent": "lending.fees",
       "path": "lending/fees.py",
       "state": "unverified"
@@ -176,6 +179,7 @@
       "id": "lending.fees:late_fee",
       "kind": "function",
       "label": "late_fee",
+      "layer": "Logic",
       "parent": "lending.fees",
       "path": "lending/fees.py",
       "state": "needs_correction"
@@ -186,6 +190,7 @@
       "id": "lending.loans",
       "kind": "module",
       "label": "loans",
+      "layer": "Logic",
       "parent": "lending",
       "path": "lending/loans.py",
       "state": "needs_correction"
@@ -196,6 +201,7 @@
       "id": "lending.loans:due_date",
       "kind": "function",
       "label": "due_date",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "needs_correction"
@@ -206,6 +212,7 @@
       "id": "lending.loans:lend",
       "kind": "function",
       "label": "lend",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "unverified"
@@ -216,6 +223,7 @@
       "id": "lending.loans:next_reader",
       "kind": "function",
       "label": "next_reader",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "needs_correction"
@@ -226,6 +234,7 @@
       "id": "lending.loans:renew",
       "kind": "function",
       "label": "renew",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "created"
@@ -236,6 +245,7 @@
       "id": "members",
       "kind": "module",
       "label": "members",
+      "layer": "",
       "parent": null,
       "path": "members/__init__.py",
       "state": "needs_correction"
@@ -246,6 +256,7 @@
       "id": "members.accounts",
       "kind": "module",
       "label": "accounts",
+      "layer": "Logic",
       "parent": "members",
       "path": "members/accounts.py",
       "state": "needs_correction"
@@ -256,6 +267,7 @@
       "id": "members.accounts:Member",
       "kind": "class",
       "label": "Member",
+      "layer": "Logic",
       "parent": "members.accounts",
       "path": "members/accounts.py",
       "state": "needs_correction"
@@ -266,6 +278,7 @@
       "id": "members.accounts:Member.can_borrow",
       "kind": "function",
       "label": "can_borrow",
+      "layer": "Logic",
       "parent": "members.accounts:Member",
       "path": "members/accounts.py",
       "state": "needs_correction"
@@ -276,6 +289,7 @@
       "id": "members.accounts:Member.due_dates",
       "kind": "function",
       "label": "due_dates",
+      "layer": "Logic",
       "parent": "members.accounts:Member",
       "path": "members/accounts.py",
       "state": "unverified"
@@ -286,6 +300,7 @@
       "id": "members.names",
       "kind": "module",
       "label": "names",
+      "layer": "Logic",
       "parent": "members",
       "path": "members/names.py",
       "state": "unverified"
@@ -296,6 +311,7 @@
       "id": "members.names:tidy_name",
       "kind": "function",
       "label": "tidy_name",
+      "layer": "Logic",
       "parent": "members.names",
       "path": "members/names.py",
       "state": "unverified"
@@ -306,6 +322,7 @@
       "id": "notices",
       "kind": "module",
       "label": "notices",
+      "layer": "",
       "parent": null,
       "path": "notices/__init__.py",
       "state": "needs_correction"
@@ -316,6 +333,7 @@
       "id": "notices.messages",
       "kind": "module",
       "label": "messages",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/messages.py",
       "state": "unverified"
@@ -326,6 +344,7 @@
       "id": "notices.messages:tidy_title",
       "kind": "function",
       "label": "tidy_title",
+      "layer": "Logic",
       "parent": "notices.messages",
       "path": "notices/messages.py",
       "state": "unverified"
@@ -336,6 +355,7 @@
       "id": "notices.reminders",
       "kind": "module",
       "label": "reminders",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/reminders.py",
       "state": "needs_correction"
@@ -346,6 +366,7 @@
       "id": "notices.reminders:needs_reminder",
       "kind": "function",
       "label": "needs_reminder",
+      "layer": "Logic",
       "parent": "notices.reminders",
       "path": "notices/reminders.py",
       "state": "created"
@@ -356,6 +377,7 @@
       "id": "notices.reminders:send_reminder",
       "kind": "function",
       "label": "send_reminder",
+      "layer": "Logic",
       "parent": "notices.reminders",
       "path": "notices/reminders.py",
       "state": "needs_correction"

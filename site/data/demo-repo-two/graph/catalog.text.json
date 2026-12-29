@@ -14,6 +14,7 @@
       "id": "catalog.text",
       "kind": "module",
       "label": "text",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/text.py",
       "state": "unverified"
@@ -24,6 +25,7 @@
       "id": "catalog.text:slugify",
       "kind": "function",
       "label": "slugify",
+      "layer": "Logic",
       "parent": "catalog.text",
       "path": "catalog/text.py",
       "state": "unverified"

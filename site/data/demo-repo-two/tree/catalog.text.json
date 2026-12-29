@@ -6,6 +6,7 @@
       "id": "catalog.text:slugify",
       "kind": "function",
       "label": "slugify",
+      "layer": "Logic",
       "parent": "catalog.text",
       "path": "catalog/text.py",
       "state": "unverified"

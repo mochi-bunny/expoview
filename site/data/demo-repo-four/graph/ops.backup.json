@@ -20,6 +20,7 @@
       "id": "ops.backup",
       "kind": "module",
       "label": "backup.sh",
+      "layer": "Operations",
       "parent": "ops",
       "path": "ops/backup.sh",
       "state": "needs_correction"
@@ -30,6 +31,7 @@
       "id": "ops.backup:backup_database",
       "kind": "function",
       "label": "backup_database",
+      "layer": "Operations",
       "parent": "ops.backup",
       "path": "ops/backup.sh",
       "state": "unverified"
@@ -40,6 +42,7 @@
       "id": "ops.backup:remove_old_backups",
       "kind": "function",
       "label": "remove_old_backups",
+      "layer": "Operations",
       "parent": "ops.backup",
       "path": "ops/backup.sh",
       "state": "needs_correction"

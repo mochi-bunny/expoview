@@ -6,6 +6,7 @@
       "id": "lending.fees:fee_notice",
       "kind": "function",
       "label": "fee_notice",
+      "layer": "Logic",
       "parent": "lending.fees",
       "path": "lending/fees.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "lending.fees:late_fee",
       "kind": "function",
       "label": "late_fee",
+      "layer": "Logic",
       "parent": "lending.fees",
       "path": "lending/fees.py",
       "state": "needs_correction"

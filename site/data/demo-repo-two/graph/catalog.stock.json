@@ -50,6 +50,7 @@
       "id": "cart",
       "kind": "module",
       "label": "cart",
+      "layer": "",
       "parent": null,
       "path": "cart/__init__.py",
       "state": "needs_correction"
@@ -60,6 +61,7 @@
       "id": "cart.basket",
       "kind": "module",
       "label": "basket",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -70,6 +72,7 @@
       "id": "catalog.stock",
       "kind": "module",
       "label": "stock",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/stock.py",
       "state": "needs_correction"
@@ -80,6 +83,7 @@
       "id": "catalog.stock:can_fill",
       "kind": "function",
       "label": "can_fill",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "unverified"
@@ -90,6 +94,7 @@
       "id": "catalog.stock:needs_reorder",
       "kind": "function",
       "label": "needs_reorder",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "created"
@@ -100,6 +105,7 @@
       "id": "catalog.stock:reserve",
       "kind": "function",
       "label": "reserve",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "needs_correction"
@@ -110,6 +116,7 @@
       "id": "shipping.quote",
       "kind": "module",
       "label": "quote",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/quote.py",
       "state": "needs_correction"
@@ -120,6 +127,7 @@
       "id": "shipping.quote:dispatch_note",
       "kind": "function",
       "label": "dispatch_note",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "unverified"

@@ -6,6 +6,7 @@
       "id": "frontend.src.format:formatMoney",
       "kind": "function",
       "label": "formatMoney",
+      "layer": "Front end",
       "parent": "frontend.src.format",
       "path": "frontend/src/format.js",
       "state": "unverified"

@@ -20,6 +20,7 @@
       "id": "cart.discounts",
       "kind": "module",
       "label": "discounts",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/discounts.py",
       "state": "needs_correction"
@@ -30,6 +31,7 @@
       "id": "cart.discounts:coupon_is_valid",
       "kind": "function",
       "label": "coupon_is_valid",
+      "layer": "Logic",
       "parent": "cart.discounts",
       "path": "cart/discounts.py",
       "state": "needs_correction"
@@ -40,6 +42,7 @@
       "id": "cart.discounts:loyalty_discount",
       "kind": "function",
       "label": "loyalty_discount",
+      "layer": "Logic",
       "parent": "cart.discounts",
       "path": "cart/discounts.py",
       "state": "needs_correction"

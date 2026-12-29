@@ -1,7 +1,7 @@
 {
   "acceptance": null,
   "all_states": [
-    "accepted"
+    "created"
   ],
   "content_hash": "sha256:7d2ab75ddd4fbcce84a8cbc599390daebaa4a7f5329835f28b27a955e49b5d79",
   "coverage": {
@@ -33,6 +33,6 @@
     1,
     1
   ],
-  "state": "accepted",
+  "state": "created",
   "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0029"
 }

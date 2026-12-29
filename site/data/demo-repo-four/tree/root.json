@@ -6,6 +6,7 @@
       "id": "backend",
       "kind": "module",
       "label": "backend",
+      "layer": "",
       "parent": null,
       "path": "backend/__init__.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "frontend",
       "kind": "module",
       "label": "frontend",
+      "layer": "",
       "parent": null,
       "path": "frontend",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "ops",
       "kind": "module",
       "label": "ops",
+      "layer": "",
       "parent": null,
       "path": "ops",
       "state": "needs_correction"
@@ -36,6 +39,7 @@
       "id": "worker",
       "kind": "module",
       "label": "worker",
+      "layer": "",
       "parent": null,
       "path": "worker",
       "state": "needs_correction"

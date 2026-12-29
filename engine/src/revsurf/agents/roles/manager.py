@@ -110,6 +110,7 @@ def run_manager_verify(
     llm: LLMClient,
     role_memory: str = "",
     tries: str = "1 of 1",
+    reuse_violations: int = 0,
 ) -> tuple[ManagerVerdict, AgentRunRecord]:
     """Verify work using trace facts, independent test results, and structure checks."""
     tests_passed = developer_tests.passed and qa_tests.passed
@@ -117,7 +118,7 @@ def run_manager_verify(
     trace_lines = [
         f"agent_run_id={developer_trace.agent_run_id} role={developer_trace.role}",
         f"developer_tests_passed={developer_tests.passed} qa_tests_passed={qa_tests.passed} "
-        f"structure_violations={structure_violations}",
+        f"structure_violations={structure_violations} reuse_violations={reuse_violations}",
         f"developer_tries_used={tries}",
         "tool_calls (all tries):",
     ]
@@ -152,12 +153,17 @@ def run_manager_verify(
         {"violations": structure_violations},
         "pass" if structure_violations == 0 else "fail",
     )
+    tracer.record_tool(
+        "check_reuse",
+        {"new_near_duplicates": reuse_violations},
+        "pass" if reuse_violations == 0 else "fail",
+    )
 
     resp = llm.complete(prompt, max_tokens=300)
     tracer.record_llm(resp)
 
     verdict = _parse_verdict(resp.text)
-    checks_ok = tests_passed and structure_violations == 0
+    checks_ok = tests_passed and structure_violations == 0 and reuse_violations == 0
     if checks_ok or verdict.verdict == "amendment":
         pass  # the manager decides, and may send an unclear design to a human
     elif not tests_passed:
@@ -168,10 +174,16 @@ def run_manager_verify(
             if verdict.verdict == "fail"
             else f"Engine test run failed. {test_report}",
         )
-    else:
+    elif structure_violations:
         verdict = ManagerVerdict(
             verdict="fail",
             clause_id="S-LAYER",
             reason=f"{structure_violations} structure map violation(s) found",
+        )
+    else:
+        verdict = ManagerVerdict(
+            verdict="fail",
+            clause_id="U-DRY",
+            reason=f"{reuse_violations} near-duplicate(s) of existing code added; reuse instead",
         )
     return verdict, tracer.build()

@@ -444,6 +444,68 @@ Rules: one channel per overlay, colour reserved for review state, at most two ov
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+### 4.4a Layers (built)
+
+Every file gets a layer: Front end, API, Logic, Data, Background jobs or Operations. People name
+folders as they like, so the guess rests on what the code does:
+
+1. An entry in the layer map (`layers:` in `.review/structure.yaml`, below) always wins.
+2. Evidence in the code: the file type (`.html`, `.sql`, `.sh`) and what it uses, such as a web
+   server, SQL, the browser's page, a scheduler or an email library. Library names count only when
+   imported. This alone decides most files.
+3. Words in the file's own code, such as `request` or `job`. Imports and names from other files,
+   such as `repository.insert_order` or `ApiError`, are left out, and so are web words in a file
+   that calls someone else's API. There are no Data words: only real database use counts.
+4. Folder and file names add a little.
+5. The rest are placed by their links, one file at a time, starting with the one whose neighbours
+   are best known. Used only by one layer: that layer (except Data). Used by the API and using
+   Data: Logic. Only decisions made on good evidence are passed on.
+6. Anything still unclear is Logic.
+
+Tested with every folder and most files of `demo-repo-four` renamed to meaningless names: all 23
+files land where they do with the real names. Classes and functions take their file's layer;
+folders get none. Each file records why, and the viewer shows it.
+
+**The layer map (built).** The guesses are saved, so a layer never changes without a person seeing it.
+
+1. `analyse` writes them under `layers:` in `.review/structure.yaml` as **proposed** entries, each with
+   a clause id (`L-01`…), a confidence (high: clear evidence in the code; medium: placed by links or
+   several small signs; low: no sign, so Logic) and the evidence. A folder gets one entry when all its
+   files share a layer; otherwise it is split into subfolders and files. A folder that holds an
+   approved entry is always split, so a proposal never claims a part a person placed.
+2. Only the `layers:` block is rewritten. The rest of the file and its comments stay, and nothing is
+   written when nothing changed.
+3. A person approves entries with `revsurf layers --approve <path>` or `--approve-all`, or with
+   **Approve** in the graph (`POST /layers/approve` in `serve`, the same command in VS Code). The entry
+   becomes `status: "ratified"` with `approved_by` set to their git name. A plain `path: Layer` line
+   written by hand counts as approved.
+4. Approved entries are never changed by the tool; only a person edits them. Proposed ones are
+   refreshed from the code on every `analyse`, keeping their clause ids, and new folders are proposed.
+   Files no entry covers, such as one added since the last analysis, are listed as unmapped.
+5. When results are exported or checked, each file takes the layer of the longest entry that covers
+   it, and is marked approved, proposed or unmapped. Proposed layers are explained with the tool's
+   own evidence.
+
+**Layer rules (built).** Calls and imports between layers are checked against rules, by default:
+pages must not use Data directly (`L-RULE-01`); Data must not call pages or the API (`L-RULE-02`);
+business code must not depend on pages or the API (`L-RULE-03`). `layer_rules:` in `structure.yaml`
+replaces them; `layer_rules: []` turns them off. A break between two **approved** layers is a
+structure finding with its clause id, in `analyse`, after a review, and in the manager's checks in
+the agent loop. A break that rests on a proposed layer is only shown, so a guess never makes
+something need correction. No AI is involved in any of this.
+
+- **Whole project, Layers:** one lane per layer, in that order, with a card per file. Calls between
+  functions are drawn between their files. It is the default when a project has more than one layer.
+- **One layer:** only that layer's files, grouped by folder, with "Used by" and "Uses" columns for
+  files in other layers, each labelled with its layer.
+- **Folders** groups the whole project by folder, as before.
+
+The export adds `layer` to every graph node and writes `layers.json`: each layer, its files with the
+reason, confidence and map status, how many calls and imports cross from one layer to another, the
+map's entries, the unmapped files and the rule breaks. Each layer's page in the viewer lists its map
+entries with **Approve** buttons and its rule breaks. The outline lists layers and files as trees
+that open and close.
+
 ### 4.5 Database view: schema relations
 
 **Status: planned.** This panel sits under the swimlane flow. The swimlane view itself (views such as Back-end, sections such as Databases, lanes and `flow_id`) is not specified in this document yet and has to be defined first.
@@ -543,6 +605,7 @@ The response shape matches the file layout, so the same JSON serves the VS Code 
 | GET | `/runs/<id>/events` | Progress (SSE) | Local only |
 | POST | `/nodes/<id>/accept` `{hash}` | Writes acceptance via engine | Local only |
 | POST | `/nodes/<id>/contest` `{reason}` | Marks contested | Local only |
+| POST | `/layers/approve` `{path}` | Approves a layer map entry, or every proposal with `"*"` | Local only |
 
 ### 5.2 `GET /graph?scope=billing&depth=2&edges=calls`
 
@@ -715,6 +778,7 @@ site/
     overlays/index.json
     overlays/<name>/<scope>.json
     runs/<run_id>/agents.json
+    layers.json                              each layer, its files and why, links between layers
     schema/<view>/<section>/<flow_id>.json   planned (4.5)
     source/<node_id>.json                    planned (4.6), only nodes shown in a chart
 ```
@@ -743,6 +807,7 @@ review-surface/
 │   │   ├── graph/
 │   │   │   ├── build.py         # networkx graph: contains/calls/imports
 │   │   │   ├── metrics/         # complexity, coupling, cohesion, cycles, layers, hotspots
+│   │   │   ├── layers.py        # each file's layer from its code and links; proposal grouping
 │   │   │   └── overlays.py      # overlay registry (name, channel, rollup)
 │   │   ├── state/
 │   │   │   ├── review_state.py  # computes states + precedence
@@ -752,7 +817,8 @@ review-surface/
 │   │   │   └── repo_files.py    # read/write .review/ (ought, acceptance, structure)
 │   │   ├── checks/
 │   │   │   ├── tests.py         # pytest + coverage, tags acceptance vs developer
-│   │   │   ├── structure.py     # tree diff against structure map
+│   │   │   ├── structure.py     # tree diff against structure map, plus layer rules
+│   │   │   ├── layer_map.py     # layer map: save proposals, approve, unmapped files, rule breaks
 │   │   │   └── reuse.py         # near-duplicate detection vs utility index
 │   │   ├── agents/
 │   │   │   ├── llm.py           # Anthropic client: caching, retries, rate limits

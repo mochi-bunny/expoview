@@ -86,6 +86,7 @@
       "id": "backend.api.errors",
       "kind": "module",
       "label": "errors",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/errors.py",
       "state": "unverified"
@@ -96,6 +97,7 @@
       "id": "backend.api.routes",
       "kind": "module",
       "label": "routes",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -106,6 +108,7 @@
       "id": "backend.api.routes:handle",
       "kind": "function",
       "label": "handle",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -116,6 +119,7 @@
       "id": "backend.api.server",
       "kind": "module",
       "label": "server",
+      "layer": "API",
       "parent": "backend.api",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -126,6 +130,7 @@
       "id": "backend.api.server:ShopHandler",
       "kind": "class",
       "label": "ShopHandler",
+      "layer": "API",
       "parent": "backend.api.server",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -136,6 +141,7 @@
       "id": "backend.api.server:ShopHandler.__init__",
       "kind": "function",
       "label": "__init__",
+      "layer": "API",
       "parent": "backend.api.server:ShopHandler",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -146,6 +152,7 @@
       "id": "backend.api.server:ShopHandler.answer",
       "kind": "function",
       "label": "answer",
+      "layer": "API",
       "parent": "backend.api.server:ShopHandler",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -156,6 +163,7 @@
       "id": "backend.api.server:ShopHandler.do_GET",
       "kind": "function",
       "label": "do_GET",
+      "layer": "API",
       "parent": "backend.api.server:ShopHandler",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -166,6 +174,7 @@
       "id": "backend.api.server:ShopHandler.do_POST",
       "kind": "function",
       "label": "do_POST",
+      "layer": "API",
       "parent": "backend.api.server:ShopHandler",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -176,6 +185,7 @@
       "id": "backend.api.server:main",
       "kind": "function",
       "label": "main",
+      "layer": "API",
       "parent": "backend.api.server",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -186,6 +196,7 @@
       "id": "backend.db.connection",
       "kind": "module",
       "label": "connection",
+      "layer": "Data",
       "parent": "backend.db",
       "path": "backend/db/connection.py",
       "state": "unverified"
@@ -196,6 +207,7 @@
       "id": "backend.db.connection:connect",
       "kind": "function",
       "label": "connect",
+      "layer": "Data",
       "parent": "backend.db.connection",
       "path": "backend/db/connection.py",
       "state": "unverified"

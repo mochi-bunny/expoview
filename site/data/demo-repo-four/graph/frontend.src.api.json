@@ -74,6 +74,7 @@
       "id": "frontend.src.api",
       "kind": "module",
       "label": "api.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -84,6 +85,7 @@
       "id": "frontend.src.api:loadProducts",
       "kind": "function",
       "label": "loadProducts",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -94,6 +96,7 @@
       "id": "frontend.src.api:placeOrder",
       "kind": "function",
       "label": "placeOrder",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -104,6 +107,7 @@
       "id": "frontend.src.api:register",
       "kind": "function",
       "label": "register",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -114,6 +118,7 @@
       "id": "frontend.src.api:request",
       "kind": "function",
       "label": "request",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -124,6 +129,7 @@
       "id": "frontend.src.app",
       "kind": "module",
       "label": "app.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -134,6 +140,7 @@
       "id": "frontend.src.app:checkout",
       "kind": "function",
       "label": "checkout",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -144,6 +151,7 @@
       "id": "frontend.src.app:createAccount",
       "kind": "function",
       "label": "createAccount",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -154,6 +162,7 @@
       "id": "frontend.src.app:showProducts",
       "kind": "function",
       "label": "showProducts",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"

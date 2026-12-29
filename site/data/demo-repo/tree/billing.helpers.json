@@ -6,6 +6,7 @@
       "id": "billing.helpers:round_currency",
       "kind": "function",
       "label": "round_currency",
+      "layer": "Logic",
       "parent": "billing.helpers",
       "path": "billing/helpers.py",
       "state": "unverified"

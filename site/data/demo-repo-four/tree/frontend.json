@@ -6,6 +6,7 @@
       "id": "frontend.src",
       "kind": "module",
       "label": "src",
+      "layer": "",
       "parent": "frontend",
       "path": "frontend/src",
       "state": "needs_correction"

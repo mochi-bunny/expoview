@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from revsurf.checks.layer_map import resolve_layers
 from revsurf.config import EngineConfig
 from revsurf.export.shapes import (
     AcceptanceShape,
@@ -27,10 +28,16 @@ from revsurf.export.shapes import (
     TreeResponseShape,
     node_detail_to_api_dict,
 )
+from revsurf.graph.layers import LAYER_ABOUT, ordered_layers
 from revsurf.graph.overlays import list_overlays
 from revsurf.state.review_state import summarize_coverage
 from revsurf.store.db import ReviewDatabase
-from revsurf.store.repo_files import load_acceptance, load_feedback, load_ought_entries
+from revsurf.store.repo_files import (
+    load_acceptance,
+    load_feedback,
+    load_ought_entries,
+    load_structure_map,
+)
 
 
 def _write_json(path: Path, payload: Any) -> None:
@@ -61,6 +68,10 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
         feedback_by_node: dict[str, list[dict[str, str]]] = {}
         for entry in load_feedback(config.feedback_path):
             feedback_by_node.setdefault(entry.node_id, []).append(asdict(entry))
+
+        structure = load_structure_map(config.structure_path)
+        layer_view = resolve_layers(config.repo_root, nodes, edges, structure)
+        layers = layer_view.guesses
 
         children_map: dict[str | None, list[str]] = {}
         for n in nodes:
@@ -98,6 +109,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 state=st,
                 has_children=bool(children_map.get(n.node_id)),
                 external=external,
+                layer=layers[n.node_id].layer if n.node_id in layers else "",
             )
 
         # 2. graph/root.json + one graph per package, module and class
@@ -141,6 +153,64 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 ],
             )
             _write_json(out_dir / "graph" / f"{_safe_filename(scope)}.json", sg.model_dump())
+
+        # 2b. layers.json: each layer, its files and why, and how often layers call each other
+        file_layer = {i: g for i, g in layers.items() if ":" not in i}
+        crossing: dict[tuple[str, str], int] = {}
+        for e in edges:
+            a, b = layers.get(e.src_id), layers.get(e.dst_id)
+            if e.kind in ("calls", "imports") and a and b and a.layer != b.layer:
+                crossing[(a.layer, b.layer)] = crossing.get((a.layer, b.layer), 0) + e.weight
+        layer_payload = {
+            "run_id": run.run_id,
+            "layers": [
+                {
+                    "name": name,
+                    "about": LAYER_ABOUT.get(name, "Set in structure.yaml."),
+                    "modules": [
+                        {
+                            "id": i,
+                            "reason": g.reason,
+                            "confidence": g.confidence,
+                            "status": layer_view.status.get(i, "unmapped"),
+                            "entry": layer_view.entry.get(i, ""),
+                        }
+                        for i, g in sorted(file_layer.items())
+                        if g.layer == name
+                    ],
+                }
+                for name in ordered_layers(g.layer for g in file_layer.values())
+            ],
+            "links": [{"src": a, "dst": b, "weight": w} for (a, b), w in sorted(crossing.items())],
+            # The saved layer map in structure.yaml, and what it does not cover yet.
+            "entries": [
+                {
+                    "path": key,
+                    "layer": e.layer,
+                    "status": e.status,
+                    "clause_id": e.clause_id,
+                    "confidence": e.confidence,
+                    "evidence": e.evidence,
+                    "approved_by": e.approved_by,
+                    "files": sum(v == key for v in layer_view.entry.values()),
+                }
+                for key, e in sorted(structure.layers.items())
+            ],
+            "unmapped": layer_view.unmapped,
+            "rule_breaks": [
+                {
+                    "src": b.src,
+                    "dst": b.dst,
+                    "src_layer": b.src_layer,
+                    "dst_layer": b.dst_layer,
+                    "clause_id": b.clause_id,
+                    "reason": b.reason,
+                    "approved": approved,
+                }
+                for b, approved in layer_view.breaks
+            ],
+        }
+        _write_json(out_dir / "layers.json", layer_payload)
 
         # 3. tree/root.json + per-node tree files
         nodes_by_id = {n.node_id: n for n in nodes}

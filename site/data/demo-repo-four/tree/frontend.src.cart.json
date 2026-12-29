@@ -6,6 +6,7 @@
       "id": "frontend.src.cart:addItem",
       "kind": "function",
       "label": "addItem",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "frontend.src.cart:cartTotal",
       "kind": "function",
       "label": "cartTotal",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "created"
@@ -26,6 +28,7 @@
       "id": "frontend.src.cart:removeItem",
       "kind": "function",
       "label": "removeItem",
+      "layer": "Front end",
       "parent": "frontend.src.cart",
       "path": "frontend/src/cart.js",
       "state": "unverified"

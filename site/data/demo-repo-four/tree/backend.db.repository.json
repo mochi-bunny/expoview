@@ -6,6 +6,7 @@
       "id": "backend.db.repository:add_refund",
       "kind": "function",
       "label": "add_refund",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.db.repository:change_stock",
       "kind": "function",
       "label": "change_stock",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "backend.db.repository:find_order",
       "kind": "function",
       "label": "find_order",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "backend.db.repository:find_payment",
       "kind": "function",
       "label": "find_payment",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -46,6 +50,7 @@
       "id": "backend.db.repository:find_product",
       "kind": "function",
       "label": "find_product",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -56,6 +61,7 @@
       "id": "backend.db.repository:insert_order",
       "kind": "function",
       "label": "insert_order",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -66,6 +72,7 @@
       "id": "backend.db.repository:insert_payment",
       "kind": "function",
       "label": "insert_payment",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -76,6 +83,7 @@
       "id": "backend.db.repository:list_products",
       "kind": "function",
       "label": "list_products",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"
@@ -86,6 +94,7 @@
       "id": "backend.db.repository:set_order_status",
       "kind": "function",
       "label": "set_order_status",
+      "layer": "Data",
       "parent": "backend.db.repository",
       "path": "backend/db/repository.py",
       "state": "unverified"

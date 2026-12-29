@@ -23,12 +23,18 @@
   <main class="workspace">
     <aside class="outline-pane">
       <div class="pane-title">OUTLINE</div>
+      <div id="layer-list" class="outline-list" hidden></div>
+      <div class="pane-title">FILES</div>
       <div id="outline-list" class="outline-list"></div>
     </aside>
 
     <section class="graph-pane">
       <div class="overlay-bar">
         <nav id="graph-trail" aria-label="Shown in the graph"></nav>
+        <div id="view-switch" class="view-switch" role="group" aria-label="Group the whole project by" hidden>
+          <button type="button" data-view="layers">Layers</button>
+          <button type="button" data-view="folders">Folders</button>
+        </div>
         <div class="overlay-toggles"><span class="overlay-title">Show (up to 2)</span><div id="overlay-toggles"></div></div>
         <button type="button" id="collapse-all" hidden>Close all cards</button>
         <div class="zoom-controls" role="group" aria-label="Zoom">

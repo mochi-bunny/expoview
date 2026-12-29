@@ -80,6 +80,7 @@
       "id": "worker.src",
       "kind": "module",
       "label": "src",
+      "layer": "",
       "parent": "worker",
       "path": "worker/src",
       "state": "needs_correction"
@@ -90,6 +91,7 @@
       "id": "worker.src.emails",
       "kind": "module",
       "label": "emails.ts",
+      "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/emails.ts",
       "state": "unverified"
@@ -100,6 +102,7 @@
       "id": "worker.src.emails:buildEmail",
       "kind": "function",
       "label": "buildEmail",
+      "layer": "Background jobs",
       "parent": "worker.src.emails",
       "path": "worker/src/emails.ts",
       "state": "unverified"
@@ -110,6 +113,7 @@
       "id": "worker.src.main",
       "kind": "module",
       "label": "main.ts",
+      "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/main.ts",
       "state": "unverified"
@@ -120,6 +124,7 @@
       "id": "worker.src.main:runDueJobs",
       "kind": "function",
       "label": "runDueJobs",
+      "layer": "Background jobs",
       "parent": "worker.src.main",
       "path": "worker/src/main.ts",
       "state": "unverified"
@@ -130,9 +135,10 @@
       "id": "worker.src.queue",
       "kind": "module",
       "label": "queue.ts",
+      "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/queue.ts",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,
@@ -140,6 +146,7 @@
       "id": "worker.src.queue:nextJob",
       "kind": "function",
       "label": "nextJob",
+      "layer": "Background jobs",
       "parent": "worker.src.queue",
       "path": "worker/src/queue.ts",
       "state": "created"
@@ -150,6 +157,7 @@
       "id": "worker.src.retry",
       "kind": "module",
       "label": "retry.ts",
+      "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/retry.ts",
       "state": "needs_correction"
@@ -160,6 +168,7 @@
       "id": "worker.src.retry:sendWithRetry",
       "kind": "function",
       "label": "sendWithRetry",
+      "layer": "Background jobs",
       "parent": "worker.src.retry",
       "path": "worker/src/retry.ts",
       "state": "needs_correction"
@@ -170,6 +179,7 @@
       "id": "worker.src.retry:sleep",
       "kind": "function",
       "label": "sleep",
+      "layer": "Background jobs",
       "parent": "worker.src.retry",
       "path": "worker/src/retry.ts",
       "state": "unverified"

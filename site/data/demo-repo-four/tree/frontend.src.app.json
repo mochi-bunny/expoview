@@ -6,6 +6,7 @@
       "id": "frontend.src.app:changeCart",
       "kind": "function",
       "label": "changeCart",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "frontend.src.app:checkout",
       "kind": "function",
       "label": "checkout",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "frontend.src.app:createAccount",
       "kind": "function",
       "label": "createAccount",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "frontend.src.app:find",
       "kind": "function",
       "label": "find",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -46,6 +50,7 @@
       "id": "frontend.src.app:row",
       "kind": "function",
       "label": "row",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -56,6 +61,7 @@
       "id": "frontend.src.app:say",
       "kind": "function",
       "label": "say",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -66,6 +72,7 @@
       "id": "frontend.src.app:showProducts",
       "kind": "function",
       "label": "showProducts",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"

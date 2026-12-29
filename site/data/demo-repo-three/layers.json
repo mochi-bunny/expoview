@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "approved_by": "",
+      "clause_id": "L-01",
+      "confidence": "low",
+      "evidence": "2 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 2,
+      "layer": "Logic",
+      "path": "lending",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-02",
+      "confidence": "low",
+      "evidence": "2 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 2,
+      "layer": "Logic",
+      "path": "members",
+      "status": "proposed"
+    },
+    {
+      "approved_by": "",
+      "clause_id": "L-03",
+      "confidence": "low",
+      "evidence": "2 files: no sign of pages, requests, data, jobs or scripts",
+      "files": 2,
+      "layer": "Logic",
+      "path": "notices",
+      "status": "proposed"
+    }
+  ],
+  "layers": [
+    {
+      "about": "The business rules, such as prices, orders or loans.",
+      "modules": [
+        {
+          "confidence": "low",
+          "entry": "lending",
+          "id": "lending.fees",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "lending",
+          "id": "lending.loans",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "members",
+          "id": "members.accounts",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "members",
+          "id": "members.names",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "notices",
+          "id": "notices.messages",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        },
+        {
+          "confidence": "low",
+          "entry": "notices",
+          "id": "notices.reminders",
+          "reason": "no sign of pages, requests, data, jobs or scripts",
+          "status": "proposed"
+        }
+      ],
+      "name": "Logic"
+    }
+  ],
+  "links": [],
+  "rule_breaks": [],
+  "run_id": "r_20261229_140439",
+  "unmapped": []
+}

@@ -38,6 +38,7 @@
       "id": "frontend.src.app",
       "kind": "module",
       "label": "app.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -48,6 +49,7 @@
       "id": "frontend.src.app:changeCart",
       "kind": "function",
       "label": "changeCart",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -58,6 +60,7 @@
       "id": "frontend.src.app:checkout",
       "kind": "function",
       "label": "checkout",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -68,6 +71,7 @@
       "id": "frontend.src.app:showProducts",
       "kind": "function",
       "label": "showProducts",
+      "layer": "Front end",
       "parent": "frontend.src.app",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -78,6 +82,7 @@
       "id": "frontend.src.format",
       "kind": "module",
       "label": "format.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/format.js",
       "state": "unverified"
@@ -88,6 +93,7 @@
       "id": "frontend.src.format:formatMoney",
       "kind": "function",
       "label": "formatMoney",
+      "layer": "Front end",
       "parent": "frontend.src.format",
       "path": "frontend/src/format.js",
       "state": "unverified"

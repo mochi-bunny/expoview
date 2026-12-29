@@ -6,6 +6,7 @@
       "id": "ledger.post",
       "kind": "module",
       "label": "post",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/post.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "ledger.reconcile",
       "kind": "module",
       "label": "reconcile",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/reconcile.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "ledger.utils",
       "kind": "module",
       "label": "utils",
+      "layer": "Logic",
       "parent": "ledger",
       "path": "ledger/utils.py",
       "state": "unverified"

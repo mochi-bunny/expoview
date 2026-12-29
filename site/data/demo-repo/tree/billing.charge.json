@@ -6,6 +6,7 @@
       "id": "billing.charge:run_charge",
       "kind": "function",
       "label": "run_charge",
+      "layer": "Logic",
       "parent": "billing.charge",
       "path": "billing/charge.py",
       "state": "unverified"

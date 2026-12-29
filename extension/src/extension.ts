@@ -222,6 +222,13 @@ export function activate(context: vscode.ExtensionContext): void {
   const save = (request: ReviewRequest): Promise<void> =>
     task("saving…", async () => {
       const { kind, id, text, hash } = request;
+      if (kind === "approve-layer") {
+        // id is a layer map entry, or "*" for every proposal.
+        const which = id === "*" ? ["--approve-all"] : ["--approve", id];
+        await run(["layers", workspaceRoot, ...which, `--reviewer=${await reviewer()}`]);
+        await exportAndReload();
+        return;
+      }
       // The space stops text such as "- typo" from being read as an option. The engine trims it.
       const words = kind === "accept" ? [] : [` ${text}`];
       const version = hash ? ["--hash", hash] : [];

@@ -6,6 +6,7 @@
       "id": "backend.db.connection:connect",
       "kind": "function",
       "label": "connect",
+      "layer": "Data",
       "parent": "backend.db.connection",
       "path": "backend/db/connection.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.db.connection:migrate",
       "kind": "function",
       "label": "migrate",
+      "layer": "Data",
       "parent": "backend.db.connection",
       "path": "backend/db/connection.py",
       "state": "unverified"

@@ -6,6 +6,7 @@
       "id": "frontend.src.api:loadProducts",
       "kind": "function",
       "label": "loadProducts",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "frontend.src.api:placeOrder",
       "kind": "function",
       "label": "placeOrder",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "frontend.src.api:register",
       "kind": "function",
       "label": "register",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "frontend.src.api:request",
       "kind": "function",
       "label": "request",
+      "layer": "Front end",
       "parent": "frontend.src.api",
       "path": "frontend/src/api.js",
       "state": "unverified"

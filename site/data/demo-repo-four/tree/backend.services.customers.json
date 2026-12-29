@@ -6,6 +6,7 @@
       "id": "backend.services.customers:clean_email",
       "kind": "function",
       "label": "clean_email",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.services.customers:hash_password",
       "kind": "function",
       "label": "hash_password",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "backend.services.customers:register",
       "kind": "function",
       "label": "register",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "backend.services.customers:sign_in",
       "kind": "function",
       "label": "sign_in",
+      "layer": "Data",
       "parent": "backend.services.customers",
       "path": "backend/services/customers.py",
       "state": "unverified"

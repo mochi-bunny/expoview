@@ -6,6 +6,7 @@
       "id": "ops.backup",
       "kind": "module",
       "label": "backup.sh",
+      "layer": "Operations",
       "parent": "ops",
       "path": "ops/backup.sh",
       "state": "needs_correction"

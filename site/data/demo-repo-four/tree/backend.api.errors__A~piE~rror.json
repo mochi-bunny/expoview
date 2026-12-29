@@ -6,6 +6,7 @@
       "id": "backend.api.errors:ApiError.__init__",
       "kind": "function",
       "label": "__init__",
+      "layer": "API",
       "parent": "backend.api.errors:ApiError",
       "path": "backend/api/errors.py",
       "state": "unverified"

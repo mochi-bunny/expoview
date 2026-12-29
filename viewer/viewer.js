@@ -63,7 +63,11 @@ const state = {
   activeOverlays: [],
   overlayData: new Map(),
   selectedNodeId: null,
-  focus: null, // the item the graph is limited to, or null for the whole project
+  focus: null, // the item the graph is limited to, "layer:<name>", or null for the whole project
+  view: "folders", // how the whole project is grouped: "layers" or "folders"
+  layers: null, // layers.json: each layer and its files, or null for older results
+  layerOf: new Map(), // node id -> layer name
+  expanded: new Set(), // outline rows that are open: node ids, or "L|layer" and "L|layer|id"
   zoom: 1,
   cards: new Map(), // node id -> elements of its card in the graph
   columnWidths: new Map(), // package -> width the user dragged it to
@@ -108,6 +112,13 @@ const moduleOf = (id) => id.split(":")[0];
 const isInside = (id, scope) =>
   id === scope || id.startsWith(`${scope}.`) || id.startsWith(`${scope}:`);
 const byId = (a, b) => a.id.localeCompare(b.id);
+const LAYER = "layer:";
+const layerName = (focus) => (focus?.startsWith(LAYER) ? focus.slice(LAYER.length) : null);
+// Is this node part of what the graph is limited to: one item, or one layer?
+const inFocus = (id, focus = state.focus) => {
+  const layer = layerName(focus);
+  return layer ? state.layerOf.get(id) === layer : isInside(id, focus);
+};
 
 // ---------- Main graph: packages are columns, modules are cards, functions sit inside ----------
 
@@ -395,10 +406,14 @@ function groupCard(node, parts) {
 function buildFocus(host, scope) {
   const all = state.rootNodes;
   const edges = visibleEdges(state.graph);
-  const inside = [...all.values()].filter((n) => isInside(n.id, scope)).sort(byId);
+  const layer = layerName(scope);
+  const inside = [...all.values()].filter((n) => inFocus(n.id, scope)).sort(byId);
   const files = inside.filter((n) => n.kind === "module");
-  const isFolder = files.some((n) => n.id !== scope);
-  const columnOf = columnsOf(files);
+  const isFolder = Boolean(layer) || files.some((n) => n.id !== scope);
+  // A layer's files are grouped by the folder they sit in.
+  const columnOf = layer
+    ? new Map(files.map((n) => [n.id, n.parent ?? "Files"]))
+    : columnsOf(files);
   const folders = isFolder ? [...new Set(columnOf.values())] : [];
   const columns = [];
 
@@ -453,18 +468,23 @@ function buildFocus(host, scope) {
   const outside = new Map(); // file -> { parts, balance }
   for (const e of edges) {
     const other = unitOf.has(e.src) ? e.dst : unitOf.has(e.dst) ? e.src : null;
-    if (!other || isInside(other, scope) || !all.has(other)) continue;
+    if (!other || inFocus(other, scope) || !all.has(other)) continue;
     const file = outside.get(moduleOf(other)) ?? { parts: new Set(), balance: 0 };
     if (other !== moduleOf(other)) file.parts.add(other);
     file.balance += other === e.src ? 1 : -1;
     outside.set(moduleOf(other), file);
   }
+  // Outside a layer, say which layer each neighbour belongs to.
+  const named = (id) => {
+    const n = all.get(id);
+    return layer && state.layerOf.has(id) ? { ...n, label: `${n.label} · ${state.layerOf.get(id)}` } : n;
+  };
   const outsideColumn = (title, wanted) => {
     const cards = [...outside]
       .filter(([, file]) => wanted(file.balance))
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([id, file]) => {
-        const card = groupCard(all.get(id), [...file.parts].sort().map((p) => all.get(p)));
+        const card = groupCard(named(id), [...file.parts].sort().map((p) => all.get(p)));
         card.classList.add("outside");
         return card;
       });
@@ -484,10 +504,127 @@ function buildFocus(host, scope) {
   }
 }
 
+// ---------- Layers: Front end, API, Logic, Data, Background jobs, Operations ----------
+
+// The most urgent state in a layer, in the engine's order (BADGES lists them that way).
+function layerState(name) {
+  const found = new Set(
+    [...state.rootNodes.values()].filter((n) => state.layerOf.get(n.id) === name).map((n) => n.state)
+  );
+  return Object.keys(BADGES).find((s) => found.has(s)) ?? "unverified";
+}
+
+const fileName = (n) => (n.path ? n.path.split("/").pop() : n.label);
+
+// The whole project as one lane per layer, with a card for each file. Lines join files.
+function buildLayerOverview(host) {
+  for (const l of state.layers.layers) {
+    const column = document.createElement("div");
+    column.className = "column lane";
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "lane-head";
+    const worst = layerState(l.name);
+    head.innerHTML =
+      '<span class="lane-name"></span><span class="badge"></span><span class="lane-about"></span>';
+    head.querySelector(".lane-name").textContent = l.name;
+    head.querySelector(".badge").className = `badge ${worst}`;
+    head.querySelector(".badge").textContent = BADGES[worst] || "?";
+    head.querySelector(".lane-about").textContent =
+      `${l.modules.length} file${l.modules.length === 1 ? "" : "s"} · ${l.about}`;
+    head.title = `Show only the ${l.name} layer`;
+    head.onclick = () => showTopic(`${LAYER}${l.name}`);
+    column.append(head);
+    for (const m of l.modules) {
+      const n = state.rootNodes.get(m.id);
+      if (n) column.append(makeCard({ ...n, label: fileName(n) }, "module"));
+    }
+    column.append(columnResizer(column, `${LAYER}${l.name}`));
+    host.append(column);
+  }
+}
+
+// In the layer overview only files have cards, so calls between functions join their files.
+function overviewEdges(edges) {
+  if (state.focus || state.view !== "layers" || !state.layers) return edges;
+  const out = new Map();
+  for (const e of edges) {
+    const src = moduleOf(e.src);
+    const dst = moduleOf(e.dst);
+    const key = `${src}->${dst}`;
+    if (src === dst || (out.has(key) && out.get(key).kind === "calls")) continue;
+    out.set(key, { ...e, src, dst });
+  }
+  return [...out.values()];
+}
+
+// The side panel for a layer: what it is for, its files and why each is there.
+function showLayerDetails(name) {
+  state.selectedNodeId = null;
+  renderOutline();
+  renderGraph();
+  const layer = state.layers.layers.find((l) => l.name === name);
+  const pane = document.getElementById("inspector-content");
+  if (!layer) return;
+  const worst = layerState(name);
+  const counts = {};
+  for (const n of state.rootNodes.values()) {
+    if (state.layerOf.get(n.id) === name) counts[n.state] = (counts[n.state] ?? 0) + 1;
+  }
+  const links = (side) =>
+    state.layers.links
+      .filter((l) => l[side] === name)
+      .map((l) => {
+        const other = side === "src" ? l.dst : l.src;
+        return `<li><button type="button" class="link" data-layer="${escapeHtml(other)}">${escapeHtml(other)}</button> · ${l.weight} link${l.weight === 1 ? "" : "s"}</li>`;
+      })
+      .join("");
+  const uses = links("src");
+  const usedBy = links("dst");
+  const files = layer.modules
+    .map((m) => {
+      const n = state.rootNodes.get(m.id);
+      if (!n) return "";
+      const tag = m.status && m.status !== "ratified" ? ` <span class="map-tag ${m.status}">${MAP_LABEL[m.status]}</span>` : "";
+      return `<li><span class="badge ${n.state}">${BADGES[n.state] || "?"}</span> <button type="button" class="link" data-node="${escapeHtml(n.id)}">${escapeHtml(n.path || n.id)}</button>${tag}<div class="muted">${escapeHtml(m.reason)}</div></li>`;
+    })
+    .join("");
+  pane.className = "";
+  pane.innerHTML = `
+    <header class="node-head">
+      <div class="node-kind">layer</div>
+      <h2>${escapeHtml(name)}</h2>
+      <div class="meta">${escapeHtml(layer.about)}</div>
+      <div class="state-line"><span class="badge ${worst}">${BADGES[worst] || "?"}</span>
+        ${Object.entries(counts)
+          .map(([s, c]) => `${c} ${escapeHtml((STATE_LABEL[s] || s).toLowerCase())}`)
+          .join(" · ")}</div>
+    </header>
+    ${uses ? `<section class="card"><h3>Uses</h3><ul class="plain">${uses}</ul></section>` : ""}
+    ${usedBy ? `<section class="card"><h3>Used by</h3><ul class="plain">${usedBy}</ul></section>` : ""}
+    ${layerMapHtml(name)}
+    ${layerBreaksHtml(name)}
+    <section class="card"><h3>Files <span>and why they are in this layer</span></h3><ul class="plain layer-files">${files}</ul></section>
+  `;
+  wireApproveButtons(pane, () => showLayerDetails(name));
+  document.querySelector(".inspector-pane").scrollTop = 0;
+  for (const b of pane.querySelectorAll("[data-node]")) b.onclick = () => showTopic(b.dataset.node);
+  for (const b of pane.querySelectorAll("[data-layer]")) b.onclick = () => showTopic(`${LAYER}${b.dataset.layer}`);
+}
+
 function renderTrail() {
   const trail = document.getElementById("graph-trail");
   const path = [];
   for (let n = state.rootNodes.get(state.focus); n; n = state.rootNodes.get(n.parent)) path.unshift(n);
+  // In the layers view, a file is reached through its layer rather than its folders.
+  const layer = layerName(state.focus) ?? (state.view === "layers" ? state.layerOf.get(state.focus) : null);
+  if (layer) {
+    const fileAt = path.findIndex((n) => n.kind === "module" && state.layerOf.has(n.id));
+    path.splice(0, fileAt < 0 ? path.length : fileAt, { id: `${LAYER}${layer}`, label: `${layer} layer` });
+  }
+  const sw = document.getElementById("view-switch");
+  sw.hidden = Boolean(state.focus) || !state.layers;
+  for (const b of sw.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.view === state.view);
   trail.innerHTML = "";
   for (const n of [null, ...path]) {
     if (n) trail.append(Object.assign(document.createElement("span"), { textContent: "›" }));
@@ -501,13 +638,14 @@ function renderTrail() {
   }
 }
 
-// Limits the graph to one item, or shows the whole project again.
+// Limits the graph to one item or one layer, or shows the whole project again.
 async function showTopic(id) {
   state.focus = id;
   state.zoom = 1;
   showGraph();
-  if (!id) return applyZoom();
+  if (!id) return state.view === "layers" && state.layers ? fitWidth(0.6) : applyZoom();
   fitWidth();
+  if (layerName(id)) return showLayerDetails(layerName(id));
   if (state.rootNodes.get(id).kind === "function") await toggleCard(id);
   else await selectNode(id);
 }
@@ -525,6 +663,7 @@ function buildGraph() {
   state.cards = new Map();
   renderTrail();
   if (state.focus) return buildFocus(host, state.focus);
+  if (state.view === "layers" && state.layers) return buildLayerOverview(host);
   const nodes = [...state.graph.nodes].sort(byId);
   const columnOf = columnsOf(nodes);
   for (const pkg of [...new Set(columnOf.values())]) {
@@ -610,13 +749,13 @@ function drawEdges() {
   // Selecting the whole topic would highlight every line, which highlights nothing.
   const sel = state.selectedNodeId === state.focus ? null : state.selectedNodeId;
   const touchesSelection = (e) => sel && (isInside(e.src, sel) || isInside(e.dst, sel));
-  const edges = visibleEdges(state.graph, new Set([...cycles, ...layers]));
+  const edges = overviewEdges(visibleEdges(state.graph, new Set([...cycles, ...layers])));
   const anySelected = edges.some(touchesSelection);
   for (const e of edges) {
     const a = box(e.src);
     const b = box(e.dst);
     if (!a || !b) continue;
-    if (state.focus && !isInside(e.src, state.focus) && !isInside(e.dst, state.focus)) continue;
+    if (state.focus && !inFocus(e.src) && !inFocus(e.dst)) continue;
     const key = `${e.src}->${e.dst}`;
     // These findings are about whole files. Mark the calls when a file has no card of its own.
     const files = `${moduleOf(e.src)}->${moduleOf(e.dst)}`;
@@ -706,11 +845,11 @@ function zoomToFit() {
 }
 
 // Shrinks a wide graph a little, but never so far that the text is hard to read.
-function fitWidth() {
+function fitWidth(least = 0.75) {
   const stage = document.querySelector(".graph-stage");
   const canvas = document.getElementById("graph-canvas");
   const pad = parseFloat(getComputedStyle(stage).paddingLeft) * 2;
-  zoomTo(Math.min(1, Math.max(0.75, (stage.clientWidth - pad) / canvas.offsetWidth)));
+  zoomTo(Math.min(1, Math.max(least, (stage.clientWidth - pad) / canvas.offsetWidth)));
   stage.scrollTo(0, 0);
 }
 
@@ -806,26 +945,215 @@ async function toggleCard(nodeId) {
 
 // ---------- Outline ----------
 
+function renderLayerList() {
+  const list = document.getElementById("layer-list");
+  list.hidden = !state.layers;
+  if (!state.layers) return;
+  list.innerHTML = '<div class="pane-title">LAYERS</div>';
+  const focusLayer = layerName(state.focus) ?? (state.view === "layers" ? state.layerOf.get(state.focus) : null);
+  if (focusLayer) state.expanded.add(`L|${focusLayer}`);
+  for (const l of state.layers.layers) {
+    const id = `${LAYER}${l.name}`;
+    const key = `L|${l.name}`;
+    const files = l.modules.map((m) => state.rootNodes.get(m.id)).filter(Boolean);
+    outlineRow(list, {
+      key,
+      label: `${l.name} (${l.modules.length})`,
+      kind: "module",
+      state: layerState(l.name),
+      title: l.about,
+      depth: 0,
+      open: files.length > 0,
+      active: state.focus === id,
+      onSelect: () => showTopic(id),
+    });
+    if (!state.expanded.has(key)) continue;
+    // Files show their path, because a layer can mix folders, minus the folders they all share.
+    const paths = files.map((n) => n.path || n.label);
+    let shared = paths.length > 1 ? paths[0].slice(0, paths[0].lastIndexOf("/") + 1) : "";
+    while (shared && !paths.every((p) => p.startsWith(shared))) {
+      shared = shared.slice(0, shared.slice(0, -1).lastIndexOf("/") + 1);
+    }
+    if (shared) {
+      const note = document.createElement("div");
+      note.className = "outline-folder";
+      note.style.paddingLeft = "32px";
+      note.textContent = shared;
+      list.append(note);
+    }
+    for (const [i, n] of files.entries()) outlineNode(list, n, 1, `${key}|`, paths[i].slice(shared.length));
+  }
+  const entries = state.layers.entries || [];
+  const waiting = entries.filter((e) => e.status === "proposed").length;
+  if (entries.length) {
+    const note = document.createElement("div");
+    note.className = "map-summary";
+    note.innerHTML = waiting
+      ? `<span class="map-tag proposed">${waiting} to approve</span> of ${entries.length} map entries${
+          state.session.writable ? ' <button type="button" class="link" data-approve="*">Approve all</button>' : ""
+        }`
+      : `Layer map: all ${entries.length} entries approved`;
+    if (state.layers.unmapped?.length) note.innerHTML += ` · ${state.layers.unmapped.length} not in the map`;
+    list.append(note);
+    wireApproveButtons(note, () => {});
+  }
+}
+
+// ---------- Layer map: proposed entries a person approves ----------
+
+const MAP_LABEL = { ratified: "approved", proposed: "proposed", unmapped: "not in the map" };
+
+function layerMapHtml(name) {
+  const entries = (state.layers.entries || []).filter((e) => e.layer === name);
+  if (!entries.length) return "";
+  const rows = entries
+    .map((e) => {
+      const who = e.status === "ratified"
+        ? `<span class="map-tag ratified">approved${e.approved_by ? ` by ${escapeHtml(e.approved_by)}` : ""}</span>`
+        : `<span class="map-tag proposed">proposed · ${escapeHtml(e.confidence || "?")} confidence</span>${
+            state.session.writable ? ` <button type="button" class="link" data-approve="${escapeHtml(e.path)}">Approve</button>` : ""
+          }`;
+      const why = e.status === "proposed" && e.evidence ? `<div class="muted">${escapeHtml(e.evidence)}</div>` : "";
+      return `<li><code>${escapeHtml(e.path)}</code> <span class="muted">${escapeHtml(e.clause_id)} · ${e.files} file${e.files === 1 ? "" : "s"}</span> ${who}${why}</li>`;
+    })
+    .join("");
+  const waiting = entries.some((e) => e.status === "proposed");
+  return `<section class="card"><h3>Layer map <span>saved in .review/structure.yaml</span></h3><ul class="plain layer-files">${rows}</ul>
+    <div class="muted">${
+      waiting
+        ? "Proposed entries are the tool's guesses. Approve them, or edit them in <code>.review/structure.yaml</code> first. Approved entries are never changed by the tool."
+        : "To move a folder or file to another layer, edit its entry in <code>.review/structure.yaml</code>."
+    }</div></section>`;
+}
+
+function layerBreaksHtml(name) {
+  const breaks = (state.layers.rule_breaks || []).filter((b) => b.src_layer === name || b.dst_layer === name);
+  if (!breaks.length) return "";
+  const rows = breaks
+    .map(
+      (b) => `<li><strong>${escapeHtml(b.clause_id)}</strong> ${escapeHtml(b.reason)}.
+        <button type="button" class="link" data-node="${escapeHtml(b.src)}">${escapeHtml(b.src)}</button> → <button type="button" class="link" data-node="${escapeHtml(b.dst)}">${escapeHtml(b.dst)}</button>
+        <div class="muted">${b.approved ? "Both layers are approved, so this is a finding." : "Becomes a finding once both layers are approved."}</div></li>`
+    )
+    .join("");
+  return `<section class="card"><h3>Layer rules broken</h3><ul class="plain layer-files">${rows}</ul></section>`;
+}
+
+/** Approve a map entry ("*" for all), then load the new map without closing anything. */
+function wireApproveButtons(host, after) {
+  for (const b of host.querySelectorAll("[data-approve]")) {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        if (vscode) {
+          // The extension saves, exports and reloads the page.
+          await saveInVsCode({ type: "review", kind: "approve-layer", id: b.dataset.approve, text: "" });
+          return;
+        }
+        const res = await fetch("../layers/approve", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-review-surface": "1" },
+          body: JSON.stringify({ path: b.dataset.approve }),
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Could not save.");
+        const { root } = await loadRun();
+        state.layers = await fetchJson("layers.json");
+        state.layerOf = new Map(root.nodes.filter((n) => n.layer).map((n) => [n.id, n.layer]));
+        renderOutline();
+        renderGraph();
+        after();
+      } catch (err) {
+        b.disabled = false;
+        b.textContent = err.message || "Could not save.";
+      }
+    };
+  }
+}
+
+function childrenOf(id) {
+  return [...state.rootNodes.values()].filter((n) => n.parent === id).sort(byId);
+}
+
+/** One outline row. Rows with children have an arrow: click it to open or close the row, or
+ * click the name to show that part, which also opens it. */
+function outlineRow(list, { key, label: text, kind, state: st, title, depth, open, active, onSelect }) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = `outline-item ${kind}${active ? " active" : ""}`;
+  item.style.paddingLeft = `${4 + depth * 14}px`;
+  item.title = title;
+  item.dataset.key = key;
+  const isOpen = state.expanded.has(key);
+  if (open) item.setAttribute("aria-expanded", String(isOpen));
+  const caret = document.createElement("span");
+  caret.className = `outline-caret${open ? "" : " none"}`;
+  caret.textContent = open ? (isOpen ? "▾" : "▸") : "";
+  caret.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span");
+  label.className = "outline-label";
+  label.textContent = text;
+  const badge = document.createElement("span");
+  badge.className = `badge ${st}`;
+  badge.textContent = BADGES[st] || "?";
+  item.append(caret, label, badge);
+  caret.onclick = (ev) => {
+    ev.stopPropagation();
+    toggleRow(key);
+  };
+  item.onclick = () => {
+    if (open) state.expanded.add(key);
+    onSelect();
+  };
+  item.onkeydown = (ev) => {
+    if (!open) return;
+    if (ev.key === "ArrowRight" && !isOpen) toggleRow(key);
+    else if (ev.key === "ArrowLeft" && isOpen) toggleRow(key);
+    else return;
+    ev.preventDefault();
+  };
+  list.append(item);
+}
+
+function toggleRow(key) {
+  if (state.expanded.has(key)) state.expanded.delete(key);
+  else state.expanded.add(key);
+  renderOutline();
+  // Keep the keyboard where it was.
+  const rows = document.querySelectorAll(".outline-item[aria-expanded]");
+  for (const r of rows) if (r.dataset.key === key) r.focus();
+}
+
+/** A node and, if it is open, everything under it. `prefix` keeps the layer tree separate. */
+function outlineNode(list, n, depth, prefix = "", label = n.label) {
+  const key = `${prefix}${n.id}`;
+  const kids = childrenOf(n.id);
+  outlineRow(list, {
+    key,
+    label,
+    kind: n.kind,
+    state: n.state,
+    title: `${n.id}: ${STATE_LABEL[n.state] || n.state}`,
+    depth,
+    open: kids.length > 0,
+    active: state.selectedNodeId === n.id,
+    onSelect: () => showTopic(n.id),
+  });
+  if (!state.expanded.has(key)) return;
+  for (const k of kids) outlineNode(list, k, depth + 1, prefix);
+}
+
 function renderOutline() {
+  // Open the rows above whatever is shown, so it can be seen in the outline.
+  for (const id of [state.focus, state.selectedNodeId]) {
+    for (let n = state.rootNodes.get(state.rootNodes.get(id)?.parent); n; n = state.rootNodes.get(n.parent)) {
+      state.expanded.add(n.id);
+    }
+  }
+  renderLayerList();
   const list = document.getElementById("outline-list");
   list.innerHTML = "";
-  for (const n of [...state.rootNodes.values()].sort(byId)) {
-    const depth = n.id.split(/[.:]/).length - 1;
-    const item = document.createElement("button");
-    item.type = "button";
-    item.className = `outline-item ${n.kind}${state.selectedNodeId === n.id ? " active" : ""}`;
-    item.style.paddingLeft = `${8 + depth * 14}px`;
-    item.title = `${n.id}: ${STATE_LABEL[n.state] || n.state}`;
-    const label = document.createElement("span");
-    label.className = "outline-label";
-    label.textContent = n.label;
-    const badge = document.createElement("span");
-    badge.className = `badge ${n.state}`;
-    badge.textContent = BADGES[n.state] || "?";
-    item.append(label, badge);
-    item.onclick = () => showTopic(n.id);
-    list.append(item);
-  }
+  const top = [...state.rootNodes.values()].filter((n) => !state.rootNodes.has(n.parent)).sort(byId);
+  for (const n of top) outlineNode(list, n, 0);
 }
 
 function renderOverlayToggles() {
@@ -1265,6 +1593,13 @@ async function selectNode(nodeId) {
       : `${detail.path}:${detail.span[0]}-${detail.span[1]}`;
 
   const review = reviewHtml(detail, { history: true });
+  const layer = state.layerOf.get(detail.id);
+  const why = state.layers?.layers
+    .flatMap((l) => l.modules)
+    .find((m) => m.id === moduleOf(detail.id))?.reason;
+  const layerLine = layer
+    ? `<div class="meta">Layer: <button type="button" class="link" data-layer="${escapeHtml(layer)}">${escapeHtml(layer)}</button>${why ? ` · ${escapeHtml(why)}` : ""}</div>`
+    : "";
 
   pane.className = "";
   pane.innerHTML = `
@@ -1272,6 +1607,7 @@ async function selectNode(nodeId) {
       <div class="node-kind">${isPackage ? "package" : escapeHtml(detail.kind)}</div>
       <h2>${escapeHtml(detail.label.split(/[.:]/).pop())}</h2>
       <div class="meta">${escapeHtml(place)}</div>
+      ${layerLine}
       <div class="state-line"><span class="badge ${detail.state}">${BADGES[detail.state] || "?"}</span>
         ${escapeHtml(STATE_LABEL[detail.state] || detail.state)}</div>
       ${rolledUpHtml(detail)}
@@ -1292,6 +1628,7 @@ async function selectNode(nodeId) {
   `;
   document.querySelector(".inspector-pane").scrollTop = 0;
   for (const b of pane.querySelectorAll("[data-node]")) b.onclick = () => openLinked(b.dataset.node);
+  for (const b of pane.querySelectorAll("[data-layer]")) b.onclick = () => showTopic(`${LAYER}${b.dataset.layer}`);
   if (review) bindReview(document.getElementById("review-card"), detail);
   if (scopeGraph) {
     const card = document.getElementById("connections-card");
@@ -1369,6 +1706,17 @@ async function init() {
 
   await chooseProject();
   const { run, root } = await loadRun();
+  state.layers = await fetchJson("layers.json").catch(() => null);
+  state.layerOf = new Map(root.nodes.filter((n) => n.layer).map((n) => [n.id, n.layer]));
+  if (!state.layerOf.size) state.layers = null; // results from before layers existed
+  // Layers say more than folders once a project has more than one.
+  state.view = state.layers?.layers.length > 1 ? "layers" : "folders";
+  for (const b of document.querySelectorAll("#view-switch button")) {
+    b.onclick = () => {
+      state.view = b.dataset.view;
+      showTopic(null);
+    };
+  }
   state.overlaysRegistry = await fetchJson("overlays/index.json");
   state.session = vscode
     ? { writable: true, reviewer: document.body.dataset.reviewer }
@@ -1393,6 +1741,7 @@ async function init() {
   renderOverlayToggles();
   state.graph = root;
   showGraph();
+  if (state.view === "layers" && state.layers) fitWidth(0.6);
   // Open on the first function that needs attention.
   const first = root.nodes
     .filter((n) => n.kind === "function")

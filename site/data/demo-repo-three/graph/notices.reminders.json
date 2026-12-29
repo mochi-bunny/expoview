@@ -20,6 +20,7 @@
       "id": "notices.reminders",
       "kind": "module",
       "label": "reminders",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/reminders.py",
       "state": "needs_correction"
@@ -30,6 +31,7 @@
       "id": "notices.reminders:needs_reminder",
       "kind": "function",
       "label": "needs_reminder",
+      "layer": "Logic",
       "parent": "notices.reminders",
       "path": "notices/reminders.py",
       "state": "created"
@@ -40,6 +42,7 @@
       "id": "notices.reminders:send_reminder",
       "kind": "function",
       "label": "send_reminder",
+      "layer": "Logic",
       "parent": "notices.reminders",
       "path": "notices/reminders.py",
       "state": "needs_correction"

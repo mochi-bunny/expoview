@@ -6,6 +6,7 @@
       "id": "backend.api",
       "kind": "module",
       "label": "api",
+      "layer": "",
       "parent": "backend",
       "path": "backend/api/__init__.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "backend.db",
       "kind": "module",
       "label": "db",
+      "layer": "",
       "parent": "backend",
       "path": "backend/db/__init__.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "backend.services",
       "kind": "module",
       "label": "services",
+      "layer": "",
       "parent": "backend",
       "path": "backend/services/__init__.py",
       "state": "needs_correction"

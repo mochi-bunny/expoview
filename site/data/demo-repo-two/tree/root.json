@@ -6,6 +6,7 @@
       "id": "cart",
       "kind": "module",
       "label": "cart",
+      "layer": "",
       "parent": null,
       "path": "cart/__init__.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "catalog",
       "kind": "module",
       "label": "catalog",
+      "layer": "",
       "parent": null,
       "path": "catalog/__init__.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "shipping",
       "kind": "module",
       "label": "shipping",
+      "layer": "",
       "parent": null,
       "path": "shipping/__init__.py",
       "state": "needs_correction"

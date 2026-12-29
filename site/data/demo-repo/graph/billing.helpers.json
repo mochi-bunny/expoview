@@ -26,6 +26,7 @@
       "id": "billing.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -36,6 +37,7 @@
       "id": "billing.fees:compute_fee",
       "kind": "function",
       "label": "compute_fee",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "created"
@@ -46,6 +48,7 @@
       "id": "billing.helpers",
       "kind": "module",
       "label": "helpers",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/helpers.py",
       "state": "unverified"
@@ -56,6 +59,7 @@
       "id": "billing.helpers:round_currency",
       "kind": "function",
       "label": "round_currency",
+      "layer": "Logic",
       "parent": "billing.helpers",
       "path": "billing/helpers.py",
       "state": "unverified"

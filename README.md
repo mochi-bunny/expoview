@@ -9,11 +9,15 @@ A review tool for AI-generated code in Python and about 80 other languages. For 
 Where they disagree is the finding. This catches code that passes its own tests but does not follow
 the design.
 
+**Use it in VS Code:** install
+[Review Surface from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MeghaManoj.review-surface).
+See [VS Code Extension](#vs-code-extension). The steps below run it from the terminal instead.
+
 ## Quick Start
 
 You need:
 
-- Python 3.11 or later and [uv](https://docs.astral.sh/uv/)
+- Python 3.11 or later, and [uv](https://docs.astral.sh/uv/) or pip
 - One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, or an API
   key for Gemini, Anthropic or Sarvam
 - Node.js and VS Code, only for the extension
@@ -24,6 +28,16 @@ You need:
 cd engine
 uv sync --extra dev
 ```
+
+Without uv, use pip and the pinned versions in `engine/requirements.txt` instead:
+
+```bash
+cd engine
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt        # or requirements-dev.txt, to also run the tests
+```
+
+Then type `revsurf` where the commands below say `uv run --extra dev revsurf`.
 
 **2. Analyse a demo.** This one uses your Claude Code login. To use an API key instead, see
 [Choose the AI Provider](#choose-the-ai-provider).
@@ -55,13 +69,13 @@ step 2. The summaries are then placeholders, not real AI output.
 
 | Mark | State | Meaning |
 |---|---|---|
-| `!` | Needs correction | It differs from its design, fails an acceptance test or breaks a structure rule |
+| `!` | Needs correction | It differs from its design, fails an acceptance test, or breaks a structure or layer rule |
 | `?` | Unverified | No acceptance test covers it |
 | `C` | Contested | A reviewer disagrees with it |
 | `A` | New | No problems found, but nobody has accepted it yet |
 | `M` | Edited | It changed after someone accepted it |
 | `S` | Stale | Something it uses changed after it was accepted |
-| `✓` | Accepted | A reviewer agreed with this exact version |
+| `✓` | Accepted | A reviewer agreed with this exact version. A file or folder is accepted when a reviewer accepted it, or everything inside it was accepted |
 
 The AI checks can be wrong. Read the finding before you act on it.
 
@@ -117,7 +131,51 @@ forbidden_imports:
     to: "admin"
     clause_id: "S-LAYER-01"
     reason: "The shop must not depend on admin code"
+layers:                  # written by analyse as "proposed"; see Layers below
+  "shop/web":
+    layer: "Front end"
+    status: "proposed"
+    clause_id: "L-01"
+    confidence: "high"
+    evidence: "3 files: the code changes the web page"
+  "shop/jobs.py": "Background jobs"   # a plain line you write yourself counts as approved
+layer_rules:             # optional: replaces the default layer rules
+  - from: "Front end"
+    to: "Data"
+    clause_id: "L-RULE-01"
+    reason: "Pages must reach the data through the API"
 ```
+
+**Layers.** The tool puts every file in a layer: Front end, API, Logic, Data, Background jobs or
+Operations. It goes by what the code does, not what it is called: the file type, then what the code
+uses (a web server, SQL, the browser's page, a scheduler), then words in its own code. Files with no
+clear sign are placed by their links: one used only by front-end code is front end, and one used by
+the API that uses the data layer is logic. Folder and file names count for little. Anything still
+unclear is Logic. Each file shows why it was placed where it is. The graph opens on
+the layers when a project has more than one; click a layer to see only its files and what they use.
+Use **Folders** to group by folder instead. A layer name you write under `layers:` is used as is.
+
+**The layer map.** `analyse` saves its guesses under `layers:` in `.review/structure.yaml` as
+**proposed** entries, each with a clause id, a confidence (high, medium or low) and the evidence. A
+folder gets one entry when all its files share a layer; otherwise it is split. Check them, edit any
+that are wrong, then approve them:
+
+```bash
+revsurf layers ../demos/demo-repo-four                         # list the map
+revsurf layers ../demos/demo-repo-four --approve backend/api   # approve one entry
+revsurf layers ../demos/demo-repo-four --approve-all
+```
+
+You can also click **Approve** on a layer's page in the graph, in `serve` or in VS Code. Approvals
+record your git name. Approved entries are never changed by the tool; proposed ones are refreshed
+when the code changes, and new folders are proposed on the next `analyse`. Files no entry covers are
+listed as "not in the map". The rest of `structure.yaml`, including your comments, is left as it is.
+
+**Layer rules.** Calls between layers are checked against rules: by default, pages must not use the
+Data layer directly, the Data layer must not call pages or the API, and business code must not depend
+on pages or the API. Set your own under `layer_rules:`, or `layer_rules: []` for none. A break between
+two approved layers needs correction, with the rule's clause id. A break that rests on a proposed
+layer is only shown, so a guess never turns something red.
 
 **Tests**, in `tests/acceptance/test_*.py` and `tests/developer/test_*.py`. The comment links a test to
 the item it covers:
@@ -158,6 +216,7 @@ to your `.gitignore`.
 | `design` | Works out a new feature with you and writes a design document, an SRS and a plan |
 | `loop` | Runs the QA, developer and manager agents on one function |
 | `accept`, `contest`, `comment` | Records a review from the terminal |
+| `layers` | Lists the layer map, and approves entries with `--approve` or `--approve-all` |
 | `check` | Exits with an error if anything needs correction, for use in CI |
 | `export` | Writes the results as JSON files for a website |
 
@@ -255,10 +314,11 @@ Each agent answers for its own tests:
 3. **The manager** runs each proposed test and checks it against the design. Only approved ones join
    QA's tests, as `tests/acceptance/test_proposed_*.py`.
 4. **QA's tests** run, without the developer's.
-5. **The manager** gets fresh results for both kinds of test, plus the structure checks. If the
-   feature works as designed, it ends the loop.
+5. **The manager** does not trust the developer's report. It reruns both kinds of test itself and
+   runs the structure check and the reuse check, which fails work that nearly copies existing code
+   (`U-DRY`). If all pass and the feature works as designed, it ends the loop.
 
-Failed tests go straight back to the developer, up to 3 tries in total. After that, or if the design
+Failed tests, and the rule a change breaks, go straight back to the developer, up to 3 tries in total. After that, or if the design
 itself is unclear, the manager explains the problem so a human can decide.
 
 The agents work on a temporary copy, so your project is not changed. If they change anything, the
@@ -290,7 +350,20 @@ off, and `--offline` never saves lessons.
 
 ## VS Code Extension
 
-The extension runs the engine on your computer and needs this repository's engine installed
+**Install it from the Visual Studio Marketplace:**
+[Review Surface](https://marketplace.visualstudio.com/items?itemName=MeghaManoj.review-surface).
+In VS Code, open the Extensions view, search for **Review Surface** (publisher Megha Manoj) and click
+**Install**, or run:
+
+```bash
+code --install-extension MeghaManoj.review-surface
+```
+
+It includes the engine, so you only need Python 3.11 or later on your computer, plus one AI option
+(below). The Marketplace version can be behind this repository; to try the latest code, run the
+extension from source.
+
+**Run it from source.** This needs this repository's engine installed
 (`cd engine && uv sync --extra dev`), or `revsurf` on your PATH.
 
 ```bash
@@ -315,9 +388,14 @@ The first analysis asks which AI to use:
 - `offline` uses no AI, so its summaries are placeholders.
 
 Change it later with **Review: Choose AI provider**. To review an item, use **Accept**, **Contest** or
-**Comment** in the graph tab, or right-click it in the outline. None of these call an AI. The **?**
+**Comment** in the graph tab, or right-click it in the outline. To approve a layer, open it in the
+graph and click **Approve**. None of these call an AI. The **?**
 button, or **Review: How it works**, explains what everything means. The agent loop runs only from
 the terminal.
+
+**Finding your way.** The outline on the left lists the layers and the files as trees: click a
+name to show it in the graph and open it, or click its arrow (or press the right and left arrow keys)
+to open and close it without moving the graph.
 
 ## Summary Files
 

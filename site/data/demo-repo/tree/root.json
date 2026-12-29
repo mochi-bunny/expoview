@@ -6,6 +6,7 @@
       "id": "billing",
       "kind": "module",
       "label": "billing",
+      "layer": "",
       "parent": null,
       "path": "billing/__init__.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "ledger",
       "kind": "module",
       "label": "ledger",
+      "layer": "",
       "parent": null,
       "path": "ledger/__init__.py",
       "state": "needs_correction"

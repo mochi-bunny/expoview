@@ -6,6 +6,7 @@
       "id": "backend.services.customers",
       "kind": "module",
       "label": "customers",
+      "layer": "Data",
       "parent": "backend.services",
       "path": "backend/services/customers.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.services.inventory",
       "kind": "module",
       "label": "inventory",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/inventory.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "backend.services.orders",
       "kind": "module",
       "label": "orders",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -36,6 +39,7 @@
       "id": "backend.services.payments",
       "kind": "module",
       "label": "payments",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/payments.py",
       "state": "needs_correction"
@@ -46,6 +50,7 @@
       "id": "backend.services.pricing",
       "kind": "module",
       "label": "pricing",
+      "layer": "Logic",
       "parent": "backend.services",
       "path": "backend/services/pricing.py",
       "state": "needs_correction"

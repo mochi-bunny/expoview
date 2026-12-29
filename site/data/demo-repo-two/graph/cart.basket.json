@@ -68,6 +68,7 @@
       "id": "cart.basket",
       "kind": "module",
       "label": "basket",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -78,6 +79,7 @@
       "id": "cart.basket:Basket",
       "kind": "class",
       "label": "Basket",
+      "layer": "Logic",
       "parent": "cart.basket",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -88,6 +90,7 @@
       "id": "cart.basket:Basket.__init__",
       "kind": "function",
       "label": "__init__",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -98,6 +101,7 @@
       "id": "cart.basket:Basket.add",
       "kind": "function",
       "label": "add",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -108,6 +112,7 @@
       "id": "cart.basket:Basket.quantities",
       "kind": "function",
       "label": "quantities",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -118,6 +123,7 @@
       "id": "cart.basket:Basket.subtotal",
       "kind": "function",
       "label": "subtotal",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "created"
@@ -128,6 +134,7 @@
       "id": "cart.basket:order_total",
       "kind": "function",
       "label": "order_total",
+      "layer": "Logic",
       "parent": "cart.basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -138,6 +145,7 @@
       "id": "catalog.stock",
       "kind": "module",
       "label": "stock",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/stock.py",
       "state": "needs_correction"
@@ -148,6 +156,7 @@
       "id": "shipping",
       "kind": "module",
       "label": "shipping",
+      "layer": "",
       "parent": null,
       "path": "shipping/__init__.py",
       "state": "needs_correction"
@@ -158,6 +167,7 @@
       "id": "shipping.quote",
       "kind": "module",
       "label": "quote",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/quote.py",
       "state": "needs_correction"
@@ -168,6 +178,7 @@
       "id": "shipping.quote:shipping_cost",
       "kind": "function",
       "label": "shipping_cost",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "needs_correction"

@@ -6,6 +6,7 @@
       "id": "catalog.stock:can_fill",
       "kind": "function",
       "label": "can_fill",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "catalog.stock:needs_reorder",
       "kind": "function",
       "label": "needs_reorder",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "created"
@@ -26,6 +28,7 @@
       "id": "catalog.stock:reserve",
       "kind": "function",
       "label": "reserve",
+      "layer": "Logic",
       "parent": "catalog.stock",
       "path": "catalog/stock.py",
       "state": "needs_correction"

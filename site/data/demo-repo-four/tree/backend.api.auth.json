@@ -6,6 +6,7 @@
       "id": "backend.api.auth:_sign",
       "kind": "function",
       "label": "_sign",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.api.auth:create_token",
       "kind": "function",
       "label": "create_token",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "backend.api.auth:normalise_email",
       "kind": "function",
       "label": "normalise_email",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "backend.api.auth:verify_token",
       "kind": "function",
       "label": "verify_token",
+      "layer": "API",
       "parent": "backend.api.auth",
       "path": "backend/api/auth.py",
       "state": "needs_correction"

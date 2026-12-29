@@ -6,6 +6,7 @@
       "id": "members.names:tidy_name",
       "kind": "function",
       "label": "tidy_name",
+      "layer": "Logic",
       "parent": "members.names",
       "path": "members/names.py",
       "state": "unverified"

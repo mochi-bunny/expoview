@@ -6,6 +6,7 @@
       "id": "members.accounts:Member.can_borrow",
       "kind": "function",
       "label": "can_borrow",
+      "layer": "Logic",
       "parent": "members.accounts:Member",
       "path": "members/accounts.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "members.accounts:Member.due_dates",
       "kind": "function",
       "label": "due_dates",
+      "layer": "Logic",
       "parent": "members.accounts:Member",
       "path": "members/accounts.py",
       "state": "unverified"

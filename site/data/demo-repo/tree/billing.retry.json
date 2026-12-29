@@ -6,6 +6,7 @@
       "id": "billing.retry:with_backoff",
       "kind": "function",
       "label": "with_backoff",
+      "layer": "Logic",
       "parent": "billing.retry",
       "path": "billing/retry.py",
       "state": "needs_correction"
