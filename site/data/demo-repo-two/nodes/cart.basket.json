@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:43d86a98eb91b4f221625f92338be58566fc4ba0b797874f8a26608b4cf53572",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-778bb6318fb3",
+    "ratified_by": [],
+    "text": "Computes an order total as the basket subtotal plus shipping, failing with ValueError if quantity is below 1.\n\nDEFINE Basket.__init__\n  Creates an empty mapping of SKU to (quantity, price) lines.\nDEFINE Basket.add\n  Stores or replaces a SKU line, raising ValueError if quantity is under 1.\nDEFINE Basket.quantities\n  Returns a dict mapping each SKU to its quantity.\nDEFINE Basket.subtotal\n  Returns the sum of quantity times price across all lines, starting from Decimal('0').\nDEFINE order_total\n  Returns the subtotal plus shipping cost from quote.shipping_cost, given subtotal and weight_kg.\n  USES shipping.quote"
+  },
+  "kind": "module",
+  "label": "basket",
+  "ought": null,
+  "path": "cart/basket.py",
+  "reasons": [],
+  "signature": "module cart.basket",
+  "span": [
+    1,
+    34
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0002"
+}

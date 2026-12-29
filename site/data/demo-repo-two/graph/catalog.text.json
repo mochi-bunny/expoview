@@ -1,0 +1,34 @@
+{
+  "edges": [
+    {
+      "dst": "catalog.text:slugify",
+      "kind": "contains",
+      "src": "catalog.text",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "catalog.text",
+      "kind": "module",
+      "label": "text",
+      "parent": "catalog",
+      "path": "catalog/text.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.text:slugify",
+      "kind": "function",
+      "label": "slugify",
+      "parent": "catalog.text",
+      "path": "catalog/text.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134859",
+  "scope": "catalog.text"
+}

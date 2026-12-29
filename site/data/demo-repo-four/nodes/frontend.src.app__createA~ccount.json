@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:ce553cb053b6a7956a6c114277c5c44cb2f468a534a302ba404da453a25b0bb6",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:createAccount",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Validates the submitted email and password, then registers the account and reports success or the error message via say; failures are not rethrown.\n\nPREVENT default form submission, then READ email and password from the form\nIF email is not valid\n  SET problem to \"Enter a full email address\"\nELSE\n  SET problem to passwordProblem(password)\nIF problem is set\n  CALL say(problem)\n  RETURN\nTRY\n  CALL register(email, password)\n  CALL say(\"Account created\")\nON ERROR\n  CALL say(error.message)"
+  },
+  "kind": "function",
+  "label": "createAccount",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "async function createAccount(event)",
+  "span": [
+    45,
+    58
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0070"
+}

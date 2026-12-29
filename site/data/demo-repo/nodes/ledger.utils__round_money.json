@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:5cbb403959fdf1eed80c08b9a90ed299359c1082a4c5bc0a831a0b0e04e23cd8",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ledger.utils:round_money",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Rounds a Decimal amount to two decimal places using half-up rounding, returns it as Decimal('0.00') if the result is negative zero, and otherwise returns the rounded value.\n\nIF amount is quantized to 0.01 using ROUND_HALF_UP\n  rounded = result\n  IF rounded equals -0.00\n    RETURN 0.00\n  RETURN rounded"
+  },
+  "kind": "function",
+  "label": "round_money",
+  "ought": null,
+  "path": "ledger/utils.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to billing.helpers:round_currency)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def round_money(amount: Decimal) -> Decimal",
+  "span": [
+    8,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0017"
+}

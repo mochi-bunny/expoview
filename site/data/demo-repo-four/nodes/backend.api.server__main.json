@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:4ce4a8d121ba9a064709fb75e30392736b83a685965d8366e2015e417428c46e",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:main",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Starts an HTTP server on 127.0.0.1 at the given port (default 8090), serving ShopHandler with a connection to shop.db, and runs until interrupted.\n\nmain(port=8090)\n  handler = ShopHandler bound to connect('shop.db')\n  PRINT \"Corner Shop is at http://127.0.0.1:{port}\"\n  CREATE HTTPServer listening on ('127.0.0.1', port) with handler\n  RUN serve_forever (blocks; no return)"
+  },
+  "kind": "function",
+  "label": "main",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def main(port: int=8090) -> None",
+  "span": [
+    51,
+    55
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0024"
+}

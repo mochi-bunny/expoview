@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:08200c75490e0f63970b8374cb165e036c510235bc7bfda0334ab504d6eca0fb",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "billing.charge",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-98d37fb040d6",
+    "ratified_by": [],
+    "text": "Charges a customer an amount plus computed fee via retried submission, returning a receipt or a failure record.\n\nDEFINE run_charge\n  Computes fee, adds it to amount, submits with backoff; returns receipt or failed dict.\n  USES billing.fees.compute_fee, billing.retry.with_backoff"
+  },
+  "kind": "module",
+  "label": "charge",
+  "ought": null,
+  "path": "billing/charge.py",
+  "reasons": [],
+  "signature": "module billing.charge",
+  "span": [
+    1,
+    26
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0004"
+}

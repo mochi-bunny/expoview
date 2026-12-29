@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corner Shop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<h1>Corner Shop</h1>
+<form id="account">
+  <label>Email <input name="email" type="email" required></label>
+  <label>Password <input name="password" type="password" required></label>
+  <button>Create account</button>
+</form>
+<ul id="products"></ul>
+<h2>Basket</h2>
+<ul id="basket"></ul>
+<p>Goods: <strong id="total"></strong></p>
+<button id="checkout">Place order</button>
+<p id="message" role="status"></p>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

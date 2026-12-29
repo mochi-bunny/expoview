@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.search:find_products",
+      "kind": "function",
+      "label": "find_products",
+      "parent": "catalog.search",
+      "path": "catalog/search.py",
+      "state": "created"
+    }
+  ],
+  "root": "catalog.search",
+  "run_id": "r_20261229_134859"
+}

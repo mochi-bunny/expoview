@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-73b46d9cb948",
+    "ratified_by": [],
+    "text": "Serves a shop's HTTP API with token auth, SQLite storage, order placement with stock and payment, and refunds.\n\nDEFINE auth.py/_sign\n  Returns the HMAC-SHA256 hex digest of a payload, keyed by SHOP_SECRET or a random 32-byte key.\nDEFINE auth.py/create_token\n  Returns \"customer_id.issued.signature\" with issued time as int seconds.\n  USES _sign\nDEFINE auth.py/verify_token\n  Returns customer_id if signature matches and token is 24 hours old or less, else None.\n  USES _sign\nDEFINE auth.py/normalise_email\n  Lowercases and strips an email, raising ValueError unless it has one \"@\" and a dotted domain.\nDEFINE errors.py/ApiError\n  Exception carrying an HTTP status and message.\nDEFINE routes.py/current_customer\n  Returns the customer id from a token, or raises ApiError 401.\n  USES auth.verify_token, ApiError\nDEFINE routes.py/post_register\n  Registers a customer and returns a new token.\n  USES customers.register, auth.create_token\nDEFINE routes.py/post_sign_in\n  Checks credentials and returns a token, or raises ApiError 401 on failure.\n  USES auth.normalise_email, customers.sign_in, auth.create_token, ApiError\nDEFINE routes.py/post_order\n  Places an order for the signed-in customer from the request body.\n  USES current_customer, orders.place_order\nDEFINE routes.py/get_order\n  Returns an order by id, or raises ApiError 404 if missing.\n  USES repository.find_order, ApiError\nDEFINE routes.py/handle\n  Routes method and path to a handler; unmatched requests raise ApiError 404.\n  USES repository.list_products, post_register, post_sign_in, post_order, get_order, ApiError\nDEFINE server.py/ShopHandler\n  HTTP handler serving /api/ routes as JSON and other GET paths from the frontend folder.\n  USES routes.handle, ApiError\nDEFINE server.py/main\n  Starts a 127.0.0.1 HTTP server on port 8090 backed by shop.db.\n  USES db.connection.connect\nDEFINE connection.py/connect\n  Opens a SQLite connection with foreign keys on and runs pending migrations.\n  USES migrate\nDEFINE connection.py/migrate\n  Applies unrun .sql files in order, tracked by user_version, and returns the count applied.\nDEFINE repository.py\n  Reads and writes products, orders, order items, payments and refunds in SQLite.\nDEFINE customers.py\n  Validates emails, hashes passwords with PBKDF2 (200000 rounds), and registers or signs in customers.\n  USES auth-independent helpers only, sqlite3 connection\nDEFINE inventory.py\n  Checks and reduces product stock, raising ApiError 404 or 409 on failure.\n  USES repository.find_product, repository.change_stock, ApiError\nDEFINE orders.py\n  Places orders in one transaction, reserving stock and charging payment, and cancels or marks orders refunded.\n  USES inventory.reserve, repository.find_product, pricing.order_total, repository.insert_order, payments.charge, repository.find_order, repository.set_order_status\nDEFINE payments.py\n  Charges an order and processes refunds, marking the order refunded when fully refunded.\n  USES repository.insert_payment, repository.find_payment, repository.add_refund, orders.mark_refunded\nDEFINE pricing.py\n  Computes order total: sum of price times quantity, plus 999 for express, 0 over 5000 cents, else 499."
+  },
+  "kind": "module",
+  "label": "backend",
+  "ought": null,
+  "path": "backend/__init__.py",
+  "reasons": [],
+  "signature": "module backend",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0001"
+}

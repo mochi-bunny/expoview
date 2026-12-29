@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:2d283ef5f233ca8562e49909a00756ef4d07726ab38bceb832ed36102826f950",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "members.accounts:Member",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-c72d50894432",
+    "ratified_by": [],
+    "text": "Tracks a named member's owed amount and borrowed titles, and reports whether they may borrow and when each loan is due.\n\nDEFINE can_borrow\n  Returns True if at most 5 titles are borrowed and owed is under 10.\nDEFINE due_dates\n  Maps each borrowed title to its due date via loans.due_date; propagates its errors.\n  USES loans.due_date"
+  },
+  "kind": "class",
+  "label": "Member",
+  "ought": null,
+  "path": "members/accounts.py",
+  "reasons": [],
+  "signature": "class Member",
+  "span": [
+    13,
+    26
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0012"
+}

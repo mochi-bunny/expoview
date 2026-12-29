@@ -1,0 +1,15 @@
+{
+  "actions_run_url": "",
+  "commit_sha": "working",
+  "design_version": "v1",
+  "harness_version": "h1",
+  "node_count": 22,
+  "run_id": "r_20261229_140439",
+  "started_at": "2026-12-29T14:04:39Z",
+  "state_counts": {
+    "created": 2,
+    "needs_correction": 13,
+    "unverified": 7
+  },
+  "status": "completed"
+}

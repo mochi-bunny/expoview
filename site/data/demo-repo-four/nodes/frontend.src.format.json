@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:7cd31cdda1f40b73e5e9bb3e66fcc40b4e2582f3a7f5c49ce91ea93ccf682870",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.format",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-2f070b46b03e",
+    "ratified_by": [],
+    "text": "Formats an integer number of cents as a dollar string with two decimals, such as `$12.34`.\n\nDEFINE formatMoney\n  Divides cents by 100 and returns \"$\" plus the result to two decimal places."
+  },
+  "kind": "module",
+  "label": "format.js",
+  "ought": null,
+  "path": "frontend/src/format.js",
+  "reasons": [],
+  "signature": "module frontend.src.format",
+  "span": [
+    1,
+    5
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0079"
+}

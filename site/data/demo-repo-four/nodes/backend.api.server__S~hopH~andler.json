@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:53f23e0e5219e820394f73069dbd1e5647b5a757639895831b67d2f67af17217",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:ShopHandler",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-b46551cf4332",
+    "ratified_by": [],
+    "text": "Handles HTTP requests by sending `/api/` GETs and all POSTs to `handle`, returning JSON, with errors mapped to status codes.\n\nDEFINE __init__\n  Stores the database connection and serves files from FRONTEND directory.\nDEFINE do_GET\n  Routes paths starting with '/api/' to answer('GET'), others to static file serving.\nDEFINE do_POST\n  Sends every POST request to answer('POST').\nDEFINE answer\n  Reads JSON body and Bearer token, returns handle() result as JSON; ApiError gives its status, KeyError/TypeError/ValueError/IntegrityError give 400.\n  USES handle"
+  },
+  "kind": "class",
+  "label": "ShopHandler",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [],
+  "signature": "class ShopHandler(SimpleHTTPRequestHandler)",
+  "span": [
+    16,
+    48
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0019"
+}

@@ -1,0 +1,142 @@
+{
+  "edges": [
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:lend",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:next_reader",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:renew",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "members",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "lending.loans:lend",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans",
+      "kind": "imports",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "members.accounts:Member.due_dates",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "lending.loans",
+      "kind": "module",
+      "label": "loans",
+      "parent": "lending",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:due_date",
+      "kind": "function",
+      "label": "due_date",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:lend",
+      "kind": "function",
+      "label": "lend",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:next_reader",
+      "kind": "function",
+      "label": "next_reader",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:renew",
+      "kind": "function",
+      "label": "renew",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "created"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "members",
+      "kind": "module",
+      "label": "members",
+      "parent": null,
+      "path": "members/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "members.accounts",
+      "kind": "module",
+      "label": "accounts",
+      "parent": "members",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "members.accounts:Member.due_dates",
+      "kind": "function",
+      "label": "due_dates",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "lending.loans"
+}

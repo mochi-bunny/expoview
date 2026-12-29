@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:befe8aff32b9604c591cb3df83581428b9d5d56043f40236fef1d4113a516710",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.validation:isValidEmail",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The function returns true if the trimmed value contains non-whitespace, non-@ characters, then one @, then more such characters, then a dot, then more such characters, and false otherwise.\n\nIF value with leading and trailing whitespace removed matches the pattern\n  one or more characters that are not whitespace or @\n  then \"@\"\n  then one or more characters that are not whitespace or @\n  then \".\"\n  then one or more characters that are not whitespace or @\n  RETURN true\nELSE\n  RETURN false"
+  },
+  "kind": "function",
+  "label": "isValidEmail",
+  "ought": null,
+  "path": "frontend/src/validation.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function isValidEmail(value)",
+  "span": [
+    9,
+    11
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0082"
+}

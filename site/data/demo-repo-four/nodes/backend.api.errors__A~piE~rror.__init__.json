@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:0298f620e11b3f2558192a994d7ac0bb802be0139745c6bf5de87a6eb53ba991",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.errors:ApiError.__init__",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Initializes the object by passing message to the base class constructor, then storing status and message as attributes.\n\nCALL base class __init__ with message\nSET self.status to status\nSET self.message to message\nRETURN"
+  },
+  "kind": "function",
+  "label": "__init__",
+  "ought": null,
+  "path": "backend/api/errors.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def __init__(self, status: int, message: str) -> None",
+  "span": [
+    7,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0010"
+}

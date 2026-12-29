@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:b25a957d2a3503fe8dec6eee8f07cb1ad3df65243b5ddc79c572ad525f44df56",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:say",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Sets the textContent of the element found by find(\"message\") to the given text, replacing any existing text. Returns nothing and does not handle errors.\n\nPseudocode:\nFUNCTION say(text)\n  CALL find(\"message\") \u2192 element\n  SET element.textContent = text\n  RETURN (nothing)"
+  },
+  "kind": "function",
+  "label": "say",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function say(text)",
+  "span": [
+    9,
+    11
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0073"
+}

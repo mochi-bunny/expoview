@@ -8,19 +8,25 @@ import re
 import sys
 from pathlib import Path
 
+from revsurf.agents.design import slug
 from revsurf.agents.llm import LLMError
 from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
 from revsurf.export.markdown import write_folder_summaries
 from revsurf.export.static import export_static_site_data
 from revsurf.pipeline import (
+    NothingToAnalyseError,
     ReviewConflictError,
+    UnsupportedLanguageError,
     analyse_repository,
     ensure_analysis_is_current,
     record_feedback,
     refresh_review_states,
+    run_design_workflow,
     run_task_loop,
 )
 from revsurf.store.db import ReviewDatabase
+from revsurf.store.repo_files import git_user_name
+from revsurf.syntax import LanguagePackMissingError
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -32,6 +38,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_analyse = sub.add_parser("analyse", help="Analyse a repository into .review/cache/index.db")
     p_analyse.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_analyse.add_argument(
+        "--only", default="", metavar="PATH", help="Analyse just this folder or file in the project"
+    )
     p_analyse.add_argument("--offline", action="store_true", help="Use recorded-response fake LLM")
     p_analyse.add_argument(
         "--provider",
@@ -102,6 +111,16 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Start from the beginning instead of continuing an interrupted loop",
     )
 
+    p_design = sub.add_parser(
+        "design", help="Plan features with the designer and researcher agents, before any code"
+    )
+    p_design.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_design.add_argument("--idea", default="", help="What you want to build")
+    p_design.add_argument(
+        "--name", default="", help="Name of the design. Use the same name to continue it"
+    )
+    p_design.add_argument("--provider", choices=PROVIDERS, default="anthropic", help=PROVIDER_HELP)
+
     p_serve = sub.add_parser("serve", help="Open the viewer locally and save feedback")
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_serve.add_argument("--port", type=int, default=8000)
@@ -114,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     try:
         return _run(args)
-    except LLMError as exc:
+    except (LLMError, UnsupportedLanguageError, LanguagePackMissingError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         if args.command == "loop":
             print(_LOOP_SAVED, file=sys.stderr)
@@ -127,17 +146,73 @@ def main(argv: list[str] | None = None) -> int:
 _LOOP_SAVED = "Finished steps are saved. Run the same command again to continue."
 
 
+class OutsideProjectError(ValueError):
+    """The path to analyse is not inside the project."""
+
+
+def _part_of(root: Path, only: str) -> str:
+    """`only` relative to the project, or an empty string for all of it."""
+    if not only:
+        return ""
+    path = (root / only).resolve()
+    if not path.is_relative_to(root):
+        raise OutsideProjectError(f"{only} is outside the project folder {root}.")
+    if not path.exists():
+        raise OutsideProjectError(f"{only} does not exist in {root}.")
+    return "" if path == root else path.relative_to(root).as_posix()
+
+
+def _design(args: argparse.Namespace) -> int:
+    root = args.repo.resolve()
+    if not root.is_dir():
+        print(f"error: {root} is not a folder", file=sys.stderr)
+        return 2
+
+    def ask(question: str) -> str | None:
+        try:
+            return input(question)
+        except EOFError:
+            return None
+
+    idea = args.idea.strip()
+    if not idea and not args.name:
+        idea = (ask("What would you like to build? ") or "").strip()
+        if not idea:
+            return 0
+    session = run_design_workflow(
+        EngineConfig(repo_root=root, provider=args.provider),
+        name=slug(args.name or idea),
+        idea=idea,
+        reviewer=git_user_name(root),
+        ask=ask,
+        say=lambda text: print(text, flush=True),
+        progress=lambda text: print(text, file=sys.stderr, flush=True),
+        repo_arg=str(args.repo),
+    )
+    if session.messages and session.stage != "planned":
+        print(f"To continue: revsurf design {args.repo} --name {session.name}")
+    return 0
+
+
 def _run(args: argparse.Namespace) -> int:
 
     if args.command == "analyse":
-        cfg = EngineConfig(
-            repo_root=args.repo.resolve(), offline=args.offline, provider=args.provider
-        )
-        summary = analyse_repository(
-            cfg,
-            run_ai_summaries=not args.no_ai,
-            run_tests=not args.no_tests,
-        )
+        root = args.repo.resolve()
+        try:
+            cfg = EngineConfig(
+                repo_root=root,
+                offline=args.offline,
+                provider=args.provider,
+                only=_part_of(root, args.only),
+            )
+            summary = analyse_repository(
+                cfg,
+                run_ai_summaries=not args.no_ai,
+                run_tests=not args.no_tests,
+            )
+        except (NothingToAnalyseError, OutsideProjectError, LanguagePackMissingError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         written: list[Path] = []
         # Offline text is a placeholder, so it must not replace real summaries.
         if not (args.no_markdown or args.no_ai or args.offline):
@@ -155,6 +230,7 @@ def _run(args: argparse.Namespace) -> int:
                     "cycles": summary.cycles_count,
                     "layer_violations": summary.layer_violations_count,
                     "duplicates": summary.duplicates_count,
+                    "skipped_files": list(summary.skipped_files),
                     "summary_files": [str(p.relative_to(cfg.repo_root)) for p in written],
                 },
                 indent=2,
@@ -240,6 +316,9 @@ def _run(args: argparse.Namespace) -> int:
             )
         )
         return 0
+
+    if args.command == "design":
+        return _design(args)
 
     if args.command == "serve":
         import uvicorn

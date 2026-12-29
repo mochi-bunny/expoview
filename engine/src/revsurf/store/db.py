@@ -166,6 +166,8 @@ class ReviewDatabase:
     def __init__(self, db_path: Path) -> None:
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # Generated results stay out of git, even in projects that do not ignore them.
+        (self.db_path.parent / ".gitignore").write_text("*\n", encoding="utf-8")
         self._conn = sqlite3.connect(str(db_path))
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA_SQL)

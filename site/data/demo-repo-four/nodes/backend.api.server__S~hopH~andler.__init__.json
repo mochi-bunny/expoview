@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:1c9de61adf4f9e3b8afc857a0b0a21e175be83ed04d6e868062bb4798949cd7c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:ShopHandler.__init__",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Stores conn, then passes other arguments and FRONTEND as a string directory to the parent constructor; errors pass through.\n\nSET self.conn TO conn\nCALL super().__init__ WITH *args, directory = str(FRONTEND), and **kwargs\n  IF kwargs already contains \"directory\"\n    RAISE TypeError (duplicate keyword)\nRETURN None"
+  },
+  "kind": "function",
+  "label": "__init__",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def __init__(self, *args, conn: sqlite3.Connection, **kwargs) -> None",
+  "span": [
+    19,
+    21
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0020"
+}

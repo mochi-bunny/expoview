@@ -1,0 +1,22 @@
+{
+  "edges": [
+    {
+      "dst": "backend.services.customers:clean_email",
+      "similarity": 1.0,
+      "src": "backend.api.auth:normalise_email"
+    },
+    {
+      "dst": "backend.services.customers:register",
+      "similarity": 0.742,
+      "src": "backend.db.repository:insert_payment"
+    },
+    {
+      "dst": "backend.services.orders:mark_refunded",
+      "similarity": 0.761,
+      "src": "backend.services.inventory:release"
+    }
+  ],
+  "name": "duplicates",
+  "run_id": "r_20261229_134742",
+  "values": null
+}

@@ -28,6 +28,7 @@ def run_developer(
     workspace: Workspace,
     guard: PathGuard,
     llm: LLMClient,
+    proposals: list[dict[str, str]],
     role_memory: str = "",
     progress: Callable[[str], None] = lambda _: None,
 ) -> tuple[str, AgentRunRecord]:
@@ -50,7 +51,7 @@ def run_developer(
     )
 
     if isinstance(llm, (AnthropicLLMClient, ClaudeCodeLLMClient)):
-        tools = DeveloperTools(workspace, guard, tracer, progress)
+        tools = DeveloperTools(workspace, guard, tracer, progress, proposals)
         try:
             resp = run_with_agent_sdk(
                 prompt,

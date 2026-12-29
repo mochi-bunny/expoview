@@ -1,0 +1,27 @@
+{
+  "edges": [],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db.migrations",
+      "kind": "module",
+      "label": "migrations",
+      "parent": "backend.db",
+      "path": "backend/db/migrations",
+      "state": "accepted"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.migrations.001_init",
+      "kind": "module",
+      "label": "001_init.sql",
+      "parent": "backend.db.migrations",
+      "path": "backend/db/migrations/001_init.sql",
+      "state": "accepted"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.db.migrations"
+}

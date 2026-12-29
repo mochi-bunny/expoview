@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:e3a5c7b0ea2c3bde5067a50af14c47d16525d3014ce8be10164c6affded48538",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.cart:removeItem",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns a new array of the cart's lines with every line whose productId equals the given productId removed, leaving the original cart unchanged.\n\nRETURN a new list containing each line of cart\n  WHERE line.productId is NOT equal to productId"
+  },
+  "kind": "function",
+  "label": "removeItem",
+  "ought": null,
+  "path": "frontend/src/cart.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function removeItem(cart, productId)",
+  "span": [
+    18,
+    20
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0078"
+}

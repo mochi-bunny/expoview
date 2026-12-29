@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.answer",
+      "kind": "function",
+      "label": "answer",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_GET",
+      "kind": "function",
+      "label": "do_GET",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_POST",
+      "kind": "function",
+      "label": "do_POST",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "backend.api.server:ShopHandler",
+  "run_id": "r_20261229_134742"
+}

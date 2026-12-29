@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:887e1127d746173d3898dbf473e023bec718d4bfa14a842956729828c1a32b6b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.customers:clean_email",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Lowercases and trims an email, returning it if it has one @, a non-empty local part and a dotted domain, else raising ValueError.\n\ntext = value with leading and trailing whitespace removed, then lowercased\nIF the number of '@' characters in text is not 1\n  RAISE ValueError(\"Invalid email address\")\nname, domain = split text at the '@'\nIF name is empty OR domain does not contain '.'\n  RAISE ValueError(\"Invalid email address\")\nRETURN name + \"@\" + domain"
+  },
+  "kind": "function",
+  "label": "clean_email",
+  "ought": null,
+  "path": "backend/services/customers.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to backend.api.auth:normalise_email)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def clean_email(value: str) -> str",
+  "span": [
+    9,
+    17
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0043"
+}

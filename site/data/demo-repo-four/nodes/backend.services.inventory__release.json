@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:c6b24d71b3c6b46a89cdf20b36f2b76c4cc691a1e72d2745e12ff01f41a52bc2",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.inventory:release",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Calls repository.change_stock with the given connection, product_id and quantity, then returns None.\n\nFUNCTION release(conn, product_id, quantity)\n  CALL repository.change_stock(conn, product_id, quantity)\n  RETURN None"
+  },
+  "kind": "function",
+  "label": "release",
+  "ought": null,
+  "path": "backend/services/inventory.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (76% similar to backend.services.orders:mark_refunded)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def release(conn: sqlite3.Connection, product_id: int, quantity: int) -> None",
+  "span": [
+    19,
+    21
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0048"
+}

@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:needs_reminder",
+      "kind": "function",
+      "label": "needs_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:send_reminder",
+      "kind": "function",
+      "label": "send_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "notices.reminders",
+  "run_id": "r_20261229_140439"
+}

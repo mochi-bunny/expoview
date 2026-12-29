@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:0161ba6e86fe6a56ac364684d1150a3337ce3a9515d30a697f79da4284ed0927",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.main",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-b8cb998410a1",
+    "ratified_by": [],
+    "text": "Runs every job whose time has come, building an email for each and sending it with retry, and returns the count sent.\n\nDEFINE runDueJobs\n  Loops nextJob over jobs at time now, builds each email, sends via sendWithRetry, returns count sent.\n  USES worker.src.emails.buildEmail, worker.src.queue.nextJob, worker.src.retry.sendWithRetry\n\nDEFINE main block\n  Runs when executed directly: sends one receipt to sam@example.com via console.log.\n  USES worker.src.queue.Job, worker.src.main.runDueJobs"
+  },
+  "kind": "module",
+  "label": "main.ts",
+  "ought": null,
+  "path": "worker/src/main.ts",
+  "reasons": [],
+  "signature": "module worker.src.main",
+  "span": [
+    1,
+    24
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0091"
+}

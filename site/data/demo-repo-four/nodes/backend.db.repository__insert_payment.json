@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:96f3811365a06014354e207a80a73b164057cab867801c85eacf42a91b00aea4",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:insert_payment",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Inserts a row into the payments table with order_id and amount_cents, then returns the new row's rowid. Database errors are not caught and propagate to the caller.\n\nFUNCTION insert_payment(conn, order_id, amount_cents)\n  EXECUTE \"INSERT INTO payments (order_id, amount_cents) VALUES (?, ?)\" with (order_id, amount_cents)\n  RETURN lastrowid of the cursor\nON ERROR\n  RAISE (passed through unchanged)"
+  },
+  "kind": "function",
+  "label": "insert_payment",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (74% similar to backend.services.customers:register)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def insert_payment(conn: sqlite3.Connection, order_id: int, amount_cents: int) -> int",
+  "span": [
+    46,
+    49
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0038"
+}

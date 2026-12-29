@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:acd6757aa842beadbab4d5ddc66204ce51976a82825631a8fb0785625167575b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-9e41c9afa626",
+    "ratified_by": [],
+    "text": "Sends a due queued job's email with retries, returning how many were sent, failing after 4 attempts with 500ms waits.\n\nDEFINE emails.buildEmail\n  Returns {to, subject, text} for a job: \"Your order is confirmed\" for receipt, else \"Your order was cancelled\".\nDEFINE queue.Job\n  Type with id, kind (\"receipt\" or \"cancelled\"), email, and runAt timestamp.\nDEFINE queue.nextJob\n  Removes and returns the earliest job with runAt <= now, or null if none are due.\n  Mutates the jobs array by splicing out the returned job.\nDEFINE retry.sendWithRetry\n  Calls send, retrying on error up to attempts=4 times with delayMs=500 waits, then rethrows the last error.\n  USES wait (default: setTimeout-based sleep)\nDEFINE main.runDueJobs\n  Repeatedly takes due jobs, builds each email, and delivers it with retry; returns the count sent.\n  USES queue.nextJob, emails.buildEmail, retry.sendWithRetry"
+  },
+  "kind": "module",
+  "label": "src",
+  "ought": null,
+  "path": "worker/src",
+  "reasons": [],
+  "signature": "package worker.src",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0088"
+}

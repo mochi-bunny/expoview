@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:a92c36e66a25ee99ff862faa8e87987be6c7cd13c3ee661c400a45b0f1e3b132",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ops",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-957dd4a0fd29",
+    "ratified_by": [],
+    "text": "Backs up a SQLite database to a timestamped file, then deletes backups older than seven days.\n\nDEFINE backup_database\n  Creates the folder, then writes a timestamped shop-*.db copy of the database; exits on error.\nDEFINE remove_old_backups\n  Deletes shop-*.db files in the folder with mtime over 7 days; errors if the folder is missing.\nDEFINE main\n  Runs both steps only when executed directly, not sourced; defaults to shop.db and backups.\n  USES backup_database, remove_old_backups"
+  },
+  "kind": "module",
+  "label": "ops",
+  "ought": null,
+  "path": "ops",
+  "reasons": [],
+  "signature": "package ops",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0084"
+}

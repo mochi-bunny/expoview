@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:30a51950862eca1fafd0584ca7ddd486bee0aae56ea059446602988529ec6694",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:change_stock",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The `change_stock` function adds `amount` to the `stock` column of the product row whose `id` equals `product_id`, using a parameterized UPDATE on the given connection. It returns None and does not commit, catch errors, or check that a row was matched.\n\n```\nEXECUTE \"UPDATE products SET stock = stock + amount WHERE id = product_id\"\n  with parameters (amount, product_id)\nRETURN nothing\n```"
+  },
+  "kind": "function",
+  "label": "change_stock",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def change_stock(conn: sqlite3.Connection, product_id: int, amount: int) -> None",
+  "span": [
+    14,
+    15
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0033"
+}

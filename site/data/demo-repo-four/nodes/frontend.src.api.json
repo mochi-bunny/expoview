@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:c8e483515204cbf0176169489731300978660018ab8448336fa1f0b9d48b5d82",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.api",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-65a9ff7540e8",
+    "ratified_by": [],
+    "text": "Sends HTTP JSON requests to `/api` with a bearer token, and wraps product listing, registration and order placement.\n\nDEFINE request\n  Sends JSON to /api+path with Bearer token; returns parsed reply, throws Error(reply.error) if not ok.\nDEFINE loadProducts\n  Returns the products array from GET /products.\n  USES request\nDEFINE register\n  POSTs email and password to /register and stores the returned token in module variable token.\n  USES request\nDEFINE placeOrder\n  Maps cart lines to product_id and quantity, then POSTs them to /orders.\n  USES request"
+  },
+  "kind": "module",
+  "label": "api.js",
+  "ought": null,
+  "path": "frontend/src/api.js",
+  "reasons": [],
+  "signature": "module frontend.src.api",
+  "span": [
+    1,
+    27
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0062"
+}

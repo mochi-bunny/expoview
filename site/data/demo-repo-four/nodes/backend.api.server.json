@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:969ef139e1ac9072f70faf212808eacf5a190a84ce6f9f740a5d5cebe2ad61dd",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-09eb37296ce3",
+    "ratified_by": [],
+    "text": "Serves the frontend folder and a JSON API on 127.0.0.1, dispatching /api requests to backend routes via a SQLite connection.\n\nDEFINE ShopHandler\n  HTTP handler that stores a SQLite connection and serves files from the frontend folder.\nDEFINE ShopHandler.do_GET\n  Sends paths starting with /api/ to answer as GET; serves other paths as static files.\n  USES ShopHandler.answer\nDEFINE ShopHandler.do_POST\n  Sends every POST request to answer as POST.\n  USES ShopHandler.answer\nDEFINE ShopHandler.answer\n  Parses JSON body and Bearer token; ApiError gives its status, KeyError/TypeError/ValueError/IntegrityError give 400.\n  USES backend.api.routes.handle, backend.api.errors.ApiError\nDEFINE main\n  Opens shop.db, serves on 127.0.0.1 at port 8090 by default, blocking forever.\n  USES backend.db.connection.connect, ShopHandler"
+  },
+  "kind": "module",
+  "label": "server",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [],
+  "signature": "module backend.api.server",
+  "span": [
+    1,
+    59
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0018"
+}

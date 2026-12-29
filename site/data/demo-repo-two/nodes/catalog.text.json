@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:86462e646f8fd0771cd310647118ba6e2a85ae943108aba03bbefd63c066e87f",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.text",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-adae9b2f9b7a",
+    "ratified_by": [],
+    "text": "Converts a title into a lowercase, hyphen-separated slug, keeping Unicode letters and digits.\n\nDEFINE slugify\n  Lowercases title, maps non-alphanumeric characters to spaces, joins words with hyphens; empty if none."
+  },
+  "kind": "module",
+  "label": "text",
+  "ought": null,
+  "path": "catalog/text.py",
+  "reasons": [],
+  "signature": "module catalog.text",
+  "span": [
+    1,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0019"
+}

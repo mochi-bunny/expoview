@@ -6,14 +6,20 @@ import ast
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from revsurf.model.types import CoverageItem, TestOrigin
+from revsurf.syntax import language_of
 
 _NODE_MARKER_RE = re.compile(r"#\s*revsurf:\s*node=([^\s]+)")
+
+_ANY_MARKER_RE = re.compile(r"revsurf:\s*node=([^\s*]+)")
 
 
 @dataclass
@@ -53,6 +59,29 @@ def _extract_test_targets(test_file: Path, origin: TestOrigin) -> list[tuple[str
     return out
 
 
+def _run_other_language(repo_root: Path, test_file: Path, command: str) -> str:
+    """Run one test file with the project's own command. Returns an error, or "" if it passed."""
+    rel = test_file.relative_to(repo_root).as_posix()
+    words = [w.replace("{file}", rel) for w in shlex.split(command)]
+    program = shutil.which(words[0]) if words else None
+    if program is None:
+        return f"The test command could not be found: {words[0] if words else command}"
+    try:
+        proc = subprocess.run(
+            [program, *words[1:]],
+            cwd=repo_root,
+            env=_safe_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired:
+        return "Timed out after 120s"
+    lines = (proc.stderr or proc.stdout).strip().splitlines()
+    return "" if proc.returncode == 0 else (lines or [f"Exit code {proc.returncode}"])[-1][:300]
+
+
 def _safe_env() -> dict[str, str]:
     """Tests can be written by a model, so they must not see API keys or tokens."""
     keep = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
@@ -61,8 +90,16 @@ def _safe_env() -> dict[str, str]:
     return {**env, "PYTHONDONTWRITEBYTECODE": "1"}
 
 
-def discover_and_run_tests(repo_root: Path) -> TestRunResult:
-    """Execute tests/acceptance and tests/developer via pytest or stdlib unittest runner."""
+def discover_and_run_tests(
+    repo_root: Path,
+    commands: Mapping[str, str] | None = None,
+    suites: Sequence[str] = ("acceptance", "developer"),
+) -> TestRunResult:
+    """Execute the test files in tests/<suite> for each suite.
+
+    Python tests run function by function. Test files in other languages run one by one with the
+    given commands (from .review/tests.yaml), and pass if the command succeeds.
+    """
     tests_dir = repo_root / "tests"
     if not tests_dir.exists():
         return TestRunResult()
@@ -74,10 +111,28 @@ def discover_and_run_tests(repo_root: Path) -> TestRunResult:
     stdout_chunks: list[str] = []
     stderr_chunks: list[str] = []
 
-    for origin in ("acceptance", "developer"):
+    for origin in suites:
         suite_dir = tests_dir / origin
         if not suite_dir.exists():
             continue
+        command = (commands or {}).get(origin, "")
+        for tf in sorted(suite_dir.rglob("*")) if command else []:
+            if tf.suffix == ".py" or not tf.is_file() or not language_of(tf.name):
+                continue
+            marked = _ANY_MARKER_RE.findall(tf.read_text(encoding="utf-8", errors="replace"))
+            if not marked:
+                continue  # a helper file, not a test
+            test_id = tf.relative_to(suite_dir).as_posix()
+            error = _run_other_language(repo_root, tf, command)
+            if error:
+                failed_total += 1
+                failures[f"{test_id}::(whole file)"] = error
+            else:
+                passed_total += 1
+            coverage_items += [
+                CoverageItem(n, test_id, origin, passed=not error)  # type: ignore[arg-type]
+                for n in dict.fromkeys(marked)
+            ]
         test_files = sorted(suite_dir.glob("test_*.py"))
         for tf in test_files:
             targets = _extract_test_targets(tf, origin)  # type: ignore[arg-type]

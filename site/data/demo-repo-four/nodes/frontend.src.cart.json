@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:f8d459bfa66a31a3026274064817005b544bcd3c1440a83181e81db7966bec01",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.cart",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-6b0c342bdc4c",
+    "ratified_by": [],
+    "text": "Builds a cart from product data and provides add, remove and total operations, failing with TypeError if a product lacks `id` or `price_cents`.\n\nDEFINE addItem\n  Adds quantity (default 1) to an existing line, or appends a new line; returns a new array.\n  Never mutates the input cart; no validation of quantity.\nDEFINE removeItem\n  Returns a new cart without lines whose productId matches; returns unchanged copy if absent.\nDEFINE cartTotal\n  Sums priceCents times quantity over all lines, starting at 0; returns integer cents."
+  },
+  "kind": "module",
+  "label": "cart.js",
+  "ought": null,
+  "path": "frontend/src/cart.js",
+  "reasons": [],
+  "signature": "module frontend.src.cart",
+  "span": [
+    1,
+    26
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0075"
+}

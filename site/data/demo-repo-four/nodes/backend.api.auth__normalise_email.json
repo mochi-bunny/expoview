@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:751da163e61f8468a552e193b3a8a8c2970b5d82f83d0966eec86dfd1e762d1c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.auth:normalise_email",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Normalises an email string by trimming whitespace, lowercasing it, and returning it if it has exactly one '@' with a non-empty local part and a host containing a dot; otherwise raises ValueError.\n\n```\nFUNCTION normalise_email(value)\n  text = value with surrounding whitespace removed, lowercased\n  IF count of '@' in text is not 1\n    RAISE ValueError(\"Invalid email address\")\n  SPLIT text at '@' into user, host\n  IF user is empty OR host has no '.'\n    RAISE ValueError(\"Invalid email address\")\n  RETURN user + \"@\" + host\n```"
+  },
+  "kind": "function",
+  "label": "normalise_email",
+  "ought": null,
+  "path": "backend/api/auth.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to backend.services.customers:clean_email)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def normalise_email(value: str) -> str",
+  "span": [
+    34,
+    42
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0006"
+}

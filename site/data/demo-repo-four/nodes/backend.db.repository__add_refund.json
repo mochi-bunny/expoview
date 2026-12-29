@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:1a301030b4a4957c864cece5e1ac427fe22d92d30936be328dae318cedbf4adf",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:add_refund",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Adds amount_cents to the refunded_cents column of the payments row whose id matches payment_id, using the given connection, and returns None; it does not commit, check that the row exists, or handle errors.\n\nFUNCTION add_refund(conn, payment_id, amount_cents)\n  EXECUTE on conn: UPDATE payments\n    SET refunded_cents = refunded_cents + amount_cents\n    WHERE id = payment_id\n  RETURN nothing"
+  },
+  "kind": "function",
+  "label": "add_refund",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def add_refund(conn: sqlite3.Connection, payment_id: int, amount_cents: int) -> None",
+  "span": [
+    56,
+    60
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0032"
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:801af216816da1b2a675dae5689c903a6d2adfb7729d44f790b2b32c6688772f",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ledger",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-91a3cc2a9538",
+    "ratified_by": [],
+    "text": "Posts balanced ledger entries and reconciles account totals within a tolerance, rounding money to two decimal places.\n\nDEFINE post_entry\n  Rounds both amounts, raises ValueError if unequal; returns posted dict with fee_checker flag.\n  USES ledger.utils.round_money, billing.fees\nDEFINE reconcile\n  Compares totals within tolerance; retries posting via with_backoff, whose retry policy is not shown.\n  USES ledger.post.post_entry, billing.retry.with_backoff\nDEFINE round_money\n  Rounds to two places, half-up; maps -0.00 to 0.00."
+  },
+  "kind": "module",
+  "label": "ledger",
+  "ought": null,
+  "path": "ledger/__init__.py",
+  "reasons": [],
+  "signature": "module ledger",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0011"
+}

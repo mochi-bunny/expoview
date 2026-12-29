@@ -1,0 +1,59 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:61c5422d612a11c560c9a84beb33f6ecc0826de4b4fa800916d939cab78a53c2",
+  "coverage": {
+    "acceptance": {
+      "failing": 1,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.orders:cancel_order",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the cancelled order as a dict, or raises ValueError if the order is missing or its status is not 'placed'.\n\nIF repository.find_order(conn, order_id) is None OR order['status'] is not 'placed'\n  RAISE ValueError('This order cannot be cancelled')\nBEGIN transaction on conn\n  CALL repository.set_order_status(conn, order_id, 'cancelled')\n  COMMIT on normal exit, ROLLBACK if an exception is raised\nRETURN repository.find_order(conn, order_id)"
+  },
+  "kind": "function",
+  "label": "cancel_order",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`cancel_order(conn, order_id)` cancels an order whose status is `placed` and puts its items back in stock. Any other order raises ValueError."
+  },
+  "path": "backend/services/orders.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: Puts the order's items back in stock \u2192 Code: No step restores stock for the order's items",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Acceptance test failed: test_orders_acceptance::test_cancelling_returns_the_stock",
+      "kind": "acceptance_failing",
+      "test_id": "test_orders_acceptance::test_cancelling_returns_the_stock"
+    }
+  ],
+  "signature": "def cancel_order(conn: sqlite3.Connection, order_id: int) -> dict",
+  "span": [
+    27,
+    34
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552161676_0004"
+}

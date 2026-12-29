@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:50ac7948a83126776655c43d2c6d3d1766c9272421139848fd1a712ebb087ab8",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.payments",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-6073ed53db9b",
+    "ratified_by": [],
+    "text": "Summarizes the payment charging and refund logic, failing with ValueError on bad amounts and marking the order refunded on full refund.\n\nDEFINE charge\n  Records a payment for an order; raises ValueError if amount_cents is zero or negative.\n  USES backend.db.repository.insert_payment\n\nDEFINE refund\n  Refunds part of a payment and returns the new refunded total; raises ValueError if the payment is missing or the amount is outside 1 to the payment amount.\n  Marks the order refunded when the refunded total equals the payment amount.\n  USES backend.db.repository.find_payment, backend.db.repository.add_refund, backend.services.orders.mark_refunded"
+  },
+  "kind": "module",
+  "label": "payments",
+  "ought": null,
+  "path": "backend/services/payments.py",
+  "reasons": [],
+  "signature": "module backend.services.payments",
+  "span": [
+    1,
+    28
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0054"
+}

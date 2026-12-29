@@ -1,0 +1,36 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "lending",
+      "kind": "module",
+      "label": "lending",
+      "parent": null,
+      "path": "lending/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members",
+      "kind": "module",
+      "label": "members",
+      "parent": null,
+      "path": "members/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices",
+      "kind": "module",
+      "label": "notices",
+      "parent": null,
+      "path": "notices/__init__.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "root",
+  "run_id": "r_20261229_140439"
+}

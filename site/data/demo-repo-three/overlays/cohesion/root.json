@@ -1,0 +1,29 @@
+{
+  "edges": null,
+  "name": "cohesion",
+  "run_id": "r_20261229_140439",
+  "values": {
+    "lending": 0.35,
+    "lending.fees": 0.675,
+    "lending.fees:fee_notice": 1.0,
+    "lending.fees:late_fee": 1.0,
+    "lending.loans": 0.404,
+    "lending.loans:due_date": 1.0,
+    "lending.loans:lend": 1.0,
+    "lending.loans:next_reader": 1.0,
+    "lending.loans:renew": 1.0,
+    "members": 0.35,
+    "members.accounts": 0.35,
+    "members.accounts:Member": 0.35,
+    "members.accounts:Member.can_borrow": 1.0,
+    "members.accounts:Member.due_dates": 1.0,
+    "members.names": 0.35,
+    "members.names:tidy_name": 1.0,
+    "notices": 0.35,
+    "notices.messages": 0.35,
+    "notices.messages:tidy_title": 1.0,
+    "notices.reminders": 0.35,
+    "notices.reminders:needs_reminder": 1.0,
+    "notices.reminders:send_reminder": 1.0
+  }
+}

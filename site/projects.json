@@ -1,0 +1,26 @@
+[
+  {
+    "id": "demo-repo",
+    "title": "Billing",
+    "languages": "Python",
+    "about": "Charges, fees and a ledger. Includes a real agent loop that suggests a fix for the retry function."
+  },
+  {
+    "id": "demo-repo-two",
+    "title": "Shopping basket",
+    "languages": "Python",
+    "about": "A product catalogue, a basket and delivery prices."
+  },
+  {
+    "id": "demo-repo-three",
+    "title": "Library",
+    "languages": "Python",
+    "about": "Members, book loans, waiting lists and notices."
+  },
+  {
+    "id": "demo-repo-four",
+    "title": "Corner shop",
+    "languages": "Python, JavaScript, TypeScript, SQL and shell",
+    "about": "A whole small shop: web page, API, database, email worker and backups. Includes a real agent loop."
+  }
+]

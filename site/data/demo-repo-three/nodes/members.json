@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "members",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-0d5be230d413",
+    "ratified_by": [],
+    "text": "Models a library member's borrowing rights and due dates, and normalizes member names.\n\nDEFINE accounts\n  Member: can_borrow if \u22645 titles and owed under 10; due_dates maps titles to due dates.\n  USES lending.loans.due_date\nDEFINE names\n  Strips, splits on spaces, drops empties, capitalizes words (rest lowercased), rejoins with spaces."
+  },
+  "kind": "module",
+  "label": "members",
+  "ought": null,
+  "path": "members/__init__.py",
+  "reasons": [],
+  "signature": "module members",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0010"
+}

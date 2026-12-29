@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:6070b021b15f98cf03d44318a8f16c2be155cb18a19bf761769de9b483e8920d",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-d350b4783f75",
+    "ratified_by": [],
+    "text": "Persists a shop's products, orders and payments in SQLite, with functions to look up, list, update and add rows.\n\nDEFINE find_product\n  Returns the product row with the given id, or None if absent.\nDEFINE list_products\n  Returns all products as dicts, ordered by name.\nDEFINE change_stock\n  Adds amount to a product's stock; negative amounts subtract. No check that the id exists.\nDEFINE insert_order\n  Inserts an order with status 'placed', then one order_items row per item; returns the new order id.\n  USES none\nDEFINE find_order\n  Returns the order dict with an 'items' list of product_id and quantity, or None if absent.\nDEFINE set_order_status\n  Sets an order's status to the given string. No check that the id exists or the status is valid.\nDEFINE insert_payment\n  Inserts a payment for an order with amount_cents; returns the new payment id.\nDEFINE find_payment\n  Returns the payment row with the given id, or None if absent.\nDEFINE add_refund\n  Adds amount_cents to a payment's refunded_cents; no check against the paid amount."
+  },
+  "kind": "module",
+  "label": "repository",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [],
+  "signature": "module backend.db.repository",
+  "span": [
+    1,
+    60
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0031"
+}

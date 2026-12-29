@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:5218d86d16417d8a37da35fac282392de6161a521d7d729c5ed735ef5e078cea",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.cart:addItem",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns a new cart with quantity added to the product's existing line, or a new line appended if absent.\n\nFIND the first line in cart where line.productId equals product.id, call it existing\nIF existing is found\n  RETURN a copy of cart where the existing line becomes a copy with quantity increased by quantity, and other lines are unchanged\nRETURN a copy of cart with one new line appended: productId = product.id, name = product.name, priceCents = product.price_cents, quantity = quantity (default 1)"
+  },
+  "kind": "function",
+  "label": "addItem",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`addItem(cart, product, quantity)` returns a new basket with the product added. Adding the same product again increases its quantity. A basket holds at most 10 of one product; anything above that is reduced to 10."
+  },
+  "path": "frontend/src/cart.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: A basket holds at most 10 of one product \u2192 Code: No cap of 10 on quantity in either path; Design: Quantity above 10 is reduced to 10 \u2192 Code: No reduction to 10 when quantity exceeds 10",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "function addItem(cart, product, quantity = 1)",
+  "span": [
+    4,
+    15
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0105"
+}

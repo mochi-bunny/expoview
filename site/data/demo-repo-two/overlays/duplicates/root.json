@@ -1,0 +1,12 @@
+{
+  "edges": [
+    {
+      "dst": "shipping.labels:make_code",
+      "similarity": 1.0,
+      "src": "catalog.text:slugify"
+    }
+  ],
+  "name": "duplicates",
+  "run_id": "r_20261229_134859",
+  "values": null
+}

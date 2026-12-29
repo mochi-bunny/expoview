@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.errors:ApiError.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.errors:ApiError",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "backend.api.errors:ApiError",
+  "run_id": "r_20261229_134742"
+}

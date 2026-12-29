@@ -47,7 +47,7 @@ flowchart LR
 | Orchestration (the “manager loop”) | **LangGraph** `StateGraph` with a SQLite checkpointer (`langgraph-checkpoint-sqlite`). Not LangChain: its agent wrappers are not used. | Routing is control flow, written as deterministic edges in code; no model decides what runs next. Checkpoints give crash resume, human-gate pauses (`interrupt`) and replay of past runs. |
 | Blind roles (summary agent, QA) | **Anthropic Messages API, called directly** through a per-role prompt builder | The engine controls exactly which bytes reach the model, so blinding is enforced by construction. These roles need no filesystem tools. |
 | Drift check | Messages API, one call per node that has a design | Compares the finished blind summary with the design, one requirement at a time. It never sees the code, and an unreadable answer is an error, not a match. |
-| Developer agent | **Claude Agent SDK** with no built-in tools. It gets five in-process tools (list, read, edit, write, run tests) that check the structure map’s writable paths and write the trace. It works on a temporary copy; a person applies the resulting patch | It needs to edit files and run tests. Capabilities, not instructions, keep it in bounds. Acceptance tests are read-only to it. |
+| Developer agent | **Claude Agent SDK** with no built-in tools. It gets six in-process tools (list, read, edit, write, run its own developer tests, propose a QA test) that check the structure map’s writable paths and write the trace. It works on a temporary copy; a person applies the resulting patch | It needs to edit files and run tests. Capabilities, not instructions, keep it in bounds. Acceptance tests are read-only to it. |
 | Manager judgement calls (dispute review, policy citation) | Messages API with structured output (`{verdict, clause_id, reason}`) | A judgement step inside the loop, not the loop itself. |
 | Tracing | Every model and tool call written to `agent_runs` / `tool_calls` | The manager reads traces, not self-reports. The same data feeds the demo site. |
 
@@ -67,15 +67,22 @@ sequenceDiagram
     M->>Q: Ratified design slice + policy
     Q-->>M: Acceptance tests (tagged origin=acceptance)
     M->>D: Design + acceptance tests (read-only) + structure map + utility index
-    loop until the engine's checks pass (up to 3 tries)
-        D->>T: Run tests
+    loop until both kinds of test pass (up to 3 tries)
+        D->>T: Run developer tests only
         T-->>D: Results
+        D-->>M: Change + developer tests
+        opt Developer proposed QA tests
+            M->>T: Run each proposed test
+            M->>M: Judge against design, approve or reject
+            M-->>Q: Approved tests join the acceptance tests
+        end
+        Q->>T: Run acceptance tests only (by the engine, no model call)
+        T-->>D: Failures, if any
     end
-    D-->>M: Change + developer tests + claimed results
-    M->>T: Re-run ALL tests itself
+    M->>T: Fresh run of both kinds of test
     M->>M: Structure diff + near-duplicate check
     alt passes
-        M->>H: Hand to review surface
+        M->>H: Conclude the loop, hand to review surface
     else fails
         M-->>D: Failing test or violated clause id
     end
@@ -87,6 +94,50 @@ sequenceDiagram
         M->>H: If design is ambiguous: proposed amendment (human ratifies)
     end
 ```
+
+### Product design workflow (before the loop)
+
+`revsurf design` is separate from the delegation loop. It turns a user's idea into an approved SRS, which the manager splits into loop tasks. No step in it changes code.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant D as Designer
+    participant R as Researcher
+    participant E as Engine
+    participant M as Manager
+    U->>D: Idea
+    loop Until the feature list is agreed
+        D->>R: Features to check
+        R->>R: Read the code (read-only tools)
+        R->>E: Exists? What breaks? What changes?
+        E->>D: Findings, with item ids checked (research/F1.md)
+        D->>U: Fit with policy, questions, recommendation
+        U->>D: Agree, change or drop
+    end
+    U->>D: /draft
+    D->>U: design.md + srs.md
+    U->>E: /approve
+    E->>E: Check the SRS, save its behaviour to .review/ought/
+    E->>M: Approved SRS
+    M->>U: plan.md: ordered loop tasks
+```
+
+| | Designer | Researcher | Manager (planning) |
+|---|---|---|---|
+| Policy and structure map | ✅ | ✅ | ✅ |
+| Existing approved designs | ✅ | ✅ | ❌ gets the approved SRS |
+| Project outline (names, no code) | ✅ | ✅ | ✅ |
+| Source code | ❌ **never** | ✅ read-only | ❌ |
+| Conversation with the user | ✅ | ❌ | ❌ |
+| Tools | none | `search_code`, `read_file`, `find_links` | none |
+
+Rules enforced by code, not by a prompt:
+
+- A feature marked `conflicts` cannot be drafted or approved.
+- If the agreed features change after a draft, the SRS must be drafted again.
+- The SRS needs numbered requirements, every agreed feature, and behaviour text for each item in an allowed area.
+- Only the user's approval writes to `.review/ought/`. The text saved is exactly what the user read.
 
 ### Per-role prompt prefixes (cached)
 
@@ -172,6 +223,8 @@ erDiagram
     NODES ||--o{ REVIEW_STATE : "is in"
     NODES ||--o{ METRICS : measured
     NODES ||--o{ COVERAGE : "covered by"
+    NODES ||--o| SCHEMA_TABLES : "defines table"
+    SCHEMA_TABLES ||--o{ SCHEMA_RELATIONS : "from / to"
 
     RUNS {
         text run_id PK
@@ -190,12 +243,13 @@ erDiagram
         int start_line
         int end_line
         text content_hash
+        text file_hash "whole file, for line ranges"
         text lang
     }
     EDGES {
         text src_id FK
         text dst_id FK
-        text kind "calls|imports|inherits|dataflow"
+        text kind "calls|imports|inherits|dataflow|reads|writes"
         int weight
     }
     SUMMARIES {
@@ -229,6 +283,18 @@ erDiagram
         text test_id
         text origin "acceptance|developer"
     }
+    SCHEMA_TABLES {
+        text node_id FK
+        text table_name
+        text columns_json
+    }
+    SCHEMA_RELATIONS {
+        text from_table
+        text to_table
+        text from_card
+        text to_card
+        text via_column
+    }
     AGENT_RUNS {
         text agent_run_id PK
         text run_id FK
@@ -260,6 +326,8 @@ erDiagram
 ```
 
 The generic `METRICS` table is what makes charts extensible: a new software-engineering chart is new metric rows plus an overlay registry entry. No schema or frontend change.
+
+**Planned for the database view and navigation (4.5, 4.6):** `SCHEMA_TABLES`, `SCHEMA_RELATIONS`, `NODES.file_hash` and the `reads` and `writes` edge kinds, which link functions to model classes. The schema tables are recomputed each run.
 
 **Why SQLite and not a graph database.** The data is a graph, but the graph *work* (cycles, blast radius, staleness, coupling) runs once per run in the engine, in memory with networkx, and is stored as rows. The frontend only does key lookups: nodes in a scope, edges between them, overlay values by node id. A graph database would add a server the local extension and the static demo site cannot run, for no gain at this scale. When traversal is needed in SQL, a recursive CTE covers it. Storage sits behind a small interface (`get_graph`, `get_overlay`, `affected_by`), so a graph-database backend for org-wide, cross-repo analysis remains a roadmap option.
 
@@ -372,9 +440,85 @@ Rules: one channel per overlay, colour reserved for review state, at most two ov
 │ IS  (blind): retries 5× with fixed 2s delay, swallows final error    │
 │ OUGHT (v7):  retries 3× with exponential backoff, re-raises on fail  │
 │ Acceptance: 1/3 failing · Developer tests: 4/4 passing               │
-│ [Compare] [Open trace] [Contest]                                     │
+│ [Compare] [Open trace] [Contest] [Go to code] [Peek code]            │
 └──────────────────────────────────────────────────────────────────────┘
 ```
+
+### 4.5 Database view: schema relations
+
+**Status: planned.** This panel sits under the swimlane flow. The swimlane view itself (views such as Back-end, sections such as Databases, lanes and `flow_id`) is not specified in this document yet and has to be defined first.
+
+When the Databases section is chosen (Back-end → Databases, or drilling into the Data lane from the whole-project view), show an entity-relationship panel under the swimlane flow.
+
+- **Source:** the engine reads ORM model classes (SQLAlchemy, Django) from the AST: table name, columns, primary keys, `ForeignKey` and `relationship()`. If the repo uses SQL migrations instead, parse the `CREATE TABLE` / `REFERENCES` statements. No database connection is needed.
+- **Entities:** one box per table, with the table name in the header and its key columns (PK, FK, and the columns the current flow reads or writes) as rows. Cap the visible columns at about 6 and list the rest in the detail panel.
+- **Relations:** lines between tables with cardinality (1, \*), drawn from foreign keys.
+- **Link to the flow:** tables the current flow touches are emphasised and badged `read` or `write`, from the `reads` and `writes` edges of the flow’s functions. Tables it doesn’t touch are dimmed but stay visible.
+- **Review state:** each table header takes the review-state colour of its model class node. A model that drifted from its ratified design shows red here too.
+- **Overlays:** not drawn in this panel, because dimming and the `read`/`write` badge would clash with the opacity and badge channels in 4.3.
+- **Click:** a table opens its detail panel, and Go to code (4.6) opens its model file at the class’s line range, like any other node.
+- **Layout:** stable positions computed once per schema version, so switching flows only changes the emphasis.
+
+```mermaid
+erDiagram
+    customers ||--o{ orders : "orders.customer_id"
+    orders ||--o{ payments : "payments.order_id"
+    customers {
+        int id PK
+    }
+    orders {
+        int id PK
+        int customer_id FK
+        numeric total
+    }
+    payments {
+        int id PK
+        int order_id FK
+    }
+```
+
+**Acceptance check:** choosing Databases on `demo-repo/` shows the checkout tables with their foreign-key relations, `orders` and `payments` badged `write`, and the `payments` model in red if its seeded drift bug is present. `demo-repo/` has no database models yet, so this needs `db/models.py` with those tables, a checkout flow that writes to them, and the seeded bug.
+
+### 4.6 Navigate to source from any chart element
+
+**Status: planned.** Every function, module, table, step and error in the charts can take the user to the real code. The review surface never edits source; navigation opens the normal editor (or GitHub on the demo site), where the code can be viewed in full.
+
+**Interactions**
+
+- Single click: select the element and show its detail panel.
+- Double-click, or Enter on a focused element: go to code.
+- Right-click, Shift+F10 or the context-menu key: open a menu with
+  - **Go to code**: open the file at the element’s line range.
+  - **Peek code**: show the range inline under the chart, read-only, without leaving the view.
+  - **Copy node id**.
+- The detail panel also has Go to code and Peek code buttons, so every action works by keyboard.
+
+**What “the code” means for each element**
+
+| Element | Opens |
+|---|---|
+| Function or class step | Its definition’s line range |
+| Module | The top of the file |
+| Table (schema panel) | The model class that defines it |
+| Error (failing test, structure violation) | The error’s own `location` (5.6), e.g. the failing test |
+| Lane or section header | Reveals the section’s folder in the Explorer |
+
+**VS Code**
+
+- The webview sends `{ type: "openSource", nodeId }` to the extension. The extension resolves the id to a path and range from the engine’s current index, never from the webview’s copy, so it is never stale.
+- It opens the file with `showTextDocument` (preview tab), selects the range, scrolls it to the centre and highlights it briefly with a decoration.
+- If the file’s `file_hash` differs from the analysed run, it shows “Code has changed since the last analysis; lines may have moved” and offers to re-run. This compares the whole file, not the node’s `content_hash`, because an edit above a function moves its lines without changing the function.
+
+**Demo site**
+
+- Go to code opens GitHub at the analysed commit, e.g. `…/blob/<commit_sha>/<path>#L11-L26`, in a new tab. Pinning to the commit keeps the line numbers correct. The link works only for people who can open the repository.
+- Peek code reads the snippet from the export, so it works without GitHub. Exported snippets are public wherever the site is.
+
+**Acceptance checks**
+
+- Right-clicking `billing.charge:run_charge` and choosing Go to code opens `billing/charge.py` with lines 11–26 selected.
+- Peek code on the `payments` table shows the `Payment` model class.
+- After editing the file without re-running, Go to code shows the staleness warning.
 
 ---
 
@@ -393,6 +537,8 @@ The response shape matches the file layout, so the same JSON serves the VS Code 
 | GET | `/overlays` | Overlay registry | All |
 | GET | `/overlays/<name>?scope=<id>` | Values or edges | All |
 | GET | `/runs/<id>/agents` | Agent runs + tool calls | All |
+| GET | `/schema?view=backend&section=databases&flow=<flow_id>` | Tables + relations for the database view (planned) | All |
+| GET | `/source/<node_id>` | Source snippet, line range and GitHub link (planned) | All |
 | POST | `/runs` | Start analysis | Local only |
 | GET | `/runs/<id>/events` | Progress (SSE) | Local only |
 | POST | `/nodes/<id>/accept` `{hash}` | Writes acceptance via engine | Local only |
@@ -467,7 +613,8 @@ The response shape matches the file layout, so the same JSON serves the VS Code 
   "state": "needs_correction",
   "reasons": [
     { "kind": "diverges", "detail": "retry count and backoff differ from ought v7" },
-    { "kind": "acceptance_failing", "test_id": "test_retry_reraises" }
+    { "kind": "acceptance_failing", "test_id": "test_retry_reraises",
+      "location": { "path": "tests/acceptance/test_billing_acceptance.py", "lines": [16, 27] } }
   ],
   "is":    { "text": "Retries 5× with a fixed 2s delay; swallows the final error.",
              "model": "claude-haiku-5-5", "prompt_version": "is-v3" },
@@ -498,12 +645,57 @@ The response shape matches the file layout, so the same JSON serves the VS Code 
 ]
 ```
 
-### 5.8 Frontend flow
+### 5.8 `GET /schema?view=backend&section=databases&flow=<flow_id>`
+
+Planned, for the database view (4.5). `access` is `read`, `write` or `null` if the flow doesn’t touch the table.
+
+```json
+{
+  "run_id": "r_0142",
+  "tables": [
+    { "id": "orders", "node_id": "db.models:Order", "state": "edited",
+      "access": "write",
+      "columns": [
+        { "name": "id", "key": "PK" },
+        { "name": "customer_id", "key": "FK" },
+        { "name": "total", "key": null }
+      ],
+      "location": { "path": "db/models.py", "lines": [14, 32] } }
+  ],
+  "relations": [
+    { "from": "customers", "to": "orders", "from_card": "1", "to_card": "*",
+      "via": "orders.customer_id" }
+  ]
+}
+```
+
+### 5.9 `GET /source/billing.charge:run_charge`
+
+Planned, for navigation (4.6). `url` is `null` when the run has no commit or the repository has no GitHub remote.
+
+```json
+{
+  "node_id": "billing.charge:run_charge",
+  "path": "billing/charge.py",
+  "lines": [11, 26],
+  "content_hash": "sha256:4be1…",
+  "file_hash": "sha256:c07a…",
+  "language": "python",
+  "text": "def run_charge(…):\n    …",
+  "url": "https://github.com/<org>/<repo>/blob/9f3c2e1/<path>#L11-L26"
+}
+```
+
+The static export writes `data/source/<node_id>.json` only for nodes that appear in a chart, with a size cap per snippet.
+
+### 5.10 Frontend flow
 
 1. `GET /graph` → lay out once.
 2. `GET /overlays` → build toggles and legends.
 3. Toggle on → `GET /overlays/<name>` → map values onto the declared channel by node id. No re-layout.
 4. If an overlay’s `run_id` ≠ the graph’s `run_id` → refetch, never paint stale data.
+5. Databases section chosen → `GET /schema` → lay out once per schema version. Switching flow only changes emphasis and badges.
+6. Peek code → `GET /source/<node_id>`. Go to code → `openSource` message in VS Code, or `url` on the demo site.
 
 ---
 
@@ -523,6 +715,8 @@ site/
     overlays/index.json
     overlays/<name>/<scope>.json
     runs/<run_id>/agents.json
+    schema/<view>/<section>/<flow_id>.json   planned (4.5)
+    source/<node_id>.json                    planned (4.6), only nodes shown in a chart
 ```
 
 Every page footer shows the commit SHA, run time and a link to the GitHub Actions run that generated it.
@@ -544,7 +738,8 @@ review-surface/
 │   │   ├── parse/
 │   │   │   ├── walker.py        # stdlib `ast` walk → nodes + spans
 │   │   │   ├── hashing.py       # normalised content hashes
-│   │   │   └── identity.py      # stable node ids, rename/move tracking
+│   │   │   ├── identity.py      # stable node ids, rename/move tracking
+│   │   │   └── schema.py        # planned: tables + relations from ORM models or SQL migrations
 │   │   ├── graph/
 │   │   │   ├── build.py         # networkx graph: contains/calls/imports
 │   │   │   ├── metrics/         # complexity, coupling, cohesion, cycles, layers, hotspots
@@ -565,7 +760,9 @@ review-surface/
 │   │   │   ├── prompts/
 │   │   │   │   ├── builder.py   # per-role allowlists → cached prefixes
 │   │   │   │   └── templates/   # role prompts as .md files
-│   │   │   ├── roles/           # blind_summary.py, qa.py, developer.py, manager.py
+│   │   │   ├── roles/           # blind_summary.py, design.py, qa.py, developer.py, manager.py
+│   │   │   ├── design.py        # product design workflow: designer, researcher, SRS, plan
+│   │   │   ├── research_tools.py # read-only code search for the researcher
 │   │   │   ├── guards.py        # path/capability hook for the developer agent
 │   │   │   ├── memory.py        # role memory: propose, verify, merge, prune, render
 │   │   │   └── loop.py          # LangGraph StateGraph + SQLite checkpointer
@@ -613,11 +810,15 @@ Orchestration loop (deterministic routing only):
 g = StateGraph(LoopState)
 g.add_node("qa", run_qa)
 g.add_node("develop", run_developer)
+g.add_node("review_tests", run_test_review)
+g.add_node("run_qa", run_acceptance_tests)
 g.add_node("verify", manager_verify)
 g.add_node("human_gate", await_human)          # interrupt() for ratification
 g.add_edge(START, "qa")
 g.add_edge("qa", "develop")
-g.add_conditional_edges("develop", route_after_develop)  # checks fail: retry, up to 3 tries
+g.add_conditional_edges("develop", route_after_develop)  # own tests fail: retry, up to 3 tries
+g.add_edge("review_tests", "run_qa")  # only if the developer proposed QA tests
+g.add_conditional_edges("run_qa", route_after_run_qa)  # QA's tests fail: retry
 g.add_conditional_edges("verify", route_after_verify)  # pass / retry if tries left / human
 loop = g.compile(checkpointer=SqliteSaver.from_conn_string(".review/cache/loop.db"))
 ```
@@ -644,3 +845,5 @@ Python 3.11+. The parser sits behind a `Parser` interface, so tree-sitter can ad
 4. `review.yml` deploying to GitHub Pages, plus a minimal extension (tree view + Analyse button).
 5. Role memory: one wrong assumption becoming an entry, and that entry preventing the same mistake on the next task.
 6. Overlays, the landing page polish and the walkthrough video.
+
+After that: go to code and peek code (4.6), which need nothing else first, then the database view (4.5), once the swimlane view is specified.

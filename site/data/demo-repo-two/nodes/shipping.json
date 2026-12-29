@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "shipping",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-b2a2ef9d3a76",
+    "ratified_by": [],
+    "text": "Summarizes the shipping package: label codes, delivery dates, shipping cost and dispatch notes.\n\nDEFINE shipping.labels\n  Turns a name into a lowercase hyphenated code, replacing non-alphanumeric characters with spaces.\nDEFINE shipping.quote\n  Prices shipping, adds working days to a date, and gives a dispatch note.\n  USES catalog.stock"
+  },
+  "kind": "module",
+  "label": "shipping",
+  "ought": null,
+  "path": "shipping/__init__.py",
+  "reasons": [],
+  "signature": "module shipping",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0021"
+}

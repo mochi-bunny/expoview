@@ -1,0 +1,36 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:delivery_date",
+      "kind": "function",
+      "label": "delivery_date",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:dispatch_note",
+      "kind": "function",
+      "label": "dispatch_note",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:shipping_cost",
+      "kind": "function",
+      "label": "shipping_cost",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "shipping.quote",
+  "run_id": "r_20261229_134859"
+}

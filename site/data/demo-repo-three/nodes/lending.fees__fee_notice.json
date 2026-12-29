@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:1af0893d93afe238be77ff8d1845e5f4a9441cf6cf577f74cfb1a067fef8a596",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "lending.fees:fee_notice",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the title, passed through messages.tidy_title, followed by late_fee(days_late) formatted to two decimal places and the words \"owed\".\n\nFUNCTION fee_notice(title, days_late)\n  CALL messages.tidy_title(title)\n  CALL late_fee(days_late)\n  FORMAT fee as fixed two decimal places\n  RETURN \"<tidied title>: <fee> owed\""
+  },
+  "kind": "function",
+  "label": "fee_notice",
+  "ought": null,
+  "path": "lending/fees.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def fee_notice(title: str, days_late: int) -> str",
+  "span": [
+    17,
+    19
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0003"
+}

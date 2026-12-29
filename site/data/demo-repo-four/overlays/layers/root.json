@@ -1,0 +1,13 @@
+{
+  "edges": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Business rules must not depend on the web layer",
+      "dst": "backend.api.errors",
+      "src": "backend.services.inventory"
+    }
+  ],
+  "name": "layers",
+  "run_id": "r_20261229_134742",
+  "values": null
+}

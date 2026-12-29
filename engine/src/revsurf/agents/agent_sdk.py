@@ -47,7 +47,7 @@ def run_with_agent_sdk(
     try:
         from claude_agent_sdk import ClaudeSDKError, ResultMessage, query, tool
     except ImportError as exc:
-        raise LLMError("The developer agent needs the claude-agent-sdk package.") from exc
+        raise LLMError(f"The {prompt.role} agent needs the claude-agent-sdk package.") from exc
 
     def wrap(spec: ToolSpec) -> Any:
         async def handler(args: dict[str, Any]) -> dict[str, Any]:
@@ -76,13 +76,13 @@ def run_with_agent_sdk(
     try:
         result = asyncio.run(run())
     except TimeoutError as exc:
-        raise LLMError(f"The developer agent timed out after {TIMEOUT_S:.0f}s") from exc
+        raise LLMError(f"The {prompt.role} agent timed out after {TIMEOUT_S:.0f}s") from exc
     except ClaudeSDKError as exc:
         raise LLMError(f"Claude Agent SDK failed: {str(exc)[:500]}") from exc
     if result is None or result.is_error:
         reason = result.subtype if result else "no result"
         detail = (result.result or "") if result else ""
-        raise LLMError(f"The developer agent did not finish ({reason}): {detail[:500]}")
+        raise LLMError(f"The {prompt.role} agent did not finish ({reason}): {detail[:500]}")
     usage = result.usage or {}
     return LLMResponse(
         text=(result.result or "").strip(),

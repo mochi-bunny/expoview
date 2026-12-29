@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:ed4d217a43a5779d5b7b029c581d9a8cbdb0b38af7ebfb2cb654bfdca51131f7",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.auth:verify_token",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the customer ID from a token whose signature matches and is at most 24 hours old, else None; malformed fields raise ValueError.\n\nSPLIT token at its last '.' into payload and signature\nIF payload is empty\n  RETURN None\nIF _sign(payload) does not match signature (constant-time compare)\n  RETURN None\nSPLIT payload at '.' into customer_id and issued\n  (RAISE ValueError if there is not exactly one '.')\nage = (now if given, else current time) - int(issued)\nIF age > 86400\n  RETURN None\nRETURN int(customer_id)"
+  },
+  "kind": "function",
+  "label": "verify_token",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`verify_token(token, now)` returns the customer id for a correctly signed token. A token stops working 30 minutes after it was created. A wrong signature or an expired token returns None."
+  },
+  "path": "backend/api/auth.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: token stops working 30 minutes after creation \u2192 Code: token stops working after 86400 seconds (24 hours); Design: expired token returns None (expired = 30 minutes old) \u2192 Code: returns None when age exceeds 86400 seconds",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def verify_token(token: str, now: float | None=None) -> int | None",
+  "span": [
+    22,
+    31
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0098"
+}

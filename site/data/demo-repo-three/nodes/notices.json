@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "notices",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-c2ba4e45a789",
+    "ratified_by": [],
+    "text": "Summarizes the package's two helpers for tidying titles and sending reminders, with a date window check.\n\nDEFINE notices.messages.tidy_title\n  Trims and collapses spaces in a title, capitalizing each word.\n\nDEFINE notices.reminders.send_reminder\n  Calls send up to attempts times, sleeping delay seconds between ConnectionError retries; returns True or False.\n\nDEFINE notices.reminders.needs_reminder\n  Returns True if due is 0 to 2 days after today, inclusive."
+  },
+  "kind": "module",
+  "label": "notices",
+  "ought": null,
+  "path": "notices/__init__.py",
+  "reasons": [],
+  "signature": "module notices",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0017"
+}

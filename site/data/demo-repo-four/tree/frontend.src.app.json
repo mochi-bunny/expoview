@@ -1,0 +1,76 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:changeCart",
+      "kind": "function",
+      "label": "changeCart",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:checkout",
+      "kind": "function",
+      "label": "checkout",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:createAccount",
+      "kind": "function",
+      "label": "createAccount",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:find",
+      "kind": "function",
+      "label": "find",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:row",
+      "kind": "function",
+      "label": "row",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:say",
+      "kind": "function",
+      "label": "say",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:showProducts",
+      "kind": "function",
+      "label": "showProducts",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    }
+  ],
+  "root": "frontend.src.app",
+  "run_id": "r_20261229_134742"
+}

@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:ebf20e2d960c3955692fb38aea6383dc014f69fced3a9ebf56b7da50b90e85f7",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.errors",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-3d3571857d2f",
+    "ratified_by": [],
+    "text": "Defines a custom exception that stores an HTTP-style status code and a message, passing the message to the base Exception.\n\nDEFINE ApiError\n  Exception subclass; __init__ takes status (int) and message (str), stores both as attributes.\n  Calls Exception.__init__ with message, so str(error) returns the message."
+  },
+  "kind": "module",
+  "label": "errors",
+  "ought": null,
+  "path": "backend/api/errors.py",
+  "reasons": [],
+  "signature": "module backend.api.errors",
+  "span": [
+    1,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0008"
+}

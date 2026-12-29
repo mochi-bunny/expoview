@@ -1,0 +1,512 @@
+{
+  "edges": [
+    {
+      "dst": "frontend.src.api:loadProducts",
+      "kind": "contains",
+      "src": "frontend.src.api",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:placeOrder",
+      "kind": "contains",
+      "src": "frontend.src.api",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:register",
+      "kind": "contains",
+      "src": "frontend.src.api",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:request",
+      "kind": "contains",
+      "src": "frontend.src.api",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:request",
+      "kind": "calls",
+      "src": "frontend.src.api:loadProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:request",
+      "kind": "calls",
+      "src": "frontend.src.api:placeOrder",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:request",
+      "kind": "calls",
+      "src": "frontend.src.api:register",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api",
+      "kind": "imports",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:changeCart",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:checkout",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:createAccount",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:find",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:row",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:say",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:showProducts",
+      "kind": "contains",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart",
+      "kind": "imports",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.format",
+      "kind": "imports",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.validation",
+      "kind": "imports",
+      "src": "frontend.src.app",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:find",
+      "kind": "calls",
+      "src": "frontend.src.app:changeCart",
+      "weight": 2
+    },
+    {
+      "dst": "frontend.src.app:row",
+      "kind": "calls",
+      "src": "frontend.src.app:changeCart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:cartTotal",
+      "kind": "calls",
+      "src": "frontend.src.app:changeCart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:removeItem",
+      "kind": "calls",
+      "src": "frontend.src.app:changeCart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.format:formatMoney",
+      "kind": "calls",
+      "src": "frontend.src.app:changeCart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:placeOrder",
+      "kind": "calls",
+      "src": "frontend.src.app:checkout",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:changeCart",
+      "kind": "calls",
+      "src": "frontend.src.app:checkout",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:say",
+      "kind": "calls",
+      "src": "frontend.src.app:checkout",
+      "weight": 2
+    },
+    {
+      "dst": "frontend.src.format:formatMoney",
+      "kind": "calls",
+      "src": "frontend.src.app:checkout",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:register",
+      "kind": "calls",
+      "src": "frontend.src.app:createAccount",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:say",
+      "kind": "calls",
+      "src": "frontend.src.app:createAccount",
+      "weight": 3
+    },
+    {
+      "dst": "frontend.src.validation:isValidEmail",
+      "kind": "calls",
+      "src": "frontend.src.app:createAccount",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.validation:passwordProblem",
+      "kind": "calls",
+      "src": "frontend.src.app:createAccount",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:find",
+      "kind": "calls",
+      "src": "frontend.src.app:say",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.api:loadProducts",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:changeCart",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:find",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.app:row",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:addItem",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.format:formatMoney",
+      "kind": "calls",
+      "src": "frontend.src.app:showProducts",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:addItem",
+      "kind": "contains",
+      "src": "frontend.src.cart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:cartTotal",
+      "kind": "contains",
+      "src": "frontend.src.cart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.cart:removeItem",
+      "kind": "contains",
+      "src": "frontend.src.cart",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.format:formatMoney",
+      "kind": "contains",
+      "src": "frontend.src.format",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.validation:isValidEmail",
+      "kind": "contains",
+      "src": "frontend.src.validation",
+      "weight": 1
+    },
+    {
+      "dst": "frontend.src.validation:passwordProblem",
+      "kind": "contains",
+      "src": "frontend.src.validation",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend",
+      "kind": "module",
+      "label": "frontend",
+      "parent": null,
+      "path": "frontend",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src",
+      "kind": "module",
+      "label": "src",
+      "parent": "frontend",
+      "path": "frontend/src",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.api",
+      "kind": "module",
+      "label": "api.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:loadProducts",
+      "kind": "function",
+      "label": "loadProducts",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:placeOrder",
+      "kind": "function",
+      "label": "placeOrder",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:register",
+      "kind": "function",
+      "label": "register",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:request",
+      "kind": "function",
+      "label": "request",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.app",
+      "kind": "module",
+      "label": "app.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:changeCart",
+      "kind": "function",
+      "label": "changeCart",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:checkout",
+      "kind": "function",
+      "label": "checkout",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:createAccount",
+      "kind": "function",
+      "label": "createAccount",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:find",
+      "kind": "function",
+      "label": "find",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:row",
+      "kind": "function",
+      "label": "row",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:say",
+      "kind": "function",
+      "label": "say",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.app:showProducts",
+      "kind": "function",
+      "label": "showProducts",
+      "parent": "frontend.src.app",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.cart",
+      "kind": "module",
+      "label": "cart.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/cart.js",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.cart:addItem",
+      "kind": "function",
+      "label": "addItem",
+      "parent": "frontend.src.cart",
+      "path": "frontend/src/cart.js",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.cart:cartTotal",
+      "kind": "function",
+      "label": "cartTotal",
+      "parent": "frontend.src.cart",
+      "path": "frontend/src/cart.js",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.cart:removeItem",
+      "kind": "function",
+      "label": "removeItem",
+      "parent": "frontend.src.cart",
+      "path": "frontend/src/cart.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.format",
+      "kind": "module",
+      "label": "format.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/format.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.format:formatMoney",
+      "kind": "function",
+      "label": "formatMoney",
+      "parent": "frontend.src.format",
+      "path": "frontend/src/format.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.validation",
+      "kind": "module",
+      "label": "validation.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/validation.js",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.validation:isValidEmail",
+      "kind": "function",
+      "label": "isValidEmail",
+      "parent": "frontend.src.validation",
+      "path": "frontend/src/validation.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.validation:passwordProblem",
+      "kind": "function",
+      "label": "passwordProblem",
+      "parent": "frontend.src.validation",
+      "path": "frontend/src/validation.js",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "frontend"
+}

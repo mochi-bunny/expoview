@@ -1,0 +1,4 @@
+.review/cache/
+__pycache__/
+shop.db
+backups/

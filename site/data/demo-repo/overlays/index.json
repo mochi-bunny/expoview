@@ -1,0 +1,122 @@
+[
+  {
+    "channel": "size",
+    "label": "Cyclomatic complexity",
+    "levels": [
+      "function",
+      "class",
+      "module"
+    ],
+    "name": "complexity",
+    "principle": "Simplicity",
+    "range": [
+      1.0,
+      20.0
+    ],
+    "rollup": "max",
+    "type": "number"
+  },
+  {
+    "channel": "border_width",
+    "label": "Coupling (fan-in + fan-out)",
+    "levels": [
+      "function",
+      "class",
+      "module"
+    ],
+    "name": "coupling",
+    "principle": "Low coupling",
+    "range": [
+      0.0,
+      10.0
+    ],
+    "rollup": "mean",
+    "type": "number"
+  },
+  {
+    "channel": "opacity",
+    "label": "Cohesion (LCOM inverse)",
+    "levels": [
+      "class",
+      "module"
+    ],
+    "name": "cohesion",
+    "principle": "High cohesion",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "rollup": "mean",
+    "type": "number"
+  },
+  {
+    "channel": "edge_highlight",
+    "label": "Dependency cycles",
+    "levels": [
+      "module",
+      "function"
+    ],
+    "name": "cycles",
+    "principle": "Acyclic dependencies",
+    "range": null,
+    "rollup": null,
+    "type": "edges"
+  },
+  {
+    "channel": "edge_dashed",
+    "label": "Layer violations",
+    "levels": [
+      "module"
+    ],
+    "name": "layers",
+    "principle": "Layered architecture",
+    "range": null,
+    "rollup": null,
+    "type": "edges"
+  },
+  {
+    "channel": "halo",
+    "label": "Churn \u00d7 complexity",
+    "levels": [
+      "function",
+      "module"
+    ],
+    "name": "hotspots",
+    "principle": "Hotspots",
+    "range": [
+      0.0,
+      40.0
+    ],
+    "rollup": "max",
+    "type": "number"
+  },
+  {
+    "channel": "badge",
+    "label": "Acceptance vs developer coverage",
+    "levels": [
+      "function",
+      "class",
+      "module"
+    ],
+    "name": "coverage",
+    "principle": "Verifiability",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "rollup": "min",
+    "type": "badge"
+  },
+  {
+    "channel": "edge_link",
+    "label": "Near-duplicate utilities",
+    "levels": [
+      "function"
+    ],
+    "name": "duplicates",
+    "principle": "DRY / reuse",
+    "range": null,
+    "rollup": null,
+    "type": "edges"
+  }
+]

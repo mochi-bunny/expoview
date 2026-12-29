@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:2bc52dbcc097c3bca0ea51e98a417745323cd7c99a99f687877b5fd40f8eb8cf",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:insert_order",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Inserts a new order row with status 'placed' and the given total, then inserts one order_items row per item and returns the new order ID; database errors are not caught and propagate to the caller.\n\nTRY\n  INSERT into orders: customer_id, status 'placed', total_cents\n  SET order_id to the new row's lastrowid\n  FOR each item in items\n    BUILD row (order_id, item['product_id'], item['quantity'])\n  INSERT all rows into order_items (executemany)\n  RETURN order_id\nON ERROR (any database or key error)\n  RAISE to caller (no rollback or commit in this code)"
+  },
+  "kind": "function",
+  "label": "insert_order",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def insert_order(conn: sqlite3.Connection, customer_id: int, total_cents: int, items: list[dict]) -> int",
+  "span": [
+    18,
+    29
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0037"
+}

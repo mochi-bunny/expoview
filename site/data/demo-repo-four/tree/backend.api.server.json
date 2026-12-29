@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.server:ShopHandler",
+      "kind": "class",
+      "label": "ShopHandler",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:main",
+      "kind": "function",
+      "label": "main",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "backend.api.server",
+  "run_id": "r_20261229_134742"
+}

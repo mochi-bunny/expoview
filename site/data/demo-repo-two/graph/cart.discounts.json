@@ -1,0 +1,50 @@
+{
+  "edges": [
+    {
+      "dst": "cart.discounts:coupon_is_valid",
+      "kind": "contains",
+      "src": "cart.discounts",
+      "weight": 1
+    },
+    {
+      "dst": "cart.discounts:loyalty_discount",
+      "kind": "contains",
+      "src": "cart.discounts",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "cart.discounts",
+      "kind": "module",
+      "label": "discounts",
+      "parent": "cart",
+      "path": "cart/discounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.discounts:coupon_is_valid",
+      "kind": "function",
+      "label": "coupon_is_valid",
+      "parent": "cart.discounts",
+      "path": "cart/discounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.discounts:loyalty_discount",
+      "kind": "function",
+      "label": "loyalty_discount",
+      "parent": "cart.discounts",
+      "path": "cart/discounts.py",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_134859",
+  "scope": "cart.discounts"
+}

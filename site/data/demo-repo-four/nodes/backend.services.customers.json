@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:4e1016ec9e2779674496eb1568bd49d63db8db8b937124a080d6dcdf883fedd8",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.customers",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-40dce7b785a8",
+    "ratified_by": [],
+    "text": "Creates customer accounts with normalized emails and salted PBKDF2 password hashes in SQLite, and checks sign-ins against them.\n\nDEFINE clean_email\n  Lowercases and strips an email, raising ValueError unless it has one \"@\" and a dotted domain.\nDEFINE hash_password\n  Returns \"salt_hex:digest_hex\" using PBKDF2-SHA256 with 200000 rounds; generates a 16-byte salt if none is given.\nDEFINE register\n  Inserts a customer with cleaned email and hashed password, commits, and returns the new row id. Raises ValueError on a bad email; raises sqlite3.IntegrityError on a duplicate email.\n  USES clean_email, hash_password\nDEFINE sign_in\n  Returns the customer id if the password matches, otherwise None. Returns None for unknown emails.\n  USES hash_password"
+  },
+  "kind": "module",
+  "label": "customers",
+  "ought": null,
+  "path": "backend/services/customers.py",
+  "reasons": [],
+  "signature": "module backend.services.customers",
+  "span": [
+    1,
+    45
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0042"
+}

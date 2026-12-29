@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:06798d622c7fc98836819ee1e7aa064aed02b923ffd0aeeb8e1f95a903091fee",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.stock",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-41c645d515a8",
+    "ratified_by": [],
+    "text": "Summarizes a stock dictionary: reserves units, flags low stock, and checks whether a basket can be filled.\n\nDEFINE reserve\n  Takes up to quantity from stock[sku], sets the remainder, returns the amount taken; missing SKU counts as 0.\nDEFINE needs_reorder\n  Returns True if stock[sku] is below minimum (default 10); missing SKU counts as 0.\nDEFINE can_fill\n  Returns True if every SKU in the basket has at least its requested count in stock.\n  USES cart.basket.Basket.quantities"
+  },
+  "kind": "module",
+  "label": "stock",
+  "ought": null,
+  "path": "catalog/stock.py",
+  "reasons": [],
+  "signature": "module catalog.stock",
+  "span": [
+    1,
+    23
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0015"
+}

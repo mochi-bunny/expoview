@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.labels:make_code",
+      "kind": "function",
+      "label": "make_code",
+      "parent": "shipping.labels",
+      "path": "shipping/labels.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "shipping.labels",
+  "run_id": "r_20261229_134859"
+}

@@ -12,11 +12,14 @@ DEFAULT_MODELS: dict[str, str] = {
     "qa": "claude-sonnet-5-6",
     "developer": "claude-sonnet-5-6",
     "manager": "claude-sonnet-5-6",
+    "designer": "claude-sonnet-5-6",
+    "researcher": "claude-sonnet-5-6",
 }
 
-PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini")
+PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini", "sarvam")
 PROVIDER_HELP = (
-    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; gemini: GEMINI_API_KEY"
+    "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; "
+    "gemini: GEMINI_API_KEY; sarvam: SARVAM_API_KEY"
 )
 
 # Prompts name a Claude model per role; the gemini provider uses the matching tier instead.
@@ -31,6 +34,22 @@ GEMINI_MODELS: dict[str, tuple[str, str]] = {
 GEMINI_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
     "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
     "gemini-3.8-flash": (1.50, 0.15, 7.50),
+}
+
+# The sarvam provider's match for each Claude model. In our tests the conversations model was more
+# reliable for summaries and drift checks; sarvam-105b sometimes wrote until it was cut off.
+SARVAM_MODELS: dict[str, str] = {
+    "claude-haiku-5-5": "sarvam-105b-conversations",
+    "claude-sonnet-5-6": "sarvam-105b",
+}
+# sarvam-105b-conversations reads 32K tokens. Longer prompts go to sarvam-105b, which reads 128K.
+SARVAM_LONG_PROMPT_CHARS = 70_000
+
+# As above. Sarvam charges in rupees (10, 0.25 and 25 per 1M tokens, introductory pricing until
+# the end of 2026), so these dollar figures are approximate.
+SARVAM_PRICING_PER_MTOK: dict[str, tuple[float, float, float]] = {
+    "sarvam-105b": (0.11, 0.003, 0.28),
+    "sarvam-105b-conversations": (0.11, 0.003, 0.28),
 }
 
 DEFAULT_CACHE_TTLS: dict[str, str] = {
@@ -53,6 +72,8 @@ ROLE_MEMORY_EXPIRY_RUNS = 20
 
 # Above this, module and package summaries see signatures instead of full function bodies.
 CONTAINER_SOURCE_CHAR_CAP = 60_000
+# Even as outlines, a very large package is cut to this size, shared equally between its files.
+CONTAINER_OUTLINE_CHAR_CAP = 200_000
 
 # Precedence order for review states (highest wins; matches docs/01_design_note.md s10).
 STATE_PRECEDENCE: tuple[str, ...] = (
@@ -144,10 +165,11 @@ class EngineConfig:
     harness_version: str = "h1"
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
     cache_ttls: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_CACHE_TTLS))
-    prompt_version_is: str = "is-v4"  # bump whenever the prompt changes
+    prompt_version_is: str = "is-v6"  # bump whenever the prompt changes
     offline: bool = False
     provider: str = "anthropic"  # one of PROVIDERS; ignored when offline
-    prompt_version_container: str = "is-container-v1"
+    only: str = ""  # analyse just this folder or file, relative to repo_root
+    prompt_version_container: str = "is-container-v2"
     prompt_version_drift: str = "drift-v1"
     summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
     max_developer_retries: int = 3
@@ -158,8 +180,6 @@ class EngineConfig:
         ".venv",
         "__pycache__",
         "node_modules",
-        "site",
-        "extension",
         "tests",
     )
 
@@ -172,6 +192,11 @@ class EngineConfig:
         return self.review_dir / "cache"
 
     @property
+    def scope_path(self) -> Path:
+        """Records which part of the project the latest analysis covered. Empty means all of it."""
+        return self.cache_dir / "scope.txt"
+
+    @property
     def index_db_path(self) -> Path:
         return self.cache_dir / "index.db"
 
@@ -182,6 +207,16 @@ class EngineConfig:
     @property
     def ought_dir(self) -> Path:
         return self.review_dir / "ought"
+
+    @property
+    def policy_path(self) -> Path:
+        """Optional product rules, written by a person."""
+        return self.review_dir / "policy.md"
+
+    @property
+    def design_dir(self) -> Path:
+        """One folder per product design conversation."""
+        return self.review_dir / "design"
 
     @property
     def agents_dir(self) -> Path:

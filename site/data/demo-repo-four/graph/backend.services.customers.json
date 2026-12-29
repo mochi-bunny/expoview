@@ -1,0 +1,148 @@
+{
+  "edges": [
+    {
+      "dst": "backend.services.customers",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:register",
+      "kind": "calls",
+      "src": "backend.api.routes:post_register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:sign_in",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:clean_email",
+      "kind": "contains",
+      "src": "backend.services.customers",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:hash_password",
+      "kind": "contains",
+      "src": "backend.services.customers",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:register",
+      "kind": "contains",
+      "src": "backend.services.customers",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:sign_in",
+      "kind": "contains",
+      "src": "backend.services.customers",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:clean_email",
+      "kind": "calls",
+      "src": "backend.services.customers:register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:hash_password",
+      "kind": "calls",
+      "src": "backend.services.customers:register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:hash_password",
+      "kind": "calls",
+      "src": "backend.services.customers:sign_in",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.api.routes",
+      "kind": "module",
+      "label": "routes",
+      "parent": "backend.api",
+      "path": "backend/api/routes.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:post_register",
+      "kind": "function",
+      "label": "post_register",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:post_sign_in",
+      "kind": "function",
+      "label": "post_sign_in",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.services.customers",
+      "kind": "module",
+      "label": "customers",
+      "parent": "backend.services",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.customers:clean_email",
+      "kind": "function",
+      "label": "clean_email",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.customers:hash_password",
+      "kind": "function",
+      "label": "hash_password",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.customers:register",
+      "kind": "function",
+      "label": "register",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.customers:sign_in",
+      "kind": "function",
+      "label": "sign_in",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.services.customers"
+}

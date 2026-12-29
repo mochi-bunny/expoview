@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "ops.backup:backup_database",
+      "kind": "function",
+      "label": "backup_database",
+      "parent": "ops.backup",
+      "path": "ops/backup.sh",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "ops.backup:remove_old_backups",
+      "kind": "function",
+      "label": "remove_old_backups",
+      "parent": "ops.backup",
+      "path": "ops/backup.sh",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "ops.backup",
+  "run_id": "r_20261229_134742"
+}

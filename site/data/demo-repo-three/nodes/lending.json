@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "lending",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-861e3bd42a7c",
+    "ratified_by": [],
+    "text": "Summarizes the lending package's fee and loan rules, covering late fees, due dates, renewals, waitlists and lending.\n\nDEFINE fees.late_fee\n  Returns 0 for zero or fewer days late, else 0.25 per day as Decimal.\nDEFINE fees.fee_notice\n  Returns a tidied title followed by the late fee formatted to two decimals and \"owed\".\n  USES fees.late_fee, notices.messages.tidy_title\nDEFINE loans.due_date\n  Returns the borrowed date plus 14 days.\nDEFINE loans.renew\n  Returns the due date plus 7 days, raising ValueError if renewals is 2 or more.\nDEFINE loans.next_reader\n  Removes and returns the last waiting name, or None if the list is empty.\nDEFINE loans.lend\n  Records the title with today's date on the member and returns its due date, raising ValueError if the member cannot borrow.\n  USES members.accounts.Member.can_borrow, loans.due_date"
+  },
+  "kind": "module",
+  "label": "lending",
+  "ought": null,
+  "path": "lending/__init__.py",
+  "reasons": [],
+  "signature": "module lending",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0001"
+}

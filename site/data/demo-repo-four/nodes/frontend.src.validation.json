@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:6226a0470d206f7a7129e1dc312a2ab3a99f6a9e5eadc575dc876660e72226b3",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.validation",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-08ca02ca9ef2",
+    "ratified_by": [],
+    "text": "Checks a password for minimum length and a digit, and checks an email address against a basic pattern, returning an error message or empty string for passwords and a boolean for emails.\n\nDEFINE passwordProblem\n  Returns \"Use a longer password\" if under 8 characters, \"Add at least one number\" if no digit, else \"\".\nDEFINE isValidEmail\n  Trims the value, then returns true if it matches one non-space, non-@ run, an @, and a dotted domain."
+  },
+  "kind": "module",
+  "label": "validation.js",
+  "ought": null,
+  "path": "frontend/src/validation.js",
+  "reasons": [],
+  "signature": "module frontend.src.validation",
+  "span": [
+    1,
+    12
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0081"
+}

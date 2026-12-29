@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -147,6 +148,48 @@ def load_ought_entries(ought_dir: Path) -> dict[str, OughtEntry]:
     return entries
 
 
+def save_ought_entries(
+    ought_dir: Path, texts: dict[str, str], new_file: str, ratified_by: str
+) -> list[Path]:
+    """Save designs a person approved. An existing one is replaced where it is written."""
+    current = load_ought_entries(ought_dir)
+    changed: list[Path] = []
+    for node_id, text in texts.items():
+        if node_id not in current:
+            continue
+        path = ought_dir / current[node_id].source_file
+        old = path.read_text(encoding="utf-8")
+        anchors = list(_ANCHOR_RE.finditer(old))
+        index = max(i for i, m in enumerate(anchors) if m.group(1).strip() == node_id)
+        start = anchors[index].end()
+        end = anchors[index + 1].start() if index + 1 < len(anchors) else len(old)
+        lines, placed = [], False
+        for line in old[start:end].splitlines():
+            if line.strip() and not line.strip().startswith("#"):
+                if not placed:
+                    lines.append(text)
+                placed = True
+            else:
+                lines.append(line)
+        path.write_text(f"{old[:start]}{chr(10).join(lines)}\n{old[end:]}", encoding="utf-8")
+        changed.append(path)
+    added = {n: t for n, t in texts.items() if n not in current}
+    if added:
+        path = ought_dir / new_file
+        ought_dir.mkdir(parents=True, exist_ok=True)
+        body = (
+            path.read_text(encoding="utf-8").rstrip()
+            if path.exists()
+            else f"Design-Version: v1\nRatified-By: {ratified_by}\n\n# Approved Design: {path.stem}"
+        )
+        for node_id, text in added.items():
+            name = node_id.rsplit(":", 1)[-1]
+            body += f"\n\n<!-- node: {node_id} -->\n## {name}\n{text}"
+        path.write_text(body + "\n", encoding="utf-8")
+        changed.append(path)
+    return sorted(set(changed))
+
+
 def load_acceptance(path: Path) -> dict[str, AcceptanceRecord]:
     if not path.exists():
         return {}
@@ -236,6 +279,17 @@ def load_harness_profile(path: Path) -> HarnessProfile:
     )
 
 
+def load_policy(path: Path) -> str:
+    """Product rules a person wrote in .review/policy.md, or an empty string."""
+    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
+
+def load_test_commands(path: Path) -> dict[str, str]:
+    """Commands that run one test file in another language, such as `node --test {file}`."""
+    data = _parse_yaml_with_fallback(path) if path.exists() else {}
+    return {k: str(data[k]) for k in ("acceptance", "developer") if data.get(k)}
+
+
 def load_role_memory(agents_dir: Path, role: str) -> str:
     """Read only the specified role's memory file (blinding rule)."""
     filename = "style.md" if role == "blind_summary" else f"{role}.md"
@@ -263,3 +317,19 @@ def save_role_memory(agents_dir: Path, role: str, content: str) -> Path:
     path = agents_dir / filename
     path.write_text(content.rstrip() + "\n", encoding="utf-8")
     return path
+
+
+def git_user_name(repo_root: Path) -> str:
+    """Use the reviewer's git name, the same one their commits carry."""
+    try:
+        proc = subprocess.run(
+            ["git", "config", "user.name"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "human"
+    return proc.stdout.strip() or "human"

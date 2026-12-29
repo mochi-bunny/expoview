@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:c8e82d9a789b443ab8f46358573194a0723fc2bef45652dfd0f969eac3cd08fc",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-4015dc89d4e4",
+    "ratified_by": [],
+    "text": "Builds a small shop frontend that loads products, manages a cart, creates accounts and places orders through a JSON API.\n\nDEFINE request\n  Sends a JSON request with bearer token to /api, throws on non-OK response with reply.error.\nDEFINE loadProducts\n  Returns the products list from GET /products.\n  USES request\nDEFINE register\n  Posts email and password to /register and stores the returned token.\n  USES request\nDEFINE placeOrder\n  Maps cart lines to product_id and quantity, then posts them to /orders.\n  USES request\nDEFINE app\n  Wires account form and checkout button, renders product list, basket and total.\n  USES loadProducts, placeOrder, register, addItem, cartTotal, removeItem, formatMoney, isValidEmail, passwordProblem\nDEFINE addItem\n  Adds quantity (default 1) to an existing line for the product, or appends a new line.\nDEFINE removeItem\n  Returns the cart without lines whose productId matches.\nDEFINE cartTotal\n  Returns the sum of priceCents times quantity across all lines, in cents.\nDEFINE formatMoney\n  Formats cents as dollars with two decimals, for example 1234 becomes $12.34.\nDEFINE passwordProblem\n  Returns an error if password is under 8 characters or has no digit, else an empty string.\nDEFINE isValidEmail\n  Returns true if trimmed value matches a basic email pattern with @ and a dot."
+  },
+  "kind": "module",
+  "label": "src",
+  "ought": null,
+  "path": "frontend/src",
+  "reasons": [],
+  "signature": "package frontend.src",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0061"
+}

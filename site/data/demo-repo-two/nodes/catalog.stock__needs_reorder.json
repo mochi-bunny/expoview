@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:bf39a996fb1a017344a02d620884d5fa61b134f1af4e47a31510abafd23d779c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.stock:needs_reorder",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns True if stock.get(sku, 0) is below minimum (default 10), treating an unknown SKU as zero stock; otherwise returns False. Never raises.\n\nIF sku is in stock, take its count; otherwise use 0\nRETURN count < minimum"
+  },
+  "kind": "function",
+  "label": "needs_reorder",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`needs_reorder(stock, sku, minimum=10)` is true when fewer than the minimum number of units are left. An unknown product counts as having none."
+  },
+  "path": "catalog/stock.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def needs_reorder(stock: dict[str, int], sku: str, minimum: int=10) -> bool",
+  "span": [
+    16,
+    18
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0033"
+}

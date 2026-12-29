@@ -1,0 +1,5 @@
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+form { display: grid; gap: .5rem; max-width: 20rem; }
+label { display: grid; }
+li { margin: .5rem 0; }
+button { font: inherit; padding: .3rem .8rem; }

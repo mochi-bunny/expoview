@@ -1,0 +1,162 @@
+{
+  "edges": [
+    {
+      "dst": "members",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending",
+      "kind": "imports",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans",
+      "kind": "imports",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member",
+      "kind": "contains",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member.can_borrow",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member.due_dates",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "members.accounts:Member.due_dates",
+      "weight": 1
+    },
+    {
+      "dst": "members.names:tidy_name",
+      "kind": "contains",
+      "src": "members.names",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "lending",
+      "kind": "module",
+      "label": "lending",
+      "parent": null,
+      "path": "lending/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "lending.loans",
+      "kind": "module",
+      "label": "loans",
+      "parent": "lending",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "lending.loans:due_date",
+      "kind": "function",
+      "label": "due_date",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members",
+      "kind": "module",
+      "label": "members",
+      "parent": null,
+      "path": "members/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.accounts",
+      "kind": "module",
+      "label": "accounts",
+      "parent": "members",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.accounts:Member",
+      "kind": "class",
+      "label": "Member",
+      "parent": "members.accounts",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.can_borrow",
+      "kind": "function",
+      "label": "can_borrow",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.due_dates",
+      "kind": "function",
+      "label": "due_dates",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.names",
+      "kind": "module",
+      "label": "names",
+      "parent": "members",
+      "path": "members/names.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.names:tidy_name",
+      "kind": "function",
+      "label": "tidy_name",
+      "parent": "members.names",
+      "path": "members/names.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "members"
+}

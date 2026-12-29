@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:9ce9a2b7e7e9a66990a3206b422f872a2863aa1eae7f8f7b82265a56ae021012",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "shipping.labels:make_code",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Converts a name to a lowercase, hyphen-separated slug by replacing non-alphanumeric characters with spaces, then joining the words with hyphens.\n\nFOR each character c in name, lowercased\n  IF c is alphanumeric\n    KEEP c\n  ELSE\n    REPLACE c with a space\nJOIN the kept characters into safe\nSPLIT safe on whitespace into parts\nRETURN parts joined with \"-\""
+  },
+  "kind": "function",
+  "label": "make_code",
+  "ought": null,
+  "path": "shipping/labels.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to catalog.text:slugify)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def make_code(name: str) -> str",
+  "span": [
+    6,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0023"
+}

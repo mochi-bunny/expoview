@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:00bab9afd44775dc70e66ab0749eaf7a00ce84d09e88cd4bbf9a345b27102ed7",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:set_order_status",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Updates the status column of the orders row whose id matches order_id to the given status, and returns None. Errors from conn.execute are not caught and propagate to the caller.\n\nFUNCTION set_order_status(conn, order_id, status)\n  EXECUTE \"UPDATE orders SET status = ? WHERE id = ?\" with (status, order_id)\n  RETURN None"
+  },
+  "kind": "function",
+  "label": "set_order_status",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def set_order_status(conn: sqlite3.Connection, order_id: int, status: str) -> None",
+  "span": [
+    42,
+    43
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0040"
+}

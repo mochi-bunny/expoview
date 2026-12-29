@@ -1,0 +1,17 @@
+{
+  "edges": [
+    {
+      "cycle_id": 1,
+      "dst": "members.accounts",
+      "src": "lending.loans"
+    },
+    {
+      "cycle_id": 1,
+      "dst": "lending.loans",
+      "src": "members.accounts"
+    }
+  ],
+  "name": "cycles",
+  "run_id": "r_20261229_140439",
+  "values": null
+}

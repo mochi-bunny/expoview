@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:564423d7c0727c2faf7dbdff85c8a671b05f402a5744e3ce36ad1c65333441b1",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.orders:mark_refunded",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Calls `repository.set_order_status` to set the order with the given `order_id` to the status `'refunded'` on the open connection `conn`, then returns `None`. Any exception from that call is not caught here and propagates to the caller.\n\n```\nCALL repository.set_order_status(conn, order_id, 'refunded')\nRETURN None\n```"
+  },
+  "kind": "function",
+  "label": "mark_refunded",
+  "ought": null,
+  "path": "backend/services/orders.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (76% similar to backend.services.inventory:release)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def mark_refunded(conn: sqlite3.Connection, order_id: int) -> None",
+  "span": [
+    37,
+    39
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0052"
+}

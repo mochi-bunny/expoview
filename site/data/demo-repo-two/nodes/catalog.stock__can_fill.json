@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:6c30b3397b81585316261fa12db89f0fafa5991adfeb0196c684477eab76cd49",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.stock:can_fill",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The function returns True only if every SKU in the order has at least that many units in stock, treating missing SKUs as zero.\n\n```\nFOR each (sku, count) in order.quantities()\n  stock value = stock[sku], or 0 if sku is absent\n  IF stock value < count\n    RETURN False\nRETURN True\n```"
+  },
+  "kind": "function",
+  "label": "can_fill",
+  "ought": null,
+  "path": "catalog/stock.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def can_fill(stock: dict[str, int], order: basket.Basket) -> bool",
+  "span": [
+    21,
+    23
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0016"
+}

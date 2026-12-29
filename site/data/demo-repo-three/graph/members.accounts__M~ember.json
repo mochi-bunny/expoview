@@ -1,0 +1,66 @@
+{
+  "edges": [
+    {
+      "dst": "members.accounts:Member.can_borrow",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member.due_dates",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "members.accounts:Member.due_dates",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": false,
+      "id": "lending.loans:due_date",
+      "kind": "function",
+      "label": "due_date",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.accounts:Member",
+      "kind": "class",
+      "label": "Member",
+      "parent": "members.accounts",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.can_borrow",
+      "kind": "function",
+      "label": "can_borrow",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.due_dates",
+      "kind": "function",
+      "label": "due_dates",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "members.accounts:Member"
+}

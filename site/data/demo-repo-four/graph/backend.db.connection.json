@@ -1,0 +1,88 @@
+{
+  "edges": [
+    {
+      "dst": "backend.db.connection",
+      "kind": "imports",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection:connect",
+      "kind": "calls",
+      "src": "backend.api.server:main",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection:connect",
+      "kind": "contains",
+      "src": "backend.db.connection",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection:migrate",
+      "kind": "contains",
+      "src": "backend.db.connection",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection:migrate",
+      "kind": "calls",
+      "src": "backend.db.connection:connect",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.api.server",
+      "kind": "module",
+      "label": "server",
+      "parent": "backend.api",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.server:main",
+      "kind": "function",
+      "label": "main",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db.connection",
+      "kind": "module",
+      "label": "connection",
+      "parent": "backend.db",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.connection:connect",
+      "kind": "function",
+      "label": "connect",
+      "parent": "backend.db.connection",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.connection:migrate",
+      "kind": "function",
+      "label": "migrate",
+      "parent": "backend.db.connection",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.db.connection"
+}

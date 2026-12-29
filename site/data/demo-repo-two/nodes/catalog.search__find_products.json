@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:93194fcaeb9fc9afdac2bac85f4b167acb4b5c4158020939e68fbdfeae83c364",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.search:find_products",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns up to `limit` names from `names` whose normalized form contains the normalized `query`, sorted alphabetically, or an empty list if the query normalizes to nothing.\n\n```\nCALL make_code(query) -> wanted\nIF wanted is empty\n  RETURN []\nFOR each name in names\n  CALL make_code(name)\n  IF wanted is in that result\n    ADD name to matches\nRETURN first limit items of sorted(matches)\n```"
+  },
+  "kind": "function",
+  "label": "find_products",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`find_products(names, query, limit=20)` returns names containing the query, ignoring upper and lower case, in alphabetical order, with at most 20 results. A blank query returns nothing."
+  },
+  "path": "catalog/search.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def find_products(names: list[str], query: str, limit: int=20) -> list[str]",
+  "span": [
+    8,
+    14
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0032"
+}

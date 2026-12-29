@@ -1,16 +1,19 @@
-"""Stdlib AST parser behind a Parser protocol (ready for tree-sitter later)."""
+"""Reads a project: Python with the stdlib ast module, other languages with revsurf.syntax."""
 
 from __future__ import annotations
 
 import ast
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from revsurf.model.types import Edge, Node
+from revsurf.model.types import Edge, Node, NodeKind
 from revsurf.parse.hashing import hash_source
 from revsurf.parse.identity import make_node_id, module_id_from_path
+from revsurf.parse.links import Linker, ReadFile
+from revsurf.syntax import language_of, read_source
 
 
 @dataclass
@@ -18,6 +21,7 @@ class ParseResult:
     nodes: list[Node] = field(default_factory=list)
     edges: list[Edge] = field(default_factory=list)
     import_targets: dict[str, list[str]] = field(default_factory=dict)
+    skipped: list[str] = field(default_factory=list)  # files that could not be read
 
 
 class Parser(Protocol):
@@ -171,22 +175,30 @@ class PythonAstParser:
             for sub in ast.walk(func_node):
                 if not isinstance(sub, ast.Call):
                     continue
-                target_id: str | None = None
+                # Names are only guesses here; links to unknown ids are dropped later.
+                targets: list[str] = []
                 func = sub.func
                 if isinstance(func, ast.Name):
                     if func.id in local_defs:
-                        target_id = local_defs[func.id]
+                        targets = [local_defs[func.id]]
                     elif func.id in import_aliases:
-                        target_id = import_aliases[func.id]
+                        targets = [import_aliases[func.id]]
                 elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
                     root = func.value.id
                     if root in import_aliases:
                         base_target = import_aliases[root]
-                        if ":" not in base_target:
-                            target_id = f"{base_target}:{func.attr}"
-                if target_id and target_id != owner_id:
-                    key = (owner_id, target_id)
-                    call_weights[key] = call_weights.get(key, 0) + 1
+                        if ":" in base_target:
+                            # `from shop import stock`: stock is a file, or a class in shop.
+                            as_file = base_target.replace(":", ".")
+                            targets = [f"{as_file}:{func.attr}", f"{base_target}.{func.attr}"]
+                        else:
+                            targets = [f"{base_target}:{func.attr}"]
+                    elif root == "self" and "." in owner_id.split(":")[1]:
+                        targets = [f"{owner_id.rsplit('.', 1)[0]}.{func.attr}"]
+                for target_id in targets:
+                    if target_id != owner_id:
+                        key = (owner_id, target_id)
+                        call_weights[key] = call_weights.get(key, 0) + 1
 
         for stmt in tree.body:
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -208,6 +220,120 @@ class PythonAstParser:
         )
 
 
+# Folders of other languages that hold downloaded, built or test code.
+_NOT_SOURCE = {
+    "node_modules", "bower_components", "vendor", "dist", "build", "out", "target", "bin", "obj",
+    "Pods", "Carthage", "DerivedData", "deps", "_build", "coverage", "generated", "third_party",
+    "test", "tests", "spec", "specs", "__tests__", "__mocks__", "androidTest",
+}
+_TEST_FILE = re.compile(r"([._-](test|tests|spec|stories)|(?<=[a-z0-9])Tests?)\.\w+$|^test_")
+_LARGEST = 1_000_000  # bytes; anything larger is data or generated
+
+
+def _is_source(rel: str) -> bool:
+    *folders, name = rel.split("/")
+    if any(f in _NOT_SOURCE or f.startswith(".") for f in folders):
+        return False
+    return not rel.endswith(".py") and not _TEST_FILE.search(name) and bool(language_of(name))
+
+
+def _other_module_ids(paths: list[str], taken: set[str]) -> dict[str, str]:
+    """A node id for each file: its path with dots, without the extension.
+
+    When that is already used, by another file or a folder, the extension is added.
+    """
+    plain: dict[str, str] = {}
+    for rel in paths:
+        *folders, name = rel.split("/")
+        parts = [re.sub(r"[.:\s]", "_", part) for part in [*folders, name.rsplit(".", 1)[0]]]
+        plain[rel] = ".".join(parts)
+    counts: dict[str, int] = {}
+    for used in [*taken, *plain.values()]:
+        counts[used.lower()] = counts.get(used.lower(), 0) + 1
+    folders_used = {
+        ".".join(i.split(".")[:n]).lower()
+        for i in [*taken, *plain.values()]
+        for n in range(1, i.count(".") + 1)
+    }
+    ids: dict[str, str] = {}
+    for rel, plain_id in plain.items():
+        extension = rel.rsplit(".", 1)[-1]
+        clash = counts[plain_id.lower()] > 1 or plain_id.lower() in folders_used
+        ids[rel] = f"{plain_id}_{extension}" if clash else plain_id
+    return ids
+
+
+def _parse_other_languages(
+    repo_root: Path, paths: list[str], taken: set[str], skipped: list[str]
+) -> ParseResult:
+    result = ParseResult()
+    ids = _other_module_ids(paths, taken)
+    files: list[ReadFile] = []
+    for rel in paths:
+        try:
+            text = (repo_root / rel).read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            skipped.append(rel)
+            continue
+        lines = text.count("\n") + 1
+        if len(text) / lines > 300:  # minified or generated
+            skipped.append(rel)
+            continue
+        source = read_source(text, language_of(rel, text))
+        module_id = ids[rel]
+        files.append(ReadFile(rel, module_id, source))
+        result.nodes.append(
+            Node(
+                node_id=module_id,
+                kind="module",
+                path=rel,
+                qualname=module_id,
+                parent_id=module_id.rsplit(".", 1)[0] if "." in module_id else None,
+                start_line=1,
+                end_line=lines,
+                content_hash=hash_source(text),
+                lang=source.lang,
+                signature=f"module {module_id}",
+                source=text,
+                label=rel.rsplit("/", 1)[-1],
+                facts=source.facts(),
+            )
+        )
+        classes = {d.name for d in source.definitions if d.kind == "class"}
+        for d in source.definitions:
+            owner = d.name.rsplit(".", 1)[0] if "." in d.name else ""
+            parent = f"{module_id}:{owner}" if owner in classes else module_id
+            code = source.text(d.start, d.end)
+            node_id = make_node_id(module_id, d.name)
+            kind: NodeKind = "class" if d.kind == "class" else "function"
+            result.nodes.append(
+                Node(
+                    node_id=node_id,
+                    kind=kind,
+                    path=rel,
+                    qualname=d.name,
+                    parent_id=parent,
+                    start_line=source.line_of(d.start),
+                    end_line=source.line_of(d.end),
+                    content_hash=hash_source(code),
+                    lang=source.lang,
+                    signature=code.split("\n", 1)[0].rstrip(" {")[:200],
+                    source=code,
+                    label=d.name.rsplit(".", 1)[-1] if owner in classes else d.name,
+                    facts=source.facts(d.start, d.end),
+                )
+            )
+            result.edges.append(Edge(parent, node_id, "contains", 1))
+    folder_ids: dict[str, str] = {}
+    for f in files:
+        folder, package = f.folder, f.module_id.rpartition(".")[0]
+        while folder:
+            folder_ids[folder] = package
+            folder, package = folder.rpartition("/")[0], package.rpartition(".")[0]
+    result.edges += Linker(files, folder_ids, repo_root).edges()
+    return result
+
+
 def is_installed_packages(folder: Path) -> bool:
     """True for a virtual environment (venv or conda), whatever it is called, or site-packages."""
     return (
@@ -221,12 +347,18 @@ def parse_repository(
     repo_root: Path,
     excluded_dirs: tuple[str, ...] = (),
     parser: Parser | None = None,
+    skip_broken: bool = False,
 ) -> ParseResult:
-    """Walk repo_root deterministically and parse all Python source files."""
+    """Walk repo_root deterministically and parse the source files of every known language.
+
+    A Python file that is not valid raises, or is listed in `skipped` if `skip_broken` is set.
+    """
     active_parser: Parser = parser or PythonAstParser()
     excluded = set(excluded_dirs)
 
+    real_root = Path(repo_root).resolve()
     py_files: list[Path] = []
+    other_files: list[str] = []
     for folder, subfolders, files in os.walk(repo_root):
         # Changing the list in place stops os.walk from entering the skipped folders.
         subfolders[:] = [
@@ -234,7 +366,21 @@ def parse_repository(
             for d in subfolders
             if d not in excluded and not is_installed_packages(Path(folder, d))
         ]
-        py_files += [Path(folder, f) for f in files if f.endswith(".py")]
+        # A link can point outside the project, so only files that resolve inside it are read.
+        py_files += [
+            Path(folder, f)
+            for f in files
+            if f.endswith(".py") and Path(folder, f).resolve().is_relative_to(real_root)
+        ]
+        for name in files:
+            path = Path(folder, name)
+            rel = path.relative_to(repo_root).as_posix()
+            if (
+                _is_source(rel)
+                and path.resolve().is_relative_to(real_root)
+                and path.stat().st_size <= _LARGEST
+            ):
+                other_files.append(rel)
     py_files.sort(key=lambda p: p.relative_to(repo_root).as_posix())
 
     all_nodes: list[Node] = []
@@ -243,7 +389,21 @@ def parse_repository(
     package_nodes_added: set[str] = set()
 
     # Collect known node ids first for edge filtering.
-    parsed_per_file = [active_parser.parse_file(f, repo_root) for f in py_files]
+    parsed_per_file: list[ParseResult] = []
+    skipped: list[str] = []
+    for f in py_files:
+        try:
+            parsed_per_file.append(active_parser.parse_file(f, repo_root))
+        except (SyntaxError, ValueError):  # ValueError covers text that is not UTF-8
+            if not skip_broken:
+                raise
+            skipped.append(f.relative_to(repo_root).as_posix())
+
+    if other_files:
+        taken = {res.nodes[0].node_id for res in parsed_per_file if res.nodes}
+        parsed_per_file.append(
+            _parse_other_languages(Path(repo_root), sorted(other_files), taken, skipped)
+        )
 
     for res in parsed_per_file:
         all_nodes.extend(res.nodes)
@@ -255,8 +415,8 @@ def parse_repository(
 
     # Synthesize package module nodes if parent packages have no __init__.py node.
     for n in list(all_nodes):
-        if n.kind == "module" and n.parent_id and n.parent_id not in known_ids:
-            pkg_id = n.parent_id
+        pkg_id = n.parent_id if n.kind == "module" else None
+        while pkg_id and pkg_id not in known_ids:
             if pkg_id not in package_nodes_added:
                 package_nodes_added.add(pkg_id)
                 pkg_path = pkg_id.replace(".", "/")
@@ -277,6 +437,7 @@ def parse_repository(
                 )
                 all_nodes.append(pkg_node)
                 known_ids.add(pkg_id)
+                pkg_id = parent_of_pkg
 
     # Resolve module-level import edges only to known internal modules.
     import_edge_set: set[tuple[str, str]] = set()
@@ -299,4 +460,6 @@ def parse_repository(
     all_nodes.sort(key=lambda n: n.node_id)
     clean_edges.sort(key=lambda e: (e.src_id, e.dst_id, e.kind))
 
-    return ParseResult(nodes=all_nodes, edges=clean_edges, import_targets=all_imports)
+    return ParseResult(
+        nodes=all_nodes, edges=clean_edges, import_targets=all_imports, skipped=skipped
+    )

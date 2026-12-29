@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:f007b3808921104ccf65e0d60714ee49108a580fafc2dc812a9afb66d3bd5b04",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ops.backup:backup_database",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Creates the folder if needed, then runs sqlite3 to back up the database to a timestamped shop-YYYYMMDD-HHMMSS.db file inside it, with no explicit error handling.\n\nmkdir -p folder\nsqlite3 database \".backup 'folder/shop-<timestamp>.db'\"\n  timestamp = current date and time, formatted YYYYMMDD-HHMMSS\nRETURN exit status of sqlite3 command"
+  },
+  "kind": "function",
+  "label": "backup_database",
+  "ought": null,
+  "path": "ops/backup.sh",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "backup_database()",
+  "span": [
+    5,
+    9
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0086"
+}

@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:cc0f2a87b89d8936752ca8e865f5c131ebb2727898b17b4baf7e72078904128a",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "notices.reminders:needs_reminder",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The function returns True when the due date is 0 to 2 days after today, inclusive, and False otherwise.\n\nIF (due - today).days is at least 0 AND at most 2\n  RETURN True\nRETURN False"
+  },
+  "kind": "function",
+  "label": "needs_reminder",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`needs_reminder(due, today)` is true from 2 days before the due date up to and including the due date."
+  },
+  "path": "notices/reminders.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def needs_reminder(due: date, today: date) -> bool",
+  "span": [
+    22,
+    24
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0027"
+}

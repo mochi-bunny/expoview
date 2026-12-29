@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:b9e3fb28d7e2f6f853432fd59206c46de8c439075b23c135f0ab69977cfd234c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.emails:buildEmail",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Builds an email object addressed to job.email, with a confirmed or cancelled subject depending on kind, and a text body repeating the subject.\n\nIF job.kind is \"receipt\"\n  SET subject to \"Your order is confirmed\"\nELSE\n  SET subject to \"Your order was cancelled\"\nRETURN { to: job.email, subject: subject, text: subject + \". Thank you for shopping with us.\" }"
+  },
+  "kind": "function",
+  "label": "buildEmail",
+  "ought": null,
+  "path": "worker/src/emails.ts",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function buildEmail(job: Job): { to: string; subject: string; text: string }",
+  "span": [
+    4,
+    7
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0090"
+}

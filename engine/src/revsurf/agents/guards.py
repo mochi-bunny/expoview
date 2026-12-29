@@ -50,7 +50,7 @@ class PathGuard:
             path_arg = str(args.get("path", ""))
             ok = self.can_read(path_arg)
             return ok, "allowed" if ok else "P-PATH-ESCAPE"
-        if tool_name in ("run_tests", "list_files"):
+        if tool_name in ("run_tests", "list_files", "propose_qa_test"):
             return True, "allowed"
         return False, f"P-TOOL: tool '{tool_name}' is not permitted for the developer role"
 

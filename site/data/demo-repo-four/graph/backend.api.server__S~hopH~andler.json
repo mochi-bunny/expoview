@@ -1,0 +1,110 @@
+{
+  "edges": [
+    {
+      "dst": "backend.api.server:ShopHandler.__init__",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.do_GET",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.do_POST",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:handle",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.answer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.do_GET",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.do_POST",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:handle",
+      "kind": "function",
+      "label": "handle",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.server:ShopHandler",
+      "kind": "class",
+      "label": "ShopHandler",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.answer",
+      "kind": "function",
+      "label": "answer",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_GET",
+      "kind": "function",
+      "label": "do_GET",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_POST",
+      "kind": "function",
+      "label": "do_POST",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.api.server:ShopHandler"
+}

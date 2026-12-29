@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:e83ec0a9959f3d858d3fd7df1f969c320dcd6d2c589b4551080f5663f3c8ab03",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.routes:handle",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Routes an HTTP method and path to a handler and returns its dict result, or raises ApiError 404 when no route matches.\n\nIF method and path are GET and /api/products\n  RETURN {products: list_products(conn)}\nIF method and path are POST and /api/register\n  RETURN post_register(conn, body)\nIF method and path are POST and /api/sign-in\n  RETURN post_sign_in(conn, body)\nIF method and path are POST and /api/orders\n  RETURN post_order(conn, current_customer(token), body)\nIF method is GET and path starts with /api/orders/ and the rest is digits\n  RETURN get_order(conn, current_customer(token), int(rest of path))\nRAISE ApiError(404, \"Not found\")"
+  },
+  "kind": "function",
+  "label": "handle",
+  "ought": null,
+  "path": "backend/api/routes.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def handle(conn: sqlite3.Connection, method: str, path: str, body: dict, token: str) -> dict",
+  "span": [
+    44,
+    58
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0014"
+}

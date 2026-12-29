@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:8a39babdc9ced05a626de924a42ec13a522d8f80f76fefc3d73d710c80b6dd9f",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "members.accounts",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-464333a8ed7a",
+    "ratified_by": [],
+    "text": "Summarizes a member's account by tracking borrowed titles and money owed, with a borrowing check and due dates.\n\nDEFINE Member\n  Dataclass holding name, owed amount (default 0), and a title-to-date map of borrowed items.\n  USES lending.loans\nDEFINE Member.can_borrow\n  Returns True if at most 5 titles are borrowed and owed is under 10.\nDEFINE Member.due_dates\n  Returns a map of each borrowed title to its due date, computed by loans.due_date.\n  USES lending.loans.due_date"
+  },
+  "kind": "module",
+  "label": "accounts",
+  "ought": null,
+  "path": "members/accounts.py",
+  "reasons": [],
+  "signature": "module members.accounts",
+  "span": [
+    1,
+    26
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0011"
+}

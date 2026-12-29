@@ -1,0 +1,24 @@
+{
+  "edges": null,
+  "name": "cohesion",
+  "run_id": "r_20261229_134742",
+  "values": {
+    "billing": 0.512,
+    "billing.charge": 0.35,
+    "billing.charge:run_charge": 1.0,
+    "billing.fees": 0.675,
+    "billing.fees:compute_fee": 1.0,
+    "billing.fees:fee_preview_with_ledger": 1.0,
+    "billing.helpers": 0.35,
+    "billing.helpers:round_currency": 1.0,
+    "billing.retry": 0.35,
+    "billing.retry:with_backoff": 1.0,
+    "ledger": 0.567,
+    "ledger.post": 0.35,
+    "ledger.post:post_entry": 1.0,
+    "ledger.reconcile": 0.35,
+    "ledger.reconcile:reconcile": 1.0,
+    "ledger.utils": 0.35,
+    "ledger.utils:round_money": 1.0
+  }
+}

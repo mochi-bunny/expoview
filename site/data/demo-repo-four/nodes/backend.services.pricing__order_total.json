@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:9ac41d8e26ba971f708b377d1ae1f2a4072b1ee86602671a67bf04c152393835",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.pricing:order_total",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the sum of subtotal(lines) and shipping_cost for that subtotal, using express shipping when express is true; helper errors pass through.\n\nSET goods to subtotal(lines)\nRETURN goods + shipping_cost(goods, express)"
+  },
+  "kind": "function",
+  "label": "order_total",
+  "ought": null,
+  "path": "backend/services/pricing.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def order_total(lines: list[tuple[int, int]], express: bool=False) -> int",
+  "span": [
+    18,
+    21
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0058"
+}

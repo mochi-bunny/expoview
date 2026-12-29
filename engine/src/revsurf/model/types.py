@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from revsurf.syntax import SourceFacts
+
 NodeKind = Literal["module", "class", "function"]
 EdgeKind = Literal["contains", "calls", "imports", "inherits", "dataflow"]
 SummaryKind = Literal["is", "ought"]
@@ -38,6 +40,13 @@ class Node:
     signature: str = ""
     source: str = ""
     label: str = ""
+    # From the syntax tree, for every language but Python. Not stored.
+    facts: SourceFacts | None = field(default=None, compare=False, repr=False)
+
+    @property
+    def is_folder(self) -> bool:
+        """A package made from a folder, with no code of its own."""
+        return self.kind == "module" and self.signature.startswith("package ")
 
 
 @dataclass(frozen=True)

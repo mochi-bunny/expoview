@@ -1,0 +1,110 @@
+{
+  "edges": [
+    {
+      "dst": "backend.services.pricing",
+      "kind": "imports",
+      "src": "backend.services.orders",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:order_total",
+      "kind": "calls",
+      "src": "backend.services.orders:place_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:order_total",
+      "kind": "contains",
+      "src": "backend.services.pricing",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:shipping_cost",
+      "kind": "contains",
+      "src": "backend.services.pricing",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:subtotal",
+      "kind": "contains",
+      "src": "backend.services.pricing",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:shipping_cost",
+      "kind": "calls",
+      "src": "backend.services.pricing:order_total",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.pricing:subtotal",
+      "kind": "calls",
+      "src": "backend.services.pricing:order_total",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.orders",
+      "kind": "module",
+      "label": "orders",
+      "parent": "backend.services",
+      "path": "backend/services/orders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.orders:place_order",
+      "kind": "function",
+      "label": "place_order",
+      "parent": "backend.services.orders",
+      "path": "backend/services/orders.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.services.pricing",
+      "kind": "module",
+      "label": "pricing",
+      "parent": "backend.services",
+      "path": "backend/services/pricing.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.pricing:order_total",
+      "kind": "function",
+      "label": "order_total",
+      "parent": "backend.services.pricing",
+      "path": "backend/services/pricing.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.pricing:shipping_cost",
+      "kind": "function",
+      "label": "shipping_cost",
+      "parent": "backend.services.pricing",
+      "path": "backend/services/pricing.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.pricing:subtotal",
+      "kind": "function",
+      "label": "subtotal",
+      "parent": "backend.services.pricing",
+      "path": "backend/services/pricing.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.services.pricing"
+}

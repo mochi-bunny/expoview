@@ -1,6 +1,6 @@
 # The Review Surface
 
-A review tool for AI-generated Python code. For every package, module, class and function it compares:
+A review tool for AI-generated code in Python and about 80 other languages. For every package, module, class and function it compares:
 
 - **Is**: what the code does. An AI writes this from the code alone and never sees the design.
 - **Ought**: what the code should do. A person writes and approves this in `.review/ought/*.md`.
@@ -14,8 +14,8 @@ the design.
 You need:
 
 - Python 3.11 or later and [uv](https://docs.astral.sh/uv/)
-- One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, a Gemini API
-  key, or an Anthropic API key
+- One AI option: [Claude Code](https://code.claude.com/docs) installed and logged in, or an API
+  key for Gemini, Anthropic or Sarvam
 - Node.js and VS Code, only for the extension
 
 **1. Install the engine.** Run every command below from `engine/`.
@@ -72,13 +72,14 @@ The AI checks can be wrong. Read the finding before you act on it.
 | `demos/demo-repo` | Billing and ledger | `billing.retry:with_backoff` |
 | `demos/demo-repo-two` | A small online shop | `catalog.stock:reserve` |
 | `demos/demo-repo-three` | A lending library | `lending.loans:next_reader` |
+| `demos/demo-repo-four` | An online shop: JavaScript front end, Python API, TypeScript worker | `backend.services.orders:cancel_order` |
 
 Each has problems planted in it. The expected results are in `demo_seeds/`, outside the demos so
 the agents cannot read them. Look at the results before you open them.
 
 ## Use It on Your Own Project
 
-Your project must be Python. You can analyse it as it is:
+Your project can be in any common language, or a mix. You can analyse it as it is:
 
 ```bash
 uv run --extra dev revsurf analyse /path/to/project --provider claude-code
@@ -133,6 +134,18 @@ def test_total_of_nothing_is_zero() -> None:
 Tests must be plain functions: pytest fixtures and parametrised tests do not work. They run in the
 engine's Python environment, so packages your project needs must be installed there too.
 
+**Other languages.** Put a command that runs one test file in `.review/tests.yaml`, and a comment with
+`revsurf: node=<item>` in each test file. The file passes if the command succeeds.
+
+```yaml
+acceptance: node --test {file}
+developer: npx vitest run {file}
+```
+
+Node ids are the path with dots and no extension, such as `web.cart:Cart.total`. If two files would
+get the same id, such as `util.c` and `util.h`, the extension is added: `util_c`. The agent loop
+(`revsurf loop`) can only change Python code.
+
 Commit everything in `.review/` except `cache/`, which holds generated results. Add `.review/cache/`
 to your `.gitignore`.
 
@@ -142,6 +155,7 @@ to your `.gitignore`.
 |---|---|
 | `analyse` | Reads the code, runs the tests, writes the summaries and checks for drift |
 | `serve` | Opens the viewer on your computer and saves reviews |
+| `design` | Works out a new feature with you and writes a design document, an SRS and a plan |
 | `loop` | Runs the QA, developer and manager agents on one function |
 | `accept`, `contest`, `comment` | Records a review from the terminal |
 | `check` | Exits with an error if anything needs correction, for use in CI |
@@ -151,13 +165,14 @@ Add `--help` to any command to see its options.
 
 ## Choose the AI Provider
 
-`analyse` and `loop` take `--provider`:
+`analyse`, `design` and `loop` take `--provider`:
 
 | Provider | Needs | Models |
 |---|---|---|
 | `anthropic` (default) | `ANTHROPIC_API_KEY` | Claude Haiku and Sonnet |
 | `claude-code` | A local Claude Code login | Claude Haiku and Sonnet |
 | `gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) | Gemini Flash-Lite and Flash |
+| `sarvam` | `SARVAM_API_KEY` from [Sarvam](https://dashboard.sarvam.ai) | Sarvam 105B Conversations and 105B |
 
 To use a key, put it in a file named `.env` in this folder. Git ignores it.
 
@@ -171,12 +186,57 @@ The tool does not read `.env` itself. Load it for one command like this, from `e
 (set -a; . ../.env; set +a; uv run --extra dev revsurf analyse ../demos/demo-repo-three --provider gemini)
 ```
 
-On Gemini's free tier, run one analysis at a time. The tool waits and retries when it hits the rate
+With `gemini` on the free tier or with `sarvam`, run one analysis at a time. The tool waits and retries when it hits the rate
 limit, without printing anything. The `anthropic` option has not been tested with a real key yet.
 
-Gemini models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
+Gemini and Sarvam models and prices are set in `engine/src/revsurf/config.py`. On Gemini's free tier, Google
 may use what you send to improve its products, so use a paid key for private code. Summaries are
 regenerated when the provider changes.
+
+## Design a New Feature
+
+`design` is a conversation in the terminal. It comes before the agent loop and never changes your
+code.
+
+```bash
+cd engine
+uv run --extra dev revsurf design ../demos/demo-repo-four --provider claude-code --name wishlist
+```
+
+Two agents work with you:
+
+- **The designer** talks with you, keeps the feature list, and checks each feature against your
+  policy and approved designs. It never sees your code.
+- **The researcher** reads the code when the designer asks. It reports whether a feature already
+  exists, what adding it could break and what has to change. It cannot edit anything.
+
+1. Describe what you want, then answer the designer's questions. Say which features you agree to and
+   which to drop.
+2. Type `/draft`. The designer writes the design document and the SRS (the detailed requirements).
+3. Read `srs.md`. Ask for changes and draft again, or edit the file yourself.
+4. Type `/approve`, then `yes`. The "Behaviour to Approve" section of the SRS becomes the approved
+   design in `.review/ought/`, and the SRS goes to the manager.
+5. The manager splits it into ordered tasks, each with a `revsurf loop` command. Run them one at a
+   time, and apply each patch before you start the next.
+
+`/features` shows the list. `/quit` saves, and the same command continues later. A feature that breaks
+a rule cannot be drafted until you change the feature or the rule.
+
+Everything is saved in `.review/design/<name>/`:
+
+| File | What it is |
+|---|---|
+| `research/F1.md` | The researcher's instructions for one feature |
+| `design.md` | The design document, in plain words |
+| `srs.md` | The requirements you approve |
+| `plan.md`, `tasks.json` | The manager's tasks |
+| `session.json` | The conversation. Leave it out of git if it is private |
+
+Put rules the agents should follow in `.review/policy.md`, such as "Orders must never be deleted".
+The file is optional.
+
+The researcher can search the whole project with `claude-code` or `anthropic`. With `gemini` and
+`sarvam` it gets only the parts of the code most likely to matter.
 
 ## Agent Loop
 
@@ -187,10 +247,19 @@ cd engine
 uv run --extra dev revsurf loop billing.retry:with_backoff ../demos/demo-repo --provider claude-code
 ```
 
-After each developer try, the engine runs every test and structure check itself. A failed try goes
-straight back to the developer with the reason. The manager takes over once the checks pass or after
-3 tries. It passes the work, or explains what is wrong so a human can decide. If it rejects work that
-passed the checks, the developer uses any tries that are left.
+Each agent answers for its own tests:
+
+1. **QA** writes acceptance tests from the design. It never sees the code or the developer's tests.
+2. **The developer** changes the code, and writes and runs only its own tests in `tests/developer/`.
+   It can read QA's tests but not run or edit them, and it can propose up to 3 extra ones.
+3. **The manager** runs each proposed test and checks it against the design. Only approved ones join
+   QA's tests, as `tests/acceptance/test_proposed_*.py`.
+4. **QA's tests** run, without the developer's.
+5. **The manager** gets fresh results for both kinds of test, plus the structure checks. If the
+   feature works as designed, it ends the loop.
+
+Failed tests go straight back to the developer, up to 3 tries in total. After that, or if the design
+itself is unclear, the manager explains the problem so a human can decide.
 
 The agents work on a temporary copy, so your project is not changed. If they change anything, the
 result is saved as `.review/cache/loop-changes.patch`. Read it, then apply it from the project
@@ -201,7 +270,7 @@ was running starts over. A finished loop starts again, and so does an interrupte
 tests, design or task changed since. Use `--restart` to ignore the saved progress.
 
 The developer runs on the Claude Agent SDK, so it can edit code only with `claude-code` or
-`anthropic`. With `gemini` it has no tools and reports that it is blocked. Tests run on your
+`anthropic`. With `gemini` and `sarvam` it has no tools and reports that it is blocked. Tests run on your
 computer and may be written by a model. They get no API keys, but they are not sandboxed.
 
 ### Role Memory
@@ -241,7 +310,7 @@ If VS Code asks you to select a debugger, a different folder is open.
 The first analysis asks which AI to use:
 
 - `claude-code` uses the Claude Code login on that computer.
-- `gemini` and `anthropic` use your own API key, kept in VS Code's secure storage. Run
+- `gemini`, `anthropic` and `sarvam` use your own API key, kept in VS Code's secure storage. Run
   **Review: Set API key** or **Review: Delete API key** to change it.
 - `offline` uses no AI, so its summaries are placeholders.
 
@@ -268,10 +337,11 @@ shows feedback but cannot save it.
 - `engine/`: the Python library `revsurf` and its command line.
 - `viewer/`: the graph viewer, plain HTML, CSS and JavaScript. `site/viewer/` is a copy.
 - `extension/`: the VS Code extension.
-- `site/`: the GitHub Pages site, with exported results in `site/data/`.
+- `site/`: the GitHub Pages site, with exported results for each demo in
+  `site/data/<demo>/`. `site/projects.json` lists the demos.
 - `demos/` and `demo_seeds/`: sample projects and their expected results.
 - `docs/`: design note, architecture, prompt caching guide and open questions.
-- `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses `demos/demo-repo` and
+- `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses the demos and
   publishes the site. It needs a `GEMINI_API_KEY` secret to run the AI; without one it publishes the
   results already saved in `site/data/`.
 

@@ -1,0 +1,164 @@
+{
+  "edges": [
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:normalise_email",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:verify_token",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "calls",
+      "src": "backend.api.auth:create_token",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "calls",
+      "src": "backend.api.auth:verify_token",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:verify_token",
+      "kind": "calls",
+      "src": "backend.api.routes:current_customer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "calls",
+      "src": "backend.api.routes:post_register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:normalise_email",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.auth",
+      "kind": "module",
+      "label": "auth",
+      "parent": "backend.api",
+      "path": "backend/api/auth.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:_sign",
+      "kind": "function",
+      "label": "_sign",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:create_token",
+      "kind": "function",
+      "label": "create_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:normalise_email",
+      "kind": "function",
+      "label": "normalise_email",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:verify_token",
+      "kind": "function",
+      "label": "verify_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.api.routes",
+      "kind": "module",
+      "label": "routes",
+      "parent": "backend.api",
+      "path": "backend/api/routes.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:current_customer",
+      "kind": "function",
+      "label": "current_customer",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:post_register",
+      "kind": "function",
+      "label": "post_register",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:post_sign_in",
+      "kind": "function",
+      "label": "post_sign_in",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.api.auth"
+}

@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:52592fbb05c79d6acb9458c4178a38f79e3a04327942872a961310c2f5ecccf0",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket:Basket.add",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Stores the price and quantity for a SKU in a dict, or raises ValueError if quantity is below 1; it returns None.\n\nIF quantity < 1\n  RAISE ValueError(\"quantity must be at least 1\")\nSET self._lines[sku] = (quantity, price)\nRETURN None"
+  },
+  "kind": "function",
+  "label": "add",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`add(sku, price, quantity=1)` puts a product in the basket. Adding a product that is already there increases its quantity. A quantity below 1 raises ValueError."
+  },
+  "path": "cart/basket.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: adding existing product increases its quantity \u2192 Code: overwrites stored quantity and price with new values",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def add(self, sku: str, price: Decimal, quantity: int=1) -> None",
+  "span": [
+    16,
+    20
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0028"
+}

@@ -1,0 +1,13 @@
+{
+  "edges": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Product search must not depend on shipping code",
+      "dst": "shipping.labels",
+      "src": "catalog.search"
+    }
+  ],
+  "name": "layers",
+  "run_id": "r_20261229_134859",
+  "values": null
+}

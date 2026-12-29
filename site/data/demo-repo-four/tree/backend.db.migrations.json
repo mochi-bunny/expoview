@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.migrations.001_init",
+      "kind": "module",
+      "label": "001_init.sql",
+      "parent": "backend.db.migrations",
+      "path": "backend/db/migrations/001_init.sql",
+      "state": "accepted"
+    }
+  ],
+  "root": "backend.db.migrations",
+  "run_id": "r_20261229_134742"
+}

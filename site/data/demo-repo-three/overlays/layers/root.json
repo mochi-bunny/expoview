@@ -1,0 +1,19 @@
+{
+  "edges": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Fee rules must not depend on messaging code",
+      "dst": "notices",
+      "src": "lending.fees"
+    },
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Fee rules must not depend on messaging code",
+      "dst": "notices.messages",
+      "src": "lending.fees"
+    }
+  ],
+  "name": "layers",
+  "run_id": "r_20261229_140439",
+  "values": null
+}

@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:a9336f75746047afd6df71a30d988790920e76bb62084bb80ab1699b15c7590c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket:Basket.subtotal",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the sum of quantity \u00d7 price over all entries in self._lines, starting from Decimal('0'), so an empty collection yields 0.\n\nFOR each (quantity, price) in self._lines.values()\n  ADD quantity * price to running total, starting at Decimal('0')\nRETURN running total"
+  },
+  "kind": "function",
+  "label": "subtotal",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`subtotal()` returns the sum of price times quantity for every product, or zero for an empty basket."
+  },
+  "path": "cart/basket.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def subtotal(self) -> Decimal",
+  "span": [
+    26,
+    28
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0029"
+}

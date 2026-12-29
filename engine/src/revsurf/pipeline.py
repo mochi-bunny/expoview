@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from revsurf.agents.design import DesignSession, DesignWorkflow
 from revsurf.agents.learning import MEMORY_ROLES, learn_from_loop
 from revsurf.agents.llm import make_llm_client
 from revsurf.agents.loop import LoopResult, run_delegation_loop
@@ -21,7 +22,7 @@ from revsurf.agents.memory import (
     render_role_memory_md,
 )
 from revsurf.agents.prompts.builder import DesignDoc, Policy, TaskSpec
-from revsurf.agents.prompts.sanitize import executable_code_only
+from revsurf.agents.prompts.sanitize import CleanCode, files_for_ai
 from revsurf.agents.roles.blind_summary import run_blind_summary
 from revsurf.agents.roles.drift_check import DriftVerdict, run_drift_check
 from revsurf.checks.reuse import check_near_duplicates
@@ -40,7 +41,7 @@ from revsurf.model.types import (
     RunRecord,
     SummaryRecord,
 )
-from revsurf.parse.walker import parse_repository
+from revsurf.parse.walker import ParseResult, parse_repository
 from revsurf.state.review_state import compute_review_states, summarize_coverage
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import (
@@ -50,8 +51,10 @@ from revsurf.store.repo_files import (
     load_harness_profile,
     load_memory_archive,
     load_ought_entries,
+    load_policy,
     load_role_memory,
     load_structure_map,
+    load_test_commands,
     save_acceptance,
     save_memory_archive,
     save_role_memory,
@@ -68,6 +71,7 @@ class AnalysisSummary:
     cycles_count: int
     layer_violations_count: int
     duplicates_count: int
+    skipped_files: tuple[str, ...] = ()
 
 
 def _git_commit_sha(repo_root: Path) -> str:
@@ -100,8 +104,42 @@ def _actions_run_url() -> str:
     return ""
 
 
-def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
-    """Return the (path, source) pairs a class, module or package summary covers."""
+def _covers(only: str, path: str) -> bool:
+    return not only or path == only or path.startswith(f"{only}/")
+
+
+def _limit_to(parsed: ParseResult, only: str) -> ParseResult:
+    """Keep the nodes in the folder or file `only`, plus the packages around them."""
+    if not only:
+        return parsed
+    by_id = {n.node_id: n for n in parsed.nodes}
+    keep = {n.node_id for n in parsed.nodes if _covers(only, n.path)}
+    for nid in list(keep):
+        parent = by_id[nid].parent_id
+        while parent in by_id and parent not in keep:
+            keep.add(parent)
+            parent = by_id[parent].parent_id
+    return replace(
+        parsed,
+        nodes=[n for n in parsed.nodes if n.node_id in keep],
+        edges=[e for e in parsed.edges if e.src_id in keep and e.dst_id in keep],
+    )
+
+
+def _parse(config: EngineConfig) -> ParseResult:
+    return parse_repository(
+        config.repo_root, excluded_dirs=config.excluded_dirs, skip_broken=True
+    )
+
+
+def _analysed_part(config: EngineConfig) -> str:
+    """The part of the project the latest analysis covered."""
+    path = config.scope_path
+    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
+
+def _container_files(node: Node, graph: CodeGraph) -> list[CleanCode]:
+    """Return the cleaned files a class, module or package summary covers."""
     if node.kind == "function":
         return []
     covered = [node]
@@ -111,7 +149,15 @@ def _container_files(node: Node, graph: CodeGraph) -> list[tuple[str, str]]:
             for nid, n in sorted(graph.nodes.items())
             if n.kind == "module" and nid.startswith(f"{node.node_id}.")
         ]
-    return [(n.path, n.source) for n in covered if executable_code_only(n.source).strip()]
+    return files_for_ai(covered)
+
+
+def _only_wraps_a_folder(node: Node, graph: CodeGraph) -> bool:
+    """True for folders like src/main/java, whose summary would repeat the folder inside."""
+    if not node.is_folder:
+        return False
+    inside = [n for n in graph.nodes.values() if n.parent_id == node.node_id]
+    return len(inside) == 1 and inside[0].is_folder
 
 
 def _ought_summaries(entries: dict[str, OughtEntry]) -> dict[str, SummaryRecord]:
@@ -142,7 +188,16 @@ def analyse_repository(
     commit_sha = _git_commit_sha(config.repo_root)
     run_id = f"r_{started_at.replace('-', '').replace(':', '').replace('T', '_').rstrip('Z')}"
 
-    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    # The whole project is read, so links to code outside the chosen part are still checked. Only
+    # that part is summarized and shown.
+    project = _parse(config)
+    whole = build_graph(project.nodes, project.edges)
+    parsed = _limit_to(project, config.only)
+    if not parsed.nodes:
+        raise NothingToAnalyseError(
+            f"No code was found in {config.only or config.repo_root.name}. Tests, downloaded "
+            "packages, and data or markup files such as JSON and HTML are not analysed."
+        )
     graph = build_graph(parsed.nodes, parsed.edges)
 
     ought_entries = load_ought_entries(config.ought_dir)
@@ -155,14 +210,18 @@ def analyse_repository(
         config.design_version,
     )
 
-    test_result = discover_and_run_tests(config.repo_root) if run_tests else None
+    commands = load_test_commands(config.review_dir / "tests.yaml")
+    test_result = discover_and_run_tests(config.repo_root, commands) if run_tests else None
     coverage_items = test_result.coverage_items if test_result else []
 
-    cycles = detect_cycles(graph)
-    layer_violations, layer_reasons = check_structure(config.repo_root, graph, structure_map)
+    cycles = [c for c in detect_cycles(whole) if c.src in graph.nodes or c.dst in graph.nodes]
+    layer_violations, layer_reasons = check_structure(config.repo_root, whole, structure_map)
+    layer_violations = [v for v in layer_violations if v.src in graph.nodes]
     duplicates, dup_reasons = check_near_duplicates(
-        graph, threshold=config.duplicate_similarity_threshold
+        whole, threshold=config.duplicate_similarity_threshold
     )
+
+    duplicates = [d for d in duplicates if d.src in graph.nodes or d.dst in graph.nodes]
 
     coverage_scores: dict[str, float] = {}
     for nid, node in graph.nodes.items():
@@ -199,6 +258,7 @@ def analyse_repository(
             )
         )
         db.replace_nodes_and_edges(parsed.nodes, parsed.edges)
+        config.scope_path.write_text(config.only, encoding="utf-8")
         db.replace_acceptance(acceptance)
         db.replace_coverage(coverage_items)
         db.save_metrics(metrics)
@@ -225,21 +285,24 @@ def analyse_repository(
         if llm is not None:
             expected_model = llm.model_label(DEFAULT_MODELS["blind_summary"])
             style_mem = load_role_memory(config.agents_dir, "blind_summary")
-            cached_by_id: dict[str, SummaryRecord | None] = {}
-            pending: list[tuple[Node, str, list[tuple[str, str]]]] = []
+            pending: list[tuple[Node, str, list[CleanCode]]] = []
             for nid in sorted(graph.nodes):
                 node = graph.nodes[nid]
                 files = _container_files(node, graph)
                 if node.kind != "function" and not files:
                     continue  # nothing to describe, e.g. an empty package
+                if _only_wraps_a_folder(node, graph):
+                    continue
+                if not _covers(config.only, node.path):
+                    continue  # a package around the chosen part, which was not read in full
                 version = config.prompt_version_is
                 if files:
                     # A package's own hash does not cover its modules, so the code it was
                     # summarized from is part of the version.
-                    digest = sha256_prefixed(canonical_json(files)).removeprefix("sha256:")
+                    covered = canonical_json([(f.path, f.text) for f in files])
+                    digest = sha256_prefixed(covered).removeprefix("sha256:")
                     version = f"{config.prompt_version_container}-{digest[:12]}"
                 cached = db.get_cached_summary(nid, node.content_hash, "is")
-                cached_by_id[nid] = cached
                 if (
                     cached is not None
                     and cached.model == expected_model
@@ -250,7 +313,7 @@ def analyse_repository(
                     pending.append((node, version, files))
 
             def summarize(
-                job: tuple[Node, str, list[tuple[str, str]]],
+                job: tuple[Node, str, list[CleanCode]],
             ) -> tuple[SummaryRecord, AgentRunRecord]:
                 node, version, files = job
                 return run_blind_summary(
@@ -267,11 +330,8 @@ def analyse_repository(
                 for summary, ar in pool.map(summarize, pending):
                     is_summaries[summary.node_id] = summary
                     agent_runs.append(ar)
-
-            # Saved before the drift check, so an error there does not lose paid-for summaries.
-            new_summaries = [s for nid, s in is_summaries.items() if s != cached_by_id[nid]]
-            if new_summaries:
-                db.save_summaries(new_summaries)
+                    # Saved one by one, so stopping or an error does not lose paid-for summaries.
+                    db.save_summaries([summary])
 
             # The design enters only here, after every summary is written. A verdict is reused
             # until the summary, the design, the prompt or the model changes.
@@ -363,7 +423,16 @@ def analyse_repository(
         cycles_count=len(cycles),
         layer_violations_count=len(layer_violations),
         duplicates_count=len(duplicates),
+        skipped_files=tuple(f for f in project.skipped if _covers(config.only, f)),
     )
+
+
+class UnsupportedLanguageError(RuntimeError):
+    """The requested step does not work for this language yet."""
+
+
+class NothingToAnalyseError(ValueError):
+    """The project, or the chosen part of it, has no Python code."""
 
 
 class ReviewConflictError(RuntimeError):
@@ -386,7 +455,7 @@ def record_feedback(
     text = text.strip()
     if kind != "accept" and not text:
         raise ValueError("A contest needs a reason." if kind == "contest" else "Comment is empty.")
-    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    parsed = _parse(config)
     target = next((n for n in parsed.nodes if n.node_id == node_id), None)
     if target is None:
         raise KeyError(f"Node not found: {node_id}")
@@ -429,7 +498,7 @@ def accept_node(
 
 def ensure_analysis_is_current(config: EngineConfig) -> None:
     """Raise ReviewConflictError if any code changed since the latest analysis."""
-    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    parsed = _limit_to(_parse(config), _analysed_part(config))
     with ReviewDatabase(config.index_db_path) as db:
         analysed = {n.node_id: n.content_hash for n in db.get_graph("root")[0]}
     if analysed != {n.node_id: n.content_hash for n in parsed.nodes}:
@@ -438,13 +507,15 @@ def ensure_analysis_is_current(config: EngineConfig) -> None:
 
 def refresh_review_states(config: EngineConfig) -> None:
     """Recompute states for the latest run after feedback, with no tests and no model calls."""
-    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    project = _parse(config)
+    whole = build_graph(project.nodes, project.edges)
+    parsed = _limit_to(project, _analysed_part(config))
     graph = build_graph(parsed.nodes, parsed.edges)
     acceptance = load_acceptance(config.acceptance_path)
     _, layer_reasons = check_structure(
-        config.repo_root, graph, load_structure_map(config.structure_path)
+        config.repo_root, whole, load_structure_map(config.structure_path)
     )
-    _, dup_reasons = check_near_duplicates(graph, threshold=config.duplicate_similarity_threshold)
+    _, dup_reasons = check_near_duplicates(whole, threshold=config.duplicate_similarity_threshold)
     ought_summaries = _ought_summaries(load_ought_entries(config.ought_dir))
     with ReviewDatabase(config.index_db_path) as db:
         run = db.get_latest_run()
@@ -480,6 +551,11 @@ def run_task_loop(
     """Run one slice of the QA -> developer -> manager verify loop and persist traces."""
     parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
     graph = build_graph(parsed.nodes, parsed.edges)
+    target = graph.nodes.get(node_id)
+    if target is not None and target.lang != "python":
+        raise UnsupportedLanguageError(
+            f"The agent loop can only change Python code, and {node_id} is {target.lang}."
+        )
     ought_entries = load_ought_entries(config.ought_dir)
     structure_map = load_structure_map(config.structure_path)
 
@@ -494,7 +570,10 @@ def run_task_loop(
         )
         policy = Policy(
             version="p1",
-            text="Acceptance tests are read-only. Never violate structure.yaml layer rules.",
+            text=(
+                "Acceptance tests are read-only. Never violate structure.yaml layer rules.\n"
+                + load_policy(config.policy_path)
+            ).strip(),
         )
         task = TaskSpec(objective=objective, node_id=node_id)
 
@@ -567,3 +646,42 @@ def run_task_loop(
                 save_role_memory(config.agents_dir, role, render_role_memory_md(memory))
             result.lessons = [asdict(d) for d in learned.decisions]
         return result
+
+
+def run_design_workflow(
+    config: EngineConfig,
+    name: str,
+    idea: str,
+    reviewer: str,
+    ask: Callable[[str], str | None],
+    say: Callable[[str], None],
+    progress: Callable[[str], None] = lambda _: None,
+    repo_arg: str = ".",
+) -> DesignSession:
+    """Run or continue a product design conversation. It never changes source code."""
+    parsed = parse_repository(config.repo_root, excluded_dirs=config.excluded_dirs)
+    llm = make_llm_client(config.provider, config.offline)
+    with ReviewDatabase(config.index_db_path) as db:
+        run = db.get_latest_run()
+        workflow = DesignWorkflow(
+            repo_root=config.repo_root,
+            repo_arg=repo_arg,
+            provider=config.provider,
+            design_dir=config.design_dir,
+            ought_dir=config.ought_dir,
+            name=name,
+            graph=build_graph(parsed.nodes, parsed.edges),
+            structure=load_structure_map(config.structure_path),
+            policy=load_policy(config.policy_path),
+            run_id=run.run_id if run else "r_design",
+            reviewer=reviewer,
+            llm=llm,
+            ask=ask,
+            say=say,
+            progress=progress,
+        )
+        try:
+            return workflow.run(idea)
+        finally:
+            for record in workflow.agent_runs:
+                db.save_agent_run(record)

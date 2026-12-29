@@ -1,0 +1,54 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:742c5f8b6000d73c227bc40072aef98631f5edc4044f5e9d546a54762d92fe39",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ledger.reconcile:reconcile",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Checks two totals within tolerance; if balanced, posts an entry via with_backoff, returning an unbalanced report if that yields nothing, and passes exceptions on.\n\ndiff = ABS(expected_total - observed_total)\nbalanced = diff <= tolerance\nDefine _finalize as:\n  IF balanced\n    entry = post_entry(account_id, expected_total, expected_total)\n  ELSE\n    entry = None\n  RETURN {account_id, balanced, diff, entry}\nresult = with_backoff(_finalize)\nIF result is truthy\n  RETURN result\nRETURN {account_id, balanced: False, diff}"
+  },
+  "kind": "function",
+  "label": "reconcile",
+  "ought": {
+    "design_version": "v7",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "megha",
+      "arvindh"
+    ],
+    "text": "Reconciles ledger entries against billing totals within tolerance and flags discrepancies."
+  },
+  "path": "ledger/reconcile.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def reconcile(account_id: str, expected_total: Decimal, observed_total: Decimal, tolerance: Decimal=Decimal('0.01')) -> dict[str, object]",
+  "span": [
+    11,
+    31
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0022"
+}

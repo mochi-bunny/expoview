@@ -29,15 +29,23 @@ jobs:
           python-version: "3.12"
       # The site shows real AI output only, so nothing here may use --offline. Without the secret,
       # the results committed in site/data are published. They come from a real local run.
-      - name: Analyse demos/demo-repo with real AI
+      - uses: actions/setup-node@v4
+        if: env.GEMINI_API_KEY != ''
+        with:
+          node-version: "24"
+      - name: Analyse the demos with real AI
         if: env.GEMINI_API_KEY != ''
         run: |
           pip install ./engine
-          revsurf analyse demos/demo-repo --provider gemini --no-markdown
-          timeout 600 revsurf loop billing.retry:with_backoff demos/demo-repo --provider gemini \
-            || echo "::warning::The agent loop did not finish, so its log is not on the site."
-          rm -rf site/data
-          revsurf export demos/demo-repo --out site/data
+          for demo in demo-repo demo-repo-two demo-repo-three demo-repo-four; do
+            revsurf analyse "demos/$demo" --provider gemini --no-markdown
+            if [ "$demo" = demo-repo ]; then
+              timeout 600 revsurf loop billing.retry:with_backoff demos/demo-repo --provider gemini \
+                || echo "::warning::The agent loop did not finish, so its log is not on the site."
+            fi
+            rm -rf "site/data/$demo"
+            revsurf export "demos/$demo" --out "site/data/$demo"
+          done
       - name: Copy the viewer
         run: |
           rm -rf site/viewer

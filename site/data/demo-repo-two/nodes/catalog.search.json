@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:43856d8554136d4d6e2a71ee56a26c3ebcbcf5360ef80312b0fe2a3ae4e7058c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.search",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-a60a986e900a",
+    "ratified_by": [],
+    "text": "Finds products whose normalized names contain a normalized query, returning up to `limit` matches sorted alphabetically.\n\nDEFINE find_products\n  Returns up to limit sorted names containing query after make_code normalization, or [] if query normalizes to empty.\n  USES shipping.labels.make_code"
+  },
+  "kind": "module",
+  "label": "search",
+  "ought": null,
+  "path": "catalog/search.py",
+  "reasons": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Product search must not depend on shipping code (catalog.search -> shipping.labels)",
+      "kind": "layer_violation",
+      "test_id": null
+    }
+  ],
+  "signature": "module catalog.search",
+  "span": [
+    1,
+    14
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0013"
+}

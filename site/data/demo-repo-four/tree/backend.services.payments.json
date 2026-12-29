@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.payments:charge",
+      "kind": "function",
+      "label": "charge",
+      "parent": "backend.services.payments",
+      "path": "backend/services/payments.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.payments:refund",
+      "kind": "function",
+      "label": "refund",
+      "parent": "backend.services.payments",
+      "path": "backend/services/payments.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "backend.services.payments",
+  "run_id": "r_20261229_134742"
+}

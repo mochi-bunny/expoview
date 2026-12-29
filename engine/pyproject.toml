@@ -19,6 +19,7 @@ dependencies = [
     "claude-agent-sdk>=0.1",
     "langgraph>=1.0",
     "langgraph-checkpoint-sqlite>=3.0",
+    "tree-sitter-language-pack==0.13.0",  # later versions support fewer systems
 ]
 
 [project.optional-dependencies]

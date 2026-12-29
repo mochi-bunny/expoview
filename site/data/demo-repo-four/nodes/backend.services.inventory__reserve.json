@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:3edfabe73ca8332b0f898c5ee8a160674488dd54cf0f0fd1be6338e772da0885",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.inventory:reserve",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Checks stock, then reduces it. Raises ApiError 404 if the product is missing, or 409 if quantity is below 1 or above available stock.\n\n```\nproduct = FIND product by product_id\nIF product is missing\n  RAISE ApiError(404, \"No such product\")\nIF quantity < 1 OR quantity > product.stock\n  RAISE ApiError(409, \"Not enough stock\")\nCHANGE stock of product_id BY -quantity\nRETURN nothing\n```"
+  },
+  "kind": "function",
+  "label": "reserve",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`reserve(conn, product_id, quantity)` lowers the stock by the quantity. An unknown product is a 404 error. A quantity below 1, or more than is in stock, is a 409 error and changes nothing."
+  },
+  "path": "backend/services/inventory.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def reserve(conn: sqlite3.Connection, product_id: int, quantity: int) -> None",
+  "span": [
+    9,
+    16
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0100"
+}

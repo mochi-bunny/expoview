@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.connection:connect",
+      "kind": "function",
+      "label": "connect",
+      "parent": "backend.db.connection",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.db.connection:migrate",
+      "kind": "function",
+      "label": "migrate",
+      "parent": "backend.db.connection",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "backend.db.connection",
+  "run_id": "r_20261229_134742"
+}

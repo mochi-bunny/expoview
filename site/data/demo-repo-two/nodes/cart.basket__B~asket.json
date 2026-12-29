@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:b827ed876a4127e3d44fc39bd942de7cc8c07b8ed4613cbe03d685d59df3fe9a",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket:Basket",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-11ef94ac132e",
+    "ratified_by": [],
+    "text": "Holds priced SKUs with quantities in a basket, and totals them as a Decimal.\n\nDEFINE __init__\n  Creates an empty dictionary mapping each SKU to a (quantity, price) pair.\nDEFINE add\n  Stores or replaces a SKU's quantity and price; raises ValueError if quantity is below 1.\nDEFINE quantities\n  Returns a new dict mapping each SKU to its quantity, without prices.\nDEFINE subtotal\n  Returns the sum of quantity times price over all lines, starting from Decimal zero."
+  },
+  "kind": "class",
+  "label": "Basket",
+  "ought": null,
+  "path": "cart/basket.py",
+  "reasons": [],
+  "signature": "class Basket",
+  "span": [
+    10,
+    28
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0004"
+}

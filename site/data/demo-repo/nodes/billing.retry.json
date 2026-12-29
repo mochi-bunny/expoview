@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:ed4c6bec809b317a14433d8ba37802af5dc72212be7aca986fc9f0fec213fdf5",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "billing.retry",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-e9ebdf32453d",
+    "ratified_by": [],
+    "text": "Calls a function up to 5 times in total with a fixed 2-second default delay, swallowing the final exception and returning None.\n\nDEFINE with_backoff\n  Returns the first successful result of fn, catching any Exception between attempts.\n  Sleeps delay seconds after each failed attempt except the last.\n  Returns None after max_attempts failures; the last error is stored but never used."
+  },
+  "kind": "module",
+  "label": "retry",
+  "ought": null,
+  "path": "billing/retry.py",
+  "reasons": [],
+  "signature": "module billing.retry",
+  "span": [
+    1,
+    22
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0009"
+}

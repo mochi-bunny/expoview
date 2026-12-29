@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:5437bd3705ce97316b11e94f37e2d71a8393dc26aeb3ecf68e51597339b55c24",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "lending.loans:renew",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the due date plus 7 days, or raises ValueError if renewals is 2 or more.\n\nIF renewals >= 2\n  RAISE ValueError(\"this loan cannot be renewed again\")\nRETURN due + 7 days"
+  },
+  "kind": "function",
+  "label": "renew",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`renew(due, renewals)` moves the due date 7 days later. A loan can be renewed twice; a third renewal raises ValueError."
+  },
+  "path": "lending/loans.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "def renew(due: date, renewals: int) -> date",
+  "span": [
+    15,
+    19
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0025"
+}

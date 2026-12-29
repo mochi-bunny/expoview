@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:4fb3a98835e7d5cf3b03c2e2628383ca986b67f8dd821cb584d7e357f072d02c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.routes",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-96f3cae8c23f",
+    "ratified_by": [],
+    "text": "Routes API requests to handlers for products, registration, sign-in, orders, returning dicts or raising ApiError.\n\nDEFINE current_customer\n  Returns the customer ID from a token, or raises ApiError 401 if it is invalid.\n  USES backend.api.auth.verify_token, backend.api.errors.ApiError\nDEFINE post_register\n  Registers the body's email and password, then returns a new token.\n  USES backend.services.customers.register, backend.api.auth.create_token\nDEFINE post_sign_in\n  Normalises the email and signs in; returns a token, or raises ApiError 401 on failure.\n  USES backend.api.auth.normalise_email, backend.services.customers.sign_in, backend.api.auth.create_token, backend.api.errors.ApiError\nDEFINE post_order\n  Places an order from body items; express is bool of body's express, default false.\n  USES backend.services.orders.place_order\nDEFINE get_order\n  Returns order by ID; raises ApiError 404 if not found; ignores customer_id.\n  USES backend.db.repository.find_order, backend.api.errors.ApiError\nDEFINE handle\n  Dispatches method and path to a handler; raises ApiError 404 if no route matches.\n  USES backend.db.repository.list_products, post_register, post_sign_in, post_order, current_customer, get_order, backend.api.errors.ApiError"
+  },
+  "kind": "module",
+  "label": "routes",
+  "ought": null,
+  "path": "backend/api/routes.py",
+  "reasons": [],
+  "signature": "module backend.api.routes",
+  "span": [
+    1,
+    58
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0011"
+}

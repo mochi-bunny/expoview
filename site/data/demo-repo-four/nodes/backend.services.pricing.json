@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:ffc50c68ecdd212ae63a87ab11b5ba752c05749ce63e1b80aa545cf95bd35def",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.pricing",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-4dcc7870c34b",
+    "ratified_by": [],
+    "text": "Computes an order total in cents from price-quantity lines, adding shipping of 0, 499 or 999 cents.\n\nDEFINE subtotal\n  Returns the sum of price times quantity over all (price, quantity) lines, in cents.\nDEFINE shipping_cost\n  Returns 999 if express, else 0 if subtotal_cents is over 5000, else 499.\nDEFINE order_total\n  Returns the subtotal plus shipping_cost for that subtotal and express flag.\n  USES subtotal, shipping_cost"
+  },
+  "kind": "module",
+  "label": "pricing",
+  "ought": null,
+  "path": "backend/services/pricing.py",
+  "reasons": [],
+  "signature": "module backend.services.pricing",
+  "span": [
+    1,
+    21
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0057"
+}

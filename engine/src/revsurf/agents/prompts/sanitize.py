@@ -1,9 +1,49 @@
-"""Reduce Python source to executable code so prose cannot leak intent to a blind agent."""
+"""Remove comments and docstrings, in any language, so prose cannot leak intent to a blind agent.
+
+Prompts for the blind agent accept only CleanCode, which comes from code_for_ai or files_for_ai.
+"""
 
 from __future__ import annotations
 
 import ast
 import textwrap
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from revsurf.config import CONTAINER_SOURCE_CHAR_CAP
+from revsurf.model.types import Node
+
+
+@dataclass(frozen=True)
+class CleanCode:
+    """Code without comments or docstrings. Create it with code_for_ai, not directly."""
+
+    path: str
+    lang: str
+    text: str
+
+
+def code_for_ai(node: Node, outline: bool = False) -> CleanCode:
+    """The node's code without comments or docstrings, in any language.
+
+    With `outline`, function bodies are replaced by `...` as well.
+    """
+    if node.facts:
+        # Finding comments in these languages needs the whole file, so revsurf.syntax removed
+        # them when the file was read.
+        text = node.facts.outline if outline else node.facts.code
+    else:
+        text = outline_only(node.source) if outline else executable_code_only(node.source)
+    return CleanCode(path=node.path, lang=node.lang, text=text)
+
+
+def files_for_ai(nodes: Iterable[Node]) -> list[CleanCode]:
+    """The clean code of several files, as outlines if together they are very large."""
+    files = [(node, code_for_ai(node)) for node in nodes]
+    files = [(node, code) for node, code in files if code.text.strip()]
+    if sum(len(code.text) for _, code in files) > CONTAINER_SOURCE_CHAR_CAP:
+        return [code_for_ai(node, outline=True) for node, _ in files]
+    return [code for _, code in files]
 
 
 def executable_code_only(source: str) -> str:

@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:6f75b8580757e154de858ee4b0bfdc96ae1512b5812c0ba7fbd4f3cf1c1f5b79",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "members.accounts:Member.due_dates",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns a dict mapping each key in self.borrowed to the due date that loans.due_date computes for its value.\n\ndef due_dates(self):\n  FOR each (title, day) in self.borrowed\n    CALL loans.due_date(day)\n    STORE result under title\n  RETURN the dict of title to due date"
+  },
+  "kind": "function",
+  "label": "due_dates",
+  "ought": null,
+  "path": "members/accounts.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def due_dates(self) -> dict[str, date]",
+  "span": [
+    24,
+    26
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0014"
+}

@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:_sign",
+      "kind": "function",
+      "label": "_sign",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:create_token",
+      "kind": "function",
+      "label": "create_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:normalise_email",
+      "kind": "function",
+      "label": "normalise_email",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:verify_token",
+      "kind": "function",
+      "label": "verify_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "backend.api.auth",
+  "run_id": "r_20261229_134742"
+}
