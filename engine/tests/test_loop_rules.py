@@ -210,3 +210,40 @@ def test_interrupted_review_continues_with_the_proposal(repo: Path, runner: Any)
     assert [p.role for p in prompts] == ["test_review", "manager"]  # nothing was repeated
     assert "test_proposed_shop_price_total_1.py" in res.changes
     shutil.rmtree(repo)
+
+
+HELPER = (
+    "def round_money(value):\n    total = value * 100\n    total = int(total + 0.5)\n"
+    "    if total < 0:\n        raise ValueError('negative')\n    return total / 100\n"
+)
+
+
+def test_manager_fails_work_that_copies_existing_code(repo: Path) -> None:
+    (repo / "shop" / "money.py").write_text(HELPER)
+    copy = HELPER.replace("round_money", "round_cash")
+
+    def act(call: Callable[..., tuple[bool, str]], n: int) -> None:
+        call("write_file", path="shop/price.py", content=f"{GOOD}\n\n{copy}")
+
+    res, prompts = run_loop(repo, act)
+    assert (res.verdict, res.clause_id, res.attempts) == ("fail", "U-DRY", 3)
+    assert "reuse_violations=1" in prompts[-1].task_text
+    found = [f"{k} {v}" for k, v in res.try_failures[0].items() if k.startswith("U-DRY")]
+    assert len(found) == 1 and "round_cash" in found[0] and "round_money" in found[0]
+
+
+def test_each_role_gets_only_its_own_package(repo: Path) -> None:
+    def act(call: Callable[..., tuple[bool, str]], n: int) -> None:
+        assert call("write_file", path="shop/price.py", content=GOOD)[0]
+        assert not call("write_file", path="tests/acceptance/x.py", content="")[0]
+
+    res, prompts = run_loop(repo, act)
+    assert res.verdict == "pass"
+    qa = next(p for p in prompts if p.role == "qa")
+    qa_text = "".join(b.text for b in qa.system_blocks) + qa.task_text
+    assert "return n" not in qa_text and "test_dev" not in qa_text and not qa.tools
+    dev = next(p for p in prompts if p.role == "developer")
+    dev_text = "".join(b.text for b in dev.system_blocks) + dev.task_text
+    package = ("Returns twice the number", "## Structure Map", "## Utility Index", "test_qa_double")
+    for part in package:
+        assert part in dev_text

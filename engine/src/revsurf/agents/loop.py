@@ -44,6 +44,7 @@ from revsurf.agents.workspace import (
     save_approved_test,
     save_qa_tests,
 )
+from revsurf.checks.reuse import check_near_duplicates
 from revsurf.checks.structure import check_structure
 from revsurf.checks.tests import TestRunResult, discover_and_run_tests
 from revsurf.config import DEFAULT_MODELS, EngineConfig
@@ -80,7 +81,7 @@ STEP_NAMES = {
     "verify": "the manager",
 }
 # Part of the fingerprint: progress saved by a loop with other steps cannot be continued.
-_LOOP_VERSION = 2
+_LOOP_VERSION = 3
 _SAVED_FACTS = (
     "qa_file",
     "qa_tests",
@@ -134,17 +135,24 @@ class _Checks:
 
     suites: dict[str, TestReport]
     new_violations: int
+    new_duplicates: int  # near-copies of existing code that this work added
     failures: dict[str, str]  # failing test or rule id -> what went wrong
     node_hash: str
 
     @property
     def ok(self) -> bool:
-        return all(r.passed for r in self.suites.values()) and self.new_violations == 0
+        return (
+            all(r.passed for r in self.suites.values())
+            and self.new_violations == 0
+            and self.new_duplicates == 0
+        )
 
     def describe(self) -> str:
         text = "\n".join(f"{SUITE_NAMES[s]}: {r.text}" for s, r in self.suites.items())
         if self.new_violations:
             text += f"\n{self.new_violations} new structure map violation(s)"
+        if self.new_duplicates:
+            text += f"\n{self.new_duplicates} new near-duplicate(s) of existing code (U-DRY)"
         return text
 
 
@@ -269,6 +277,11 @@ def _run_loop(
         suite: set(discover_and_run_tests(root, suites=(suite,)).failures) for suite in SUITE_NAMES
     }
     known_violations = violations_in(graph)
+
+    def duplicates_in(code: CodeGraph) -> set[tuple[str, str]]:
+        return {(p.src, p.dst) for p in check_near_duplicates(code)[0]}
+
+    known_duplicates = duplicates_in(graph)
     agent_runs: list[AgentRunRecord] = []
     facts = LoopResult(run_id, thread_id, verdict="", clause_id="", reason="")
 
@@ -335,20 +348,23 @@ def _run_loop(
             parsed = parse_repository(root, excluded_dirs=excluded_dirs)
             after = build_graph(parsed.nodes, parsed.edges)
             new = violations_in(after) - known_violations
+            copies = duplicates_in(after) - known_duplicates
             node = after.nodes.get(task.node_id)
         except SyntaxError as exc:
-            new, node = set(), None
+            new, copies, node = set(), set(), None
             broken = {"(syntax)": f"{Path(exc.filename or '').name}: {exc.msg}"}
             failures |= broken
             for _, blocking in found.values():
                 blocking.update(broken)
         rules = {clause: f"{src} -> {dst} is forbidden" for src, dst, clause in sorted(new)}
+        rules |= {f"U-DRY {a}": f"{a} nearly copies {b}; reuse it" for a, b in sorted(copies)}
         return _Checks(
             suites={
                 suite: TestReport(not blocking, describe_tests(res, root, blocking))
                 for suite, (res, blocking) in found.items()
             },
             new_violations=len(new),
+            new_duplicates=len(copies),
             failures={t: e.replace(str(root), ".") for t, e in failures.items()} | rules,
             node_hash=node.content_hash if node else "",
         )
@@ -499,6 +515,7 @@ def _run_loop(
             proposed_tests=describe_proposals(),
             changes=workspace.diff(),
             structure_violations=checks.new_violations,
+            reuse_violations=checks.new_duplicates,
             tries=f"{state.get('attempt', 0)} of {max_retries}",
             llm=llm,
             role_memory=manager_memory,
