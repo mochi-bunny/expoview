@@ -1,0 +1,146 @@
+{
+  "edges": [
+    {
+      "dst": "shipping.quote",
+      "kind": "imports",
+      "src": "cart.basket",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.quote:shipping_cost",
+      "kind": "calls",
+      "src": "cart.basket:order_total",
+      "weight": 1
+    },
+    {
+      "dst": "catalog",
+      "kind": "imports",
+      "src": "shipping.quote",
+      "weight": 1
+    },
+    {
+      "dst": "catalog.stock",
+      "kind": "imports",
+      "src": "shipping.quote",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.quote:delivery_date",
+      "kind": "contains",
+      "src": "shipping.quote",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.quote:dispatch_note",
+      "kind": "contains",
+      "src": "shipping.quote",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.quote:shipping_cost",
+      "kind": "contains",
+      "src": "shipping.quote",
+      "weight": 1
+    },
+    {
+      "dst": "catalog.stock:needs_reorder",
+      "kind": "calls",
+      "src": "shipping.quote:dispatch_note",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "cart.basket",
+      "kind": "module",
+      "label": "basket",
+      "parent": "cart",
+      "path": "cart/basket.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "cart.basket:order_total",
+      "kind": "function",
+      "label": "order_total",
+      "parent": "cart.basket",
+      "path": "cart/basket.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "catalog",
+      "kind": "module",
+      "label": "catalog",
+      "parent": null,
+      "path": "catalog/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "catalog.stock",
+      "kind": "module",
+      "label": "stock",
+      "parent": "catalog",
+      "path": "catalog/stock.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "catalog.stock:needs_reorder",
+      "kind": "function",
+      "label": "needs_reorder",
+      "parent": "catalog.stock",
+      "path": "catalog/stock.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "shipping.quote",
+      "kind": "module",
+      "label": "quote",
+      "parent": "shipping",
+      "path": "shipping/quote.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:delivery_date",
+      "kind": "function",
+      "label": "delivery_date",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:dispatch_note",
+      "kind": "function",
+      "label": "dispatch_note",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "shipping.quote:shipping_cost",
+      "kind": "function",
+      "label": "shipping_cost",
+      "parent": "shipping.quote",
+      "path": "shipping/quote.py",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_134859",
+  "scope": "shipping.quote"
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:7707a11dbf25472fec757eb94d299702be2ee72e7c93530fc15bfe7240f42517",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.retry",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-78091b4b324e",
+    "ratified_by": [],
+    "text": "Retries an async send up to `attempts` times, waiting `delayMs` between failures, then rethrowing the last error.\n\nDEFINE Wait\n  Type alias: a function taking milliseconds and returning a Promise that resolves to nothing.\nDEFINE sleep\n  Returns a Promise that resolves after `ms` milliseconds using setTimeout.\nDEFINE sendWithRetry\n  Calls send, returns on success; on error rethrows once attempt reaches `attempts`, else waits `delayMs`.\n  Defaults: attempts 4, delayMs 500, wait uses sleep.\n  USES Wait, sleep"
+  },
+  "kind": "module",
+  "label": "retry.ts",
+  "ought": null,
+  "path": "worker/src/retry.ts",
+  "reasons": [],
+  "signature": "module worker.src.retry",
+  "span": [
+    1,
+    21
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0095"
+}

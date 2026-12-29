@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:03af0235a66e090a885bc9badf3fe672c7aa468d945859bffa279f0fdd4d45c6",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.emails",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-f50ed20eec32",
+    "ratified_by": [],
+    "text": "Builds a confirmation or cancellation email for a job, failing with a missing-field error if email is absent.\n\nDEFINE buildEmail\n  Returns to, subject and text: \"receipt\" gives \"Your order is confirmed\", else \"Your order was cancelled\".\n  USES Job"
+  },
+  "kind": "module",
+  "label": "emails.ts",
+  "ought": null,
+  "path": "worker/src/emails.ts",
+  "reasons": [],
+  "signature": "module worker.src.emails",
+  "span": [
+    1,
+    8
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0089"
+}

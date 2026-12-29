@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "shipping.labels",
+      "kind": "module",
+      "label": "labels",
+      "parent": "shipping",
+      "path": "shipping/labels.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "shipping.quote",
+      "kind": "module",
+      "label": "quote",
+      "parent": "shipping",
+      "path": "shipping/quote.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "shipping",
+  "run_id": "r_20261229_134859"
+}

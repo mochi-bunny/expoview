@@ -1,0 +1,184 @@
+{
+  "edges": [
+    {
+      "dst": "backend.api.errors",
+      "kind": "imports",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db",
+      "kind": "imports",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository",
+      "kind": "imports",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.inventory:release",
+      "kind": "contains",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.inventory:reserve",
+      "kind": "contains",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:change_stock",
+      "kind": "calls",
+      "src": "backend.services.inventory:release",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.services.inventory:reserve",
+      "weight": 2
+    },
+    {
+      "dst": "backend.db.repository:change_stock",
+      "kind": "calls",
+      "src": "backend.services.inventory:reserve",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:find_product",
+      "kind": "calls",
+      "src": "backend.services.inventory:reserve",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.inventory",
+      "kind": "imports",
+      "src": "backend.services.orders",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.inventory:reserve",
+      "kind": "calls",
+      "src": "backend.services.orders:place_order",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.api.errors",
+      "kind": "module",
+      "label": "errors",
+      "parent": "backend.api",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.api.errors:ApiError",
+      "kind": "class",
+      "label": "ApiError",
+      "parent": "backend.api.errors",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db",
+      "kind": "module",
+      "label": "db",
+      "parent": "backend",
+      "path": "backend/db/__init__.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db.repository",
+      "kind": "module",
+      "label": "repository",
+      "parent": "backend.db",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:change_stock",
+      "kind": "function",
+      "label": "change_stock",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:find_product",
+      "kind": "function",
+      "label": "find_product",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.services.inventory",
+      "kind": "module",
+      "label": "inventory",
+      "parent": "backend.services",
+      "path": "backend/services/inventory.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.inventory:release",
+      "kind": "function",
+      "label": "release",
+      "parent": "backend.services.inventory",
+      "path": "backend/services/inventory.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.inventory:reserve",
+      "kind": "function",
+      "label": "reserve",
+      "parent": "backend.services.inventory",
+      "path": "backend/services/inventory.py",
+      "state": "created"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.orders",
+      "kind": "module",
+      "label": "orders",
+      "parent": "backend.services",
+      "path": "backend/services/orders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.orders:place_order",
+      "kind": "function",
+      "label": "place_order",
+      "parent": "backend.services.orders",
+      "path": "backend/services/orders.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.services.inventory"
+}

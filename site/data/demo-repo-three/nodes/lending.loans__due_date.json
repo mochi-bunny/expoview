@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:2d0e74779524a195aa8bbcc446b27e3674053d24611395e4b288ea06328a2d7b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "lending.loans:due_date",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The function returns the borrowed date plus 14 days, with no error handling and no other branches.\n\nFUNCTION due_date(borrowed)\n  RETURN borrowed + 14 days"
+  },
+  "kind": "function",
+  "label": "due_date",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`due_date(borrowed)` is 21 days after the book was borrowed."
+  },
+  "path": "lending/loans.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: due date is 21 days after borrowed date \u2192 Code: returns borrowed date plus 14 days",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def due_date(borrowed: date) -> date",
+  "span": [
+    10,
+    12
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0023"
+}

@@ -1,0 +1,366 @@
+{
+  "edges": [
+    {
+      "dst": "lending.fees:fee_notice",
+      "kind": "contains",
+      "src": "lending.fees",
+      "weight": 1
+    },
+    {
+      "dst": "lending.fees:late_fee",
+      "kind": "contains",
+      "src": "lending.fees",
+      "weight": 1
+    },
+    {
+      "dst": "notices",
+      "kind": "imports",
+      "src": "lending.fees",
+      "weight": 1
+    },
+    {
+      "dst": "notices.messages",
+      "kind": "imports",
+      "src": "lending.fees",
+      "weight": 1
+    },
+    {
+      "dst": "lending.fees:late_fee",
+      "kind": "calls",
+      "src": "lending.fees:fee_notice",
+      "weight": 1
+    },
+    {
+      "dst": "notices.messages:tidy_title",
+      "kind": "calls",
+      "src": "lending.fees:fee_notice",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:lend",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:next_reader",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:renew",
+      "kind": "contains",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "members",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts",
+      "kind": "imports",
+      "src": "lending.loans",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "lending.loans:lend",
+      "weight": 1
+    },
+    {
+      "dst": "lending",
+      "kind": "imports",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans",
+      "kind": "imports",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member",
+      "kind": "contains",
+      "src": "members.accounts",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member.can_borrow",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "members.accounts:Member.due_dates",
+      "kind": "contains",
+      "src": "members.accounts:Member",
+      "weight": 1
+    },
+    {
+      "dst": "lending.loans:due_date",
+      "kind": "calls",
+      "src": "members.accounts:Member.due_dates",
+      "weight": 1
+    },
+    {
+      "dst": "members.names:tidy_name",
+      "kind": "contains",
+      "src": "members.names",
+      "weight": 1
+    },
+    {
+      "dst": "notices.messages:tidy_title",
+      "kind": "contains",
+      "src": "notices.messages",
+      "weight": 1
+    },
+    {
+      "dst": "notices.reminders:needs_reminder",
+      "kind": "contains",
+      "src": "notices.reminders",
+      "weight": 1
+    },
+    {
+      "dst": "notices.reminders:send_reminder",
+      "kind": "contains",
+      "src": "notices.reminders",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "lending",
+      "kind": "module",
+      "label": "lending",
+      "parent": null,
+      "path": "lending/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "lending.fees",
+      "kind": "module",
+      "label": "fees",
+      "parent": "lending",
+      "path": "lending/fees.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.fees:fee_notice",
+      "kind": "function",
+      "label": "fee_notice",
+      "parent": "lending.fees",
+      "path": "lending/fees.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.fees:late_fee",
+      "kind": "function",
+      "label": "late_fee",
+      "parent": "lending.fees",
+      "path": "lending/fees.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "lending.loans",
+      "kind": "module",
+      "label": "loans",
+      "parent": "lending",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:due_date",
+      "kind": "function",
+      "label": "due_date",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:lend",
+      "kind": "function",
+      "label": "lend",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:next_reader",
+      "kind": "function",
+      "label": "next_reader",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.loans:renew",
+      "kind": "function",
+      "label": "renew",
+      "parent": "lending.loans",
+      "path": "lending/loans.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members",
+      "kind": "module",
+      "label": "members",
+      "parent": null,
+      "path": "members/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.accounts",
+      "kind": "module",
+      "label": "accounts",
+      "parent": "members",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.accounts:Member",
+      "kind": "class",
+      "label": "Member",
+      "parent": "members.accounts",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.can_borrow",
+      "kind": "function",
+      "label": "can_borrow",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.accounts:Member.due_dates",
+      "kind": "function",
+      "label": "due_dates",
+      "parent": "members.accounts:Member",
+      "path": "members/accounts.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.names",
+      "kind": "module",
+      "label": "names",
+      "parent": "members",
+      "path": "members/names.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.names:tidy_name",
+      "kind": "function",
+      "label": "tidy_name",
+      "parent": "members.names",
+      "path": "members/names.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices",
+      "kind": "module",
+      "label": "notices",
+      "parent": null,
+      "path": "notices/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.messages",
+      "kind": "module",
+      "label": "messages",
+      "parent": "notices",
+      "path": "notices/messages.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.messages:tidy_title",
+      "kind": "function",
+      "label": "tidy_title",
+      "parent": "notices.messages",
+      "path": "notices/messages.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.reminders",
+      "kind": "module",
+      "label": "reminders",
+      "parent": "notices",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:needs_reminder",
+      "kind": "function",
+      "label": "needs_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:send_reminder",
+      "kind": "function",
+      "label": "send_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "root"
+}

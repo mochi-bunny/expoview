@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:3913c1b3307cbfd635cf60acef7cc17c4c9065b665b69ee5b9bab8f5879591ba",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.customers:sign_in",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Checks whether an email and password match a customer row, returning the customer id on success or None otherwise.\n\nIF no customers row has this email\n  RETURN None\nsalt = first ':'-separated part of stored password_hash, decoded from hex\ncomputed = hash_password(password, salt)\nIF computed equals stored password_hash, compared in constant time\n  RETURN row id\nELSE\n  RETURN None"
+  },
+  "kind": "function",
+  "label": "sign_in",
+  "ought": null,
+  "path": "backend/services/customers.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def sign_in(conn: sqlite3.Connection, email: str, password: str) -> int | None",
+  "span": [
+    36,
+    45
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0046"
+}

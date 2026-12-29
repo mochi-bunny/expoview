@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:2a96b366bc3f7e40fdf6b2c0ec0014df357a4d60a6a1ff11c18b10c173f7d703",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "notices.reminders:send_reminder",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Retries send() up to 3 attempts by default, sleeping 1.0 second between ConnectionErrors; returns True on success, False after all fail, other errors propagate.\nFOR attempt from 0 to attempts minus 1\n  TRY\n    CALL send()\n    RETURN True\n  ON ERROR ConnectionError\n    IF attempt is less than attempts minus 1\n      SLEEP delay seconds\nRETURN False"
+  },
+  "kind": "function",
+  "label": "send_reminder",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`send_reminder(send, attempts=3, delay=1.0)` makes 3 attempts in total with exponential backoff, and re-raises the final error if they all fail."
+  },
+  "path": "notices/reminders.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: exponential backoff between attempts \u2192 Code: sleeps fixed delay seconds between attempts; Design: re-raises final error if all attempts fail \u2192 Code: returns False after all attempts fail",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def send_reminder(send: Callable[[], None], attempts: int=3, delay: float=1.0) -> bool",
+  "span": [
+    10,
+    19
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0029"
+}

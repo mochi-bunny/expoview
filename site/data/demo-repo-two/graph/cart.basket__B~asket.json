@@ -1,0 +1,82 @@
+{
+  "edges": [
+    {
+      "dst": "cart.basket:Basket.__init__",
+      "kind": "contains",
+      "src": "cart.basket:Basket",
+      "weight": 1
+    },
+    {
+      "dst": "cart.basket:Basket.add",
+      "kind": "contains",
+      "src": "cart.basket:Basket",
+      "weight": 1
+    },
+    {
+      "dst": "cart.basket:Basket.quantities",
+      "kind": "contains",
+      "src": "cart.basket:Basket",
+      "weight": 1
+    },
+    {
+      "dst": "cart.basket:Basket.subtotal",
+      "kind": "contains",
+      "src": "cart.basket:Basket",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "cart.basket:Basket",
+      "kind": "class",
+      "label": "Basket",
+      "parent": "cart.basket",
+      "path": "cart/basket.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.basket:Basket.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "cart.basket:Basket",
+      "path": "cart/basket.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.basket:Basket.add",
+      "kind": "function",
+      "label": "add",
+      "parent": "cart.basket:Basket",
+      "path": "cart/basket.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.basket:Basket.quantities",
+      "kind": "function",
+      "label": "quantities",
+      "parent": "cart.basket:Basket",
+      "path": "cart/basket.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "cart.basket:Basket.subtotal",
+      "kind": "function",
+      "label": "subtotal",
+      "parent": "cart.basket:Basket",
+      "path": "cart/basket.py",
+      "state": "created"
+    }
+  ],
+  "run_id": "r_20261229_134859",
+  "scope": "cart.basket:Basket"
+}

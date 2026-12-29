@@ -1,0 +1,24 @@
+{
+  "edges": null,
+  "name": "complexity",
+  "run_id": "r_20261229_134742",
+  "values": {
+    "billing": 4.0,
+    "billing.charge": 2.0,
+    "billing.charge:run_charge": 2.0,
+    "billing.fees": 3.0,
+    "billing.fees:compute_fee": 3.0,
+    "billing.fees:fee_preview_with_ledger": 1.0,
+    "billing.helpers": 2.0,
+    "billing.helpers:round_currency": 2.0,
+    "billing.retry": 4.0,
+    "billing.retry:with_backoff": 4.0,
+    "ledger": 3.0,
+    "ledger.post": 2.0,
+    "ledger.post:post_entry": 2.0,
+    "ledger.reconcile": 3.0,
+    "ledger.reconcile:reconcile": 3.0,
+    "ledger.utils": 2.0,
+    "ledger.utils:round_money": 2.0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-a833be01e0af",
+    "ratified_by": [],
+    "text": "Serves a shop's JSON API over HTTP, handling registration, sign-in with signed tokens, product listing and orders.\n\nDEFINE auth\n  Makes tokens, returns None if expired or forged; normalises emails, raising ValueError.\nDEFINE errors\n  Exception with HTTP status and message, used to signal API failures.\nDEFINE routes\n  Dispatches requests to handlers; ApiError 401 if unauthenticated, 404 if not found.\n  USES backend.api.auth.verify_token, backend.api.auth.create_token, backend.api.auth.normalise_email, backend.api.errors.ApiError, backend.db.repository.find_order, backend.db.repository.list_products, backend.services.customers.register, backend.services.customers.sign_in, backend.services.orders.place_order\nDEFINE server\n  Runs HTTP server on 127.0.0.1:8090, serving frontend files and replying 400 to bad input.\n  USES backend.api.errors.ApiError, backend.api.routes.handle, backend.db.connection.connect"
+  },
+  "kind": "module",
+  "label": "api",
+  "ought": null,
+  "path": "backend/api/__init__.py",
+  "reasons": [],
+  "signature": "module backend.api",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0002"
+}

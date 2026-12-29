@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:loadProducts",
+      "kind": "function",
+      "label": "loadProducts",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:placeOrder",
+      "kind": "function",
+      "label": "placeOrder",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:register",
+      "kind": "function",
+      "label": "register",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "frontend.src.api:request",
+      "kind": "function",
+      "label": "request",
+      "parent": "frontend.src.api",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    }
+  ],
+  "root": "frontend.src.api",
+  "run_id": "r_20261229_134742"
+}

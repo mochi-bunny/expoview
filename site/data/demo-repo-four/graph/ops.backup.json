@@ -1,0 +1,50 @@
+{
+  "edges": [
+    {
+      "dst": "ops.backup:backup_database",
+      "kind": "contains",
+      "src": "ops.backup",
+      "weight": 1
+    },
+    {
+      "dst": "ops.backup:remove_old_backups",
+      "kind": "contains",
+      "src": "ops.backup",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "ops.backup",
+      "kind": "module",
+      "label": "backup.sh",
+      "parent": "ops",
+      "path": "ops/backup.sh",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "ops.backup:backup_database",
+      "kind": "function",
+      "label": "backup_database",
+      "parent": "ops.backup",
+      "path": "ops/backup.sh",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "ops.backup:remove_old_backups",
+      "kind": "function",
+      "label": "remove_old_backups",
+      "parent": "ops.backup",
+      "path": "ops/backup.sh",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "ops.backup"
+}

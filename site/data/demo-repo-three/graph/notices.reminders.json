@@ -1,0 +1,50 @@
+{
+  "edges": [
+    {
+      "dst": "notices.reminders:needs_reminder",
+      "kind": "contains",
+      "src": "notices.reminders",
+      "weight": 1
+    },
+    {
+      "dst": "notices.reminders:send_reminder",
+      "kind": "contains",
+      "src": "notices.reminders",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.reminders",
+      "kind": "module",
+      "label": "reminders",
+      "parent": "notices",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:needs_reminder",
+      "kind": "function",
+      "label": "needs_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.reminders:send_reminder",
+      "kind": "function",
+      "label": "send_reminder",
+      "parent": "notices.reminders",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "notices.reminders"
+}

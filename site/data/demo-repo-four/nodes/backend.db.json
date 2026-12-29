@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-687e78f63d0d",
+    "ratified_by": [],
+    "text": "Creates an SQLite connection with foreign keys on, applies numbered SQL migrations, and offers product, order and payment queries.\n\nDEFINE connect\n  Opens a SQLite connection at path (default in-memory), enables foreign keys, runs migrate, returns connection.\n  USES migrate\nDEFINE migrate\n  Runs each migrations/*.sql file after current user_version, sets user_version per file, returns count applied.\nDEFINE find_product\n  Returns the products row with the given id, or None.\nDEFINE list_products\n  Returns all products as dicts sorted by name.\nDEFINE change_stock\n  Adds amount to a product's stock; negative amounts reduce it. No check for going below zero.\nDEFINE insert_order\n  Inserts an order with status 'placed' and its items, returns the new order id.\nDEFINE find_order\n  Returns the order dict with its items list, or None if the order is missing.\nDEFINE set_order_status\n  Sets an order's status text. Does nothing if the order id is missing.\nDEFINE insert_payment\n  Inserts a payment with refunded_cents 0, returns the new payment id.\nDEFINE find_payment\n  Returns the payments row with the given id, or None.\nDEFINE add_refund\n  Adds amount_cents to a payment's refunded_cents. No check against amount_cents or the payment's total."
+  },
+  "kind": "module",
+  "label": "db",
+  "ought": null,
+  "path": "backend/db/__init__.py",
+  "reasons": [],
+  "signature": "module backend.db",
+  "span": [
+    1,
+    1
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0025"
+}

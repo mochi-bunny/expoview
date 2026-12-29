@@ -1320,6 +1320,24 @@ function renderRunInfo(run, root) {
     "<span>— calls</span><span>┄ imports</span><span class=\"hint\">Click a card to see what it does</span>";
 }
 
+// A published site can hold several projects, listed in projects.json. ?project= picks one.
+async function chooseProject() {
+  if (vscode || document.body.dataset.base) return;
+  const res = await fetch("../projects.json").catch(() => null);
+  const projects = res?.ok ? await res.json() : [];
+  if (!projects.length) return;
+  const wanted = new URLSearchParams(window.location.search).get("project");
+  const current = projects.find((p) => p.id === wanted) ?? projects[0];
+  state.dataBase = `../data/${current.id}`;
+  document.title = `${current.title} — The Review Surface`;
+  const select = document.getElementById("project");
+  select.replaceChildren(...projects.map((p) => new Option(p.title, p.id, false, p === current)));
+  select.onchange = () => {
+    window.location.search = new URLSearchParams({ project: select.value });
+  };
+  select.hidden = false;
+}
+
 async function loadRun() {
   const run = await fetchJson("runs/latest.json"); // first: the server refreshes its data here
   const [root, nodeIndex] = await Promise.all([
@@ -1349,6 +1367,7 @@ async function init() {
     });
   }
 
+  await chooseProject();
   const { run, root } = await loadRun();
   state.overlaysRegistry = await fetchJson("overlays/index.json");
   state.session = vscode

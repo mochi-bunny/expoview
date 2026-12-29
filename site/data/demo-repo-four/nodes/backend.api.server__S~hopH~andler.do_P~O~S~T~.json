@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:b0c804d8eb7cee53d3c763f2d63cfb827266e1cf2e5303e4a88a229d89b54a96",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:ShopHandler.do_POST",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "This method hands every POST request to the shared `answer` method, passing the string 'POST', and returns nothing.\n\ndo_POST(self)\n  CALL self.answer(\"POST\")\nRETURN None"
+  },
+  "kind": "function",
+  "label": "do_POST",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def do_POST(self) -> None",
+  "span": [
+    29,
+    30
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0023"
+}

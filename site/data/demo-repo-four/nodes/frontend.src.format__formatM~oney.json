@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:437d806aa092a19a9c96d6043635991a46ab14b85f099339f0d01286d53d315e",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.format:formatMoney",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Formats an integer number of cents as a dollar string with two decimal places and a leading dollar sign, such as \"$12.34\".\n\nIF cents is passed in\n  DIVIDE cents by 100\n  ROUND the result to 2 decimal places as text\n  PREFIX the text with \"$\"\nRETURN the resulting string"
+  },
+  "kind": "function",
+  "label": "formatMoney",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`formatMoney(cents)` shows an amount in dollars with two decimal places, such as `$12.50`."
+  },
+  "path": "frontend/src/format.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function formatMoney(cents)",
+  "span": [
+    2,
+    4
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0107"
+}

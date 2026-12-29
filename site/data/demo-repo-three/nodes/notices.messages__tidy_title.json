@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:b0feb5d80ce8a682fa220eed347d7db4c1ff5a5f134a6016fa4a056af85ba9ba",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "notices.messages:tidy_title",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Splits the title on single spaces, drops empty pieces, capitalizes each word's first letter and lowercases the rest, then joins them with single spaces and returns the result.\n\nIF title has leading or trailing whitespace\n  STRIP it\nSPLIT title on each single space character\nFOR each part\n  IF part is empty\n    SKIP it\n  CAPITALIZE part (first character upper, rest lower)\nJOIN the remaining parts with a single space\nRETURN the joined string"
+  },
+  "kind": "function",
+  "label": "tidy_title",
+  "ought": null,
+  "path": "notices/messages.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to members.names:tidy_name)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def tidy_title(title: str) -> str",
+  "span": [
+    6,
+    9
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0019"
+}

@@ -1,0 +1,36 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api",
+      "kind": "module",
+      "label": "api",
+      "parent": "backend",
+      "path": "backend/api/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db",
+      "kind": "module",
+      "label": "db",
+      "parent": "backend",
+      "path": "backend/db/__init__.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.services",
+      "kind": "module",
+      "label": "services",
+      "parent": "backend",
+      "path": "backend/services/__init__.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "backend",
+  "run_id": "r_20261229_134742"
+}

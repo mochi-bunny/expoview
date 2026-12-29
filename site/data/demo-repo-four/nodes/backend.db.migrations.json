@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "accepted"
+  ],
+  "content_hash": "sha256:7d2ab75ddd4fbcce84a8cbc599390daebaa4a7f5329835f28b27a955e49b5d79",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.migrations",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-e365acd365cb",
+    "ratified_by": [],
+    "text": "Creates the initial database schema for customers, products, orders, order items and payments, and seeds three products.\n\nDEFINE 001_init.sql\n  Creates five tables with foreign keys and a unique email; inserts three products with stock."
+  },
+  "kind": "module",
+  "label": "migrations",
+  "ought": null,
+  "path": "backend/db/migrations",
+  "reasons": [],
+  "signature": "package backend.db.migrations",
+  "span": [
+    1,
+    1
+  ],
+  "state": "accepted",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0029"
+}

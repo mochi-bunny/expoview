@@ -1,0 +1,5 @@
+{
+  "children": [],
+  "root": "worker.src.emails:buildEmail",
+  "run_id": "r_20261229_134742"
+}

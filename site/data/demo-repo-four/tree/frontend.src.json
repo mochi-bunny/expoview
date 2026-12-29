@@ -1,0 +1,56 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.api",
+      "kind": "module",
+      "label": "api.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/api.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.app",
+      "kind": "module",
+      "label": "app.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/app.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.cart",
+      "kind": "module",
+      "label": "cart.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/cart.js",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.format",
+      "kind": "module",
+      "label": "format.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/format.js",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src.validation",
+      "kind": "module",
+      "label": "validation.js",
+      "parent": "frontend.src",
+      "path": "frontend/src/validation.js",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "frontend.src",
+  "run_id": "r_20261229_134742"
+}

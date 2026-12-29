@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:102a7e51b68996cf62bb02626617cbd47a1a41971d61e7a8cad6741e5a7a8298",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:row",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Creates a list item containing the text followed by a button labelled with label, wires the button's click event to onClick, and returns the list item.\n\n```\nCREATE li element\nCREATE button element\nSET button text to label\nADD click listener on button that calls onClick\nAPPEND to li: text followed by a space, then button\nRETURN li\n```"
+  },
+  "kind": "function",
+  "label": "row",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function row(text, label, onClick)",
+  "span": [
+    13,
+    20
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0072"
+}

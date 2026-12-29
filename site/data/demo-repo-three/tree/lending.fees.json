@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.fees:fee_notice",
+      "kind": "function",
+      "label": "fee_notice",
+      "parent": "lending.fees",
+      "path": "lending/fees.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "lending.fees:late_fee",
+      "kind": "function",
+      "label": "late_fee",
+      "parent": "lending.fees",
+      "path": "lending/fees.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "lending.fees",
+  "run_id": "r_20261229_140439"
+}

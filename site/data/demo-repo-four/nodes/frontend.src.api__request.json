@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:e8c534be099a4f1bd6ceca28f36c310fee5407045662809000dc7020a36432c4",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.api:request",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Sends a bearer-authenticated JSON request to /api path, returning the parsed reply or throwing its error message on failure.\n\nSEND fetch to \"/api\" + path\n  method = method\n  headers = Content-Type JSON and Authorization \"Bearer \" + token\n  body = JSON text of body if body is truthy, else none\nAWAIT response, then parse its JSON as reply\nIF response is not ok\n  RAISE Error(reply.error)\nRETURN reply"
+  },
+  "kind": "function",
+  "label": "request",
+  "ought": null,
+  "path": "frontend/src/api.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "async function request(method, path, body)",
+  "span": [
+    4,
+    13
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0066"
+}

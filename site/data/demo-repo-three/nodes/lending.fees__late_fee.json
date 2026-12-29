@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:13d86c9905872fe69ff544bce84290f44844386e4fbc473cdf519205fef3a9a4",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "lending.fees:late_fee",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The late_fee function returns a Decimal fee of 0.25 per day late, or Decimal('0') when days_late is zero or negative.\n\nIF days_late <= 0\n  RETURN Decimal('0')\nRETURN days_late * Decimal('0.25')"
+  },
+  "kind": "function",
+  "label": "late_fee",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`late_fee(days_late)` charges 0.25 for each day late, up to a maximum of 10. A book returned on time costs nothing."
+  },
+  "path": "lending/fees.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: fee capped at a maximum of 10 \u2192 Code: no maximum, fee grows without limit",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def late_fee(days_late: int) -> Decimal",
+  "span": [
+    10,
+    14
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0026"
+}

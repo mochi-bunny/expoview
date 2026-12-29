@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:4d0848c8b9e62add981a609871e65ac577731284ddae91bd0829879e92520895",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.cart:cartTotal",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the sum of each cart line's priceCents multiplied by its quantity, starting from 0, with no error handling.\n\nFUNCTION cartTotal(cart)\n  CALL cart.reduce with an accumulator starting at 0\n    FOR each line in cart\n      sum = sum + line.priceCents * line.quantity\n  RETURN the final sum"
+  },
+  "kind": "function",
+  "label": "cartTotal",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`cartTotal(cart)` is the price times the quantity of every line, added together, in cents. An empty basket is 0."
+  },
+  "path": "frontend/src/cart.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "function cartTotal(cart)",
+  "span": [
+    23,
+    25
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0106"
+}

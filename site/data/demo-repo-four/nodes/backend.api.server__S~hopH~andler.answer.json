@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:bc0e39401bd272a662c217560dab7ca58ef7b7b2efd833d6c057994e14249ff5",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:ShopHandler.answer",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Handles one HTTP request by parsing the JSON body and Bearer token, calling handle(), and sending its result as JSON, or an error status (ApiError's status, or 400 for KeyError, TypeError, ValueError or IntegrityError).\n\n```\nTRY\n  size = Content-Length header as int, or 0 if missing\n  body = JSON-parse the first size bytes of the request body, or {} if empty\n  token = Authorization header with leading \"Bearer \" removed, or \"\"\n  status, reply = 200, handle(conn, method, path, body, token)\nON ApiError\n  status, reply = error.status, {\"error\": error.message}\nON KeyError, TypeError, ValueError or IntegrityError\n  status, reply = 400, {\"error\": str(error)}\ndata = reply encoded as JSON bytes\nsend status line, Content-Type application/json, Content-Length, end headers\nwrite data to the response\n```"
+  },
+  "kind": "function",
+  "label": "answer",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def answer(self, method: str) -> None",
+  "span": [
+    32,
+    48
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0021"
+}

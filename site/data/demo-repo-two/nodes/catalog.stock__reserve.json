@@ -1,0 +1,59 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:7800d8885d72952e7f2c0a63bac3f539c04bf691dbc8802856afe90ad8333aa7",
+  "coverage": {
+    "acceptance": {
+      "failing": 1,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "catalog.stock:reserve",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Reserves up to `quantity` units of `sku` from `stock`, returns the amount taken, and never lets the stored count go below zero.\n\n```\nGET available = stock[sku], or 0 if sku is missing\nSET taken = smaller of available and quantity\nSET stock[sku] = available minus taken\nRETURN taken\n```"
+  },
+  "kind": "function",
+  "label": "reserve",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`reserve(stock, sku, quantity)` removes the full quantity from stock and returns it. If there is not enough stock, it raises ValueError and leaves the stock unchanged."
+  },
+  "path": "catalog/stock.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: removes full quantity from stock \u2192 Code: removes only the smaller of available and quantity; Design: returns the removed quantity \u2192 Code: returns amount taken, which may be less than quantity; Design: raises ValueError if not enough stock \u2192 Code: never raises, takes whatever stock is available; Design: leaves stock unchanged if not enough stock \u2192 Code: sets stock to zero and returns partial amount",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Acceptance test failed: test_shop_acceptance::test_reserve_rejects_too_large_an_order",
+      "kind": "acceptance_failing",
+      "test_id": "test_shop_acceptance::test_reserve_rejects_too_large_an_order"
+    }
+  ],
+  "signature": "def reserve(stock: dict[str, int], sku: str, quantity: int) -> int",
+  "span": [
+    8,
+    13
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0034"
+}

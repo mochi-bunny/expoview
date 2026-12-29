@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.names:tidy_name",
+      "kind": "function",
+      "label": "tidy_name",
+      "parent": "members.names",
+      "path": "members/names.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "members.names",
+  "run_id": "r_20261229_140439"
+}

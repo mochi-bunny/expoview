@@ -337,10 +337,11 @@ shows feedback but cannot save it.
 - `engine/`: the Python library `revsurf` and its command line.
 - `viewer/`: the graph viewer, plain HTML, CSS and JavaScript. `site/viewer/` is a copy.
 - `extension/`: the VS Code extension.
-- `site/`: the GitHub Pages site, with exported results in `site/data/`.
+- `site/`: the GitHub Pages site, with exported results for each demo in
+  `site/data/<demo>/`. `site/projects.json` lists the demos.
 - `demos/` and `demo_seeds/`: sample projects and their expected results.
 - `docs/`: design note, architecture, prompt caching guide and open questions.
-- `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses `demos/demo-repo` and
+- `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses the demos and
   publishes the site. It needs a `GEMINI_API_KEY` secret to run the AI; without one it publishes the
   results already saved in `site/data/`.
 

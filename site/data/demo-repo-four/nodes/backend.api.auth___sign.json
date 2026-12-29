@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:4767daec102f747bdb8f2d5253c49b25a2a202b0f4b5aea6c28b916b52bc9c53",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.auth:_sign",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "This function computes an HMAC-SHA256 of the payload, keyed with SECRET, and returns it as a lowercase hex string.\n\n```\nFUNCTION _sign(payload)\n  ENCODE payload as bytes\n  COMPUTE HMAC-SHA256 of the bytes using SECRET as key\n  RETURN the digest as a hex string\n```"
+  },
+  "kind": "function",
+  "label": "_sign",
+  "ought": null,
+  "path": "backend/api/auth.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def _sign(payload: str) -> str",
+  "span": [
+    11,
+    12
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0004"
+}

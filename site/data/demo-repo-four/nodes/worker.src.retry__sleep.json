@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:e8e5c584098694fd7c5a697e1e5b5c3d8a7143572f7a3386f63d20287506bdb9",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.retry:sleep",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns a Promise that resolves after ms milliseconds by passing the resolver to setTimeout, with no error handling.\n\nInput: ms (number)\nRETURN a new Promise\n  CALL setTimeout(done, ms)\n    WHEN the timer fires, CALL done() to resolve the Promise"
+  },
+  "kind": "function",
+  "label": "sleep",
+  "ought": null,
+  "path": "worker/src/retry.ts",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "const sleep: Wait = (ms) => new Promise((done) => setTimeout(done, ms));",
+  "span": [
+    3,
+    3
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0097"
+}

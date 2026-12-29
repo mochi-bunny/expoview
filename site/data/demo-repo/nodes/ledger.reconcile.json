@@ -1,0 +1,46 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:683ef19b09d89beb9e178b65b73d11247c5a330e2d516eaff52f41a88149ab19",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ledger.reconcile",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-92ed23a2f2ff",
+    "ratified_by": [],
+    "text": "Compares two totals within a tolerance, posts a ledger entry when balanced, and retries the finalize step with `with_backoff`.\n\nDEFINE reconcile\n  Returns balance dict, tolerance 0.01 by default; falsy retry result yields unbalanced fallback.\n  USES billing.retry.with_backoff\nDEFINE _finalize\n  Posts expected_total twice when balanced, else None; returns result dict.\n  USES ledger.post.post_entry"
+  },
+  "kind": "module",
+  "label": "reconcile",
+  "ought": null,
+  "path": "ledger/reconcile.py",
+  "reasons": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Ledger reconciliation must not import internal billing retry logic (ledger.reconcile -> billing.retry)",
+      "kind": "layer_violation",
+      "test_id": null
+    }
+  ],
+  "signature": "module ledger.reconcile",
+  "span": [
+    1,
+    31
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0014"
+}

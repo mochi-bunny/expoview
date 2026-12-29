@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:abe0e0e0745e19cfdf2c8ff372a75873fb7be084fef83852ed472652b9519bb3",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket:Basket.__init__",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Initializes a new instance by setting its `_lines` attribute to an empty dictionary that maps strings to (int, Decimal) tuples.\n\nINIT(self)\n  SET self._lines = empty dictionary\nRETURN None"
+  },
+  "kind": "function",
+  "label": "__init__",
+  "ought": null,
+  "path": "cart/basket.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def __init__(self) -> None",
+  "span": [
+    13,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0003"
+}

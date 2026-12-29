@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e57950679fe4e8d68903660f5506b2a9daf520b8b1cd2a8d0ace2a370d683e63",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ops.backup:remove_old_backups",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Deletes every regular file in the given folder's tree whose name matches shop-*.db and whose modification time is more than 7 days old; it returns no value and does not check for errors.\n\nPseudocode:\nFUNCTION remove_old_backups(folder = $1)\n  RUN find folder -name 'shop-*.db' -mtime +7 -delete\n  (find searches folder recursively)\n  (matches files with modification time older than 7 days)\n  (-delete removes each match; failures are not checked)\n  RETURN with the exit status of find"
+  },
+  "kind": "function",
+  "label": "remove_old_backups",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`remove_old_backups(folder)` deletes backups that are more than 30 days old."
+  },
+  "path": "ops/backup.sh",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: Deletes backups more than 30 days old \u2192 Code: Deletes files with mtime more than 7 days old",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "remove_old_backups()",
+  "span": [
+    11,
+    14
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0109"
+}

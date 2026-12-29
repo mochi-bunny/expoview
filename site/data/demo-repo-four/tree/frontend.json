@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend.src",
+      "kind": "module",
+      "label": "src",
+      "parent": "frontend",
+      "path": "frontend/src",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "frontend",
+  "run_id": "r_20261229_134742"
+}

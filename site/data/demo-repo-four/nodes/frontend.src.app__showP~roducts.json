@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:fc7ffbd7523e352795bb6a4f934203e982d81f7f2807fd26495a3e9f63b7db0c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:showProducts",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Loads the product list, then replaces the \"products\" element's children with one row per product showing its name and formatted price, each with an Add button that adds that product to the cart.\n\n```\nCALL loadProducts() and WAIT for the result\nGET element with id \"products\"\nREPLACE its children with:\n  FOR each product in products\n    CREATE row with text \"<name>, <formatMoney(price_cents)>\" and button \"Add\"\n    ON button click\n      CALL addItem(cart, product)\n      CALL changeCart(result)\n```"
+  },
+  "kind": "function",
+  "label": "showProducts",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "async function showProducts()",
+  "span": [
+    34,
+    43
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0074"
+}

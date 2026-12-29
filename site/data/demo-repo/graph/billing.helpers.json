@@ -1,0 +1,66 @@
+{
+  "edges": [
+    {
+      "dst": "billing.helpers",
+      "kind": "imports",
+      "src": "billing.fees",
+      "weight": 1
+    },
+    {
+      "dst": "billing.helpers:round_currency",
+      "kind": "calls",
+      "src": "billing.fees:compute_fee",
+      "weight": 1
+    },
+    {
+      "dst": "billing.helpers:round_currency",
+      "kind": "contains",
+      "src": "billing.helpers",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "billing.fees",
+      "kind": "module",
+      "label": "fees",
+      "parent": "billing",
+      "path": "billing/fees.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "billing.fees:compute_fee",
+      "kind": "function",
+      "label": "compute_fee",
+      "parent": "billing.fees",
+      "path": "billing/fees.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "billing.helpers",
+      "kind": "module",
+      "label": "helpers",
+      "parent": "billing",
+      "path": "billing/helpers.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "billing.helpers:round_currency",
+      "kind": "function",
+      "label": "round_currency",
+      "parent": "billing.helpers",
+      "path": "billing/helpers.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "billing.helpers"
+}

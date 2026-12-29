@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:8040fec39d96980c3f9bd703f9c4643155ebd464fb8d60e1371550564e6a9b09",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ops.backup",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-957dd4a0fd29",
+    "ratified_by": [],
+    "text": "Backs up a SQLite database to a timestamped file, then deletes shop-*.db backups older than 7 days, both run only when executed directly.\n\nDEFINE backup_database\n  Creates the folder, then writes a timestamped .backup copy of the database; no error handling beyond set -e.\n  USES sqlite3, date, mkdir\nDEFINE remove_old_backups\n  Deletes shop-*.db files in the folder last modified more than 7 days ago.\n  USES find\nDEFINE main block\n  Runs when executed directly, defaulting to shop.db and backups; not run when sourced.\n  USES backup_database, remove_old_backups"
+  },
+  "kind": "module",
+  "label": "backup.sh",
+  "ought": null,
+  "path": "ops/backup.sh",
+  "reasons": [],
+  "signature": "module ops.backup",
+  "span": [
+    1,
+    20
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0085"
+}

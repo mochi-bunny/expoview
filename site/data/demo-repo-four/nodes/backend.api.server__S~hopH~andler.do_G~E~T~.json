@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:72433d3d1b0c59f5d5a546dec188a59ce9aa8c96fd658b3dbf6958a41acb9b5b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.server:ShopHandler.do_GET",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Sends GET requests with paths starting '/api/' to self.answer('GET'), and all others to the parent do_GET; errors are not caught here.\n\nIF self.path starts with \"/api/\"\n  CALL self.answer(\"GET\")\nELSE\n  CALL super().do_GET()\nRETURN"
+  },
+  "kind": "function",
+  "label": "do_GET",
+  "ought": null,
+  "path": "backend/api/server.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def do_GET(self) -> None",
+  "span": [
+    23,
+    27
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0022"
+}

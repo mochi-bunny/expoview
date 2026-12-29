@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:bdbc47b56b05caa64bbcd4fdd56581dd88b7ebde5fa700882474fe19b3e70036",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.api.routes:current_customer",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the customer ID for a valid token, or raises ApiError with status 401 and message 'Please sign in' when verification returns None.\n\nIF auth.verify_token(token) returns None\n  RAISE ApiError(401, 'Please sign in')\nRETURN the customer_id from auth.verify_token(token)"
+  },
+  "kind": "function",
+  "label": "current_customer",
+  "ought": null,
+  "path": "backend/api/routes.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def current_customer(token: str) -> int",
+  "span": [
+    11,
+    16
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0012"
+}

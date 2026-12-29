@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:65a1e11a60bfa6355511220b807905c3e09117010b215dd174391b61d1c7176d",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.connection",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-e329373cdc78",
+    "ratified_by": [],
+    "text": "Opens a SQLite connection with foreign keys on and migrations applied, failing on bad SQL or unreadable files.\n\nDEFINE connect\n  Opens the SQLite file at path (default in-memory), sets Row rows, enables foreign keys, returns connection.\n  USES migrate\nDEFINE migrate\n  Runs unapplied .sql files from migrations folder in name order, storing progress in user_version.\n  Returns count of files run; executescript errors propagate and stop the run."
+  },
+  "kind": "module",
+  "label": "connection",
+  "ought": null,
+  "path": "backend/db/connection.py",
+  "reasons": [],
+  "signature": "module backend.db.connection",
+  "span": [
+    1,
+    25
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0026"
+}

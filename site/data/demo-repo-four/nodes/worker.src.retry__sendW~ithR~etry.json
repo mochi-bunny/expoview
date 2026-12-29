@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:6f9e540e7f26837c52903ac75b0e26ea2167a105e6c540a5c2a7b293fb58d85c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.retry:sendWithRetry",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Retries send up to 4 attempts by default, waiting delayMs between failures, then rethrows the last error if all fail.\n\nFOR attempt = 1, 2, 3, ... (no upper limit in the loop)\n  TRY\n    AWAIT send()\n    RETURN\n  ON ERROR\n    IF attempt >= attempts\n      RAISE the error\n    AWAIT wait(delayMs)"
+  },
+  "kind": "function",
+  "label": "sendWithRetry",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`sendWithRetry(send, attempts, delayMs)` makes up to 4 attempts in total. The wait starts at 500 ms and doubles after each failure. If every attempt fails, the last error is thrown."
+  },
+  "path": "worker/src/retry.ts",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: wait starts at 500 ms \u2192 Code: waits delayMs, a caller-supplied value, not 500; Design: wait doubles after each failure \u2192 Code: waits the same delayMs every time, no doubling",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "async function sendWithRetry(",
+  "span": [
+    6,
+    20
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0111"
+}

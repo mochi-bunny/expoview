@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "ops.backup",
+      "kind": "module",
+      "label": "backup.sh",
+      "parent": "ops",
+      "path": "ops/backup.sh",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "ops",
+  "run_id": "r_20261229_134742"
+}

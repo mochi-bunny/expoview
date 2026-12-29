@@ -1,0 +1,200 @@
+{
+  "edges": [
+    {
+      "dst": "backend.services.payments",
+      "kind": "imports",
+      "src": "backend.services.orders",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.payments:charge",
+      "kind": "calls",
+      "src": "backend.services.orders:place_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db",
+      "kind": "imports",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository",
+      "kind": "imports",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services",
+      "kind": "imports",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.orders",
+      "kind": "imports",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.payments:charge",
+      "kind": "contains",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.payments:refund",
+      "kind": "contains",
+      "src": "backend.services.payments",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:insert_payment",
+      "kind": "calls",
+      "src": "backend.services.payments:charge",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:add_refund",
+      "kind": "calls",
+      "src": "backend.services.payments:refund",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:find_payment",
+      "kind": "calls",
+      "src": "backend.services.payments:refund",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.orders:mark_refunded",
+      "kind": "calls",
+      "src": "backend.services.payments:refund",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db",
+      "kind": "module",
+      "label": "db",
+      "parent": "backend",
+      "path": "backend/db/__init__.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db.repository",
+      "kind": "module",
+      "label": "repository",
+      "parent": "backend.db",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:add_refund",
+      "kind": "function",
+      "label": "add_refund",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:find_payment",
+      "kind": "function",
+      "label": "find_payment",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:insert_payment",
+      "kind": "function",
+      "label": "insert_payment",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services",
+      "kind": "module",
+      "label": "services",
+      "parent": "backend",
+      "path": "backend/services/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.orders",
+      "kind": "module",
+      "label": "orders",
+      "parent": "backend.services",
+      "path": "backend/services/orders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.orders:mark_refunded",
+      "kind": "function",
+      "label": "mark_refunded",
+      "parent": "backend.services.orders",
+      "path": "backend/services/orders.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.orders:place_order",
+      "kind": "function",
+      "label": "place_order",
+      "parent": "backend.services.orders",
+      "path": "backend/services/orders.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.services.payments",
+      "kind": "module",
+      "label": "payments",
+      "parent": "backend.services",
+      "path": "backend/services/payments.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.payments:charge",
+      "kind": "function",
+      "label": "charge",
+      "parent": "backend.services.payments",
+      "path": "backend/services/payments.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.services.payments:refund",
+      "kind": "function",
+      "label": "refund",
+      "parent": "backend.services.payments",
+      "path": "backend/services/payments.py",
+      "state": "needs_correction"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.services.payments"
+}

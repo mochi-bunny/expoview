@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:099507643fdc802ecbb9f05daedab6f3f25e92a18063719ccea9ddd00ca64848",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "billing",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-1f07f3cf6059",
+    "ratified_by": [],
+    "text": "Charges a customer an amount plus a capped 2.5% fee, retrying the submit up to 5 times with 2-second sleeps and returning a failed receipt if all fail.\n\nDEFINE billing.helpers.round_currency\n  Rounds a Decimal to 2 places half-up, mapping -0.00 to 0.00.\n\nDEFINE billing.fees.compute_fee\n  Returns 2.5% of amount capped at 500, rounded; raises ValueError if amount is negative.\n  USES billing.helpers.round_currency\n\nDEFINE billing.fees.fee_preview_with_ledger\n  Returns the fee and whether ledger.post.post_entry is callable; does not post anything.\n  USES billing.fees.compute_fee, ledger.post\n\nDEFINE billing.retry.with_backoff\n  Calls fn up to 5 times with 2-second fixed delays, returning its result or None after all attempts fail; the last exception is discarded.\n\nDEFINE billing.charge.run_charge\n  Builds a charge receipt with fee and total, submits it with retries, and returns a failed receipt on None.\n  USES billing.fees.compute_fee, billing.retry.with_backoff"
+  },
+  "kind": "module",
+  "label": "billing",
+  "ought": null,
+  "path": "billing/__init__.py",
+  "reasons": [],
+  "signature": "module billing",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0001"
+}

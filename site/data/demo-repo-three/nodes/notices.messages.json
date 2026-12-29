@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:686187b1f8ec258689f95a9d9b01d9d899a2d30d9acd0724d0b982c632ed0d2c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "notices.messages",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-08c0d645c97c",
+    "ratified_by": [],
+    "text": "Normalizes a title by trimming it, splitting on spaces, capitalizing each word, and joining them with single spaces.\n\nDEFINE tidy_title\n  Strips outer whitespace, drops empty pieces, capitalizes each word, joins with one space.\n  Returns str; no errors raised for string input."
+  },
+  "kind": "module",
+  "label": "messages",
+  "ought": null,
+  "path": "notices/messages.py",
+  "reasons": [],
+  "signature": "module notices.messages",
+  "span": [
+    1,
+    9
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0018"
+}

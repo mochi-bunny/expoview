@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:3571a7eae7c977efa9c81f0f6c3f6d997f2d812d723fc330b1087c36b80a28db",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-a36801a38004",
+    "ratified_by": [],
+    "text": "Builds the storefront page: it lists products with Add buttons, keeps a cart with Remove buttons and a total, creates accounts, and places orders, reporting results through the `message` element.\n\nDEFINE find\n  Returns the DOM element with the given id.\nDEFINE say\n  Writes text into the `message` element.\nDEFINE row\n  Builds a list item with text and a button that runs onClick.\nDEFINE changeCart\n  Replaces the cart with next, redraws the basket and sets the total.\n  USES row, removeItem, cartTotal, formatMoney\nDEFINE showProducts\n  Loads products and draws each with an Add button, rejecting if loading fails.\n  USES loadProducts, row, formatMoney, changeCart, addItem\nDEFINE createAccount\n  Validates the email and password from a submitted form, then registers; shows errors via say.\n  USES isValidEmail, passwordProblem, register, say\nDEFINE checkout\n  Places the cart as an order, clears the cart, and shows the order id and total; shows errors via say.\n  USES placeOrder, changeCart, formatMoney, say"
+  },
+  "kind": "module",
+  "label": "app.js",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [],
+  "signature": "module frontend.src.app",
+  "span": [
+    1,
+    74
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0067"
+}

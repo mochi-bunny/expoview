@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker.src.emails",
+      "kind": "module",
+      "label": "emails.ts",
+      "parent": "worker.src",
+      "path": "worker/src/emails.ts",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker.src.main",
+      "kind": "module",
+      "label": "main.ts",
+      "parent": "worker.src",
+      "path": "worker/src/main.ts",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker.src.queue",
+      "kind": "module",
+      "label": "queue.ts",
+      "parent": "worker.src",
+      "path": "worker/src/queue.ts",
+      "state": "accepted"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker.src.retry",
+      "kind": "module",
+      "label": "retry.ts",
+      "parent": "worker.src",
+      "path": "worker/src/retry.ts",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "worker.src",
+  "run_id": "r_20261229_134742"
+}

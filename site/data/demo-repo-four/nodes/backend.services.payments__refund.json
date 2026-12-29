@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:04336d97903f364745b5795b0a10c5e76e39d33e28d6defd5d43c2501cd82398",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.payments:refund",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Records a refund against a payment and returns the new refunded total, marking the order refunded when the total equals the payment amount; raises ValueError on a missing payment or invalid amount.\n\nIF payment not found in repository.find_payment\n  RAISE ValueError(\"No such payment\")\nIF amount_cents <= 0 OR amount_cents > payment.amount_cents\n  RAISE ValueError(\"Invalid refund amount\")\nBEGIN transaction on conn\n  CALL repository.add_refund(conn, payment_id, amount_cents)\n  SET refunded = payment.refunded_cents + amount_cents\n  IF refunded == payment.amount_cents\n    CALL orders.mark_refunded(conn, payment.order_id)\nCOMMIT transaction (via `with conn`)\nRETURN refunded"
+  },
+  "kind": "function",
+  "label": "refund",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`refund(conn, payment_id, amount_cents)` returns part or all of a payment. All refunds for one payment added together can never be more than the amount paid; anything over raises ValueError. When the whole payment has been returned, the order is marked as refunded."
+  },
+  "path": "backend/services/payments.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: all refunds combined never exceed amount paid \u2192 Code: checks only this refund against amount paid, prior refunds ignored; Design: anything over the amount paid raises ValueError \u2192 Code: raises ValueError only when this single amount exceeds amount paid",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def refund(conn: sqlite3.Connection, payment_id: int, amount_cents: int) -> int",
+  "span": [
+    16,
+    28
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0102"
+}

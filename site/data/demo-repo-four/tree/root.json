@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend",
+      "kind": "module",
+      "label": "backend",
+      "parent": null,
+      "path": "backend/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "frontend",
+      "kind": "module",
+      "label": "frontend",
+      "parent": null,
+      "path": "frontend",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "ops",
+      "kind": "module",
+      "label": "ops",
+      "parent": null,
+      "path": "ops",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker",
+      "kind": "module",
+      "label": "worker",
+      "parent": null,
+      "path": "worker",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "root",
+  "run_id": "r_20261229_134742"
+}

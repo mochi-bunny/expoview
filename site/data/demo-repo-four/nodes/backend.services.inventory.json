@@ -1,0 +1,46 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:5f378d838e0035ac384d03cd19c3af1be7b4544ddcaeaa97fb6e4985fe625e05",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.inventory",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-c81ff70c545e",
+    "ratified_by": [],
+    "text": "Checks and reserves stock for a product, raising ApiError 404 if missing or 409 if quantity is invalid or insufficient.\n\nDEFINE reserve\n  Looks up product; raises ApiError 404 if missing, 409 if quantity is below 1 or above stock, else decrements stock.\n  USES backend.api.errors.ApiError, backend.db.repository.find_product, backend.db.repository.change_stock\nDEFINE release\n  Increases a product's stock by quantity with no checks.\n  USES backend.db.repository.change_stock"
+  },
+  "kind": "module",
+  "label": "inventory",
+  "ought": null,
+  "path": "backend/services/inventory.py",
+  "reasons": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Business rules must not depend on the web layer (backend.services.inventory -> backend.api.errors)",
+      "kind": "layer_violation",
+      "test_id": null
+    }
+  ],
+  "signature": "module backend.services.inventory",
+  "span": [
+    1,
+    21
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0047"
+}

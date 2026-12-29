@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:785ad26eebc087abddab269d87e1e44805eeb22310139f7b63708ba692e7020b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "ledger.post",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-bda54834f695",
+    "ratified_by": [],
+    "text": "Posts a balanced ledger entry for an account, raising ValueError if rounded debit and credit differ.\n\nDEFINE post_entry\n  Rounds both amounts, raises ValueError if unequal, returns posted dict with fee_checker flag.\n  USES ledger.utils.round_money, billing.fees.compute_fee"
+  },
+  "kind": "module",
+  "label": "post",
+  "ought": null,
+  "path": "ledger/post.py",
+  "reasons": [],
+  "signature": "module ledger.post",
+  "span": [
+    1,
+    24
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0012"
+}

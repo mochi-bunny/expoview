@@ -1,0 +1,34 @@
+{
+  "edges": [
+    {
+      "dst": "members.names:tidy_name",
+      "kind": "contains",
+      "src": "members.names",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "members.names",
+      "kind": "module",
+      "label": "names",
+      "parent": "members",
+      "path": "members/names.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "members.names:tidy_name",
+      "kind": "function",
+      "label": "tidy_name",
+      "parent": "members.names",
+      "path": "members/names.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "members.names"
+}

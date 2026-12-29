@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:d83ac7fa58efb293d03dc67bbd13da6a37a273ba62535cc2316667e440142894",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "notices.reminders",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-e48f82136739",
+    "ratified_by": [],
+    "text": "Retries a send callable up to attempts times, sleeping delay seconds after each ConnectionError, returning True on success or False if all attempts fail.\n\nDEFINE send_reminder\n  Calls send up to attempts times (default 3), sleeping delay seconds (default 1.0) after each ConnectionError, returns False when exhausted.\n  USES time.sleep\nDEFINE needs_reminder\n  Returns True when due is 0 to 2 days after today, inclusive."
+  },
+  "kind": "module",
+  "label": "reminders",
+  "ought": null,
+  "path": "notices/reminders.py",
+  "reasons": [],
+  "signature": "module notices.reminders",
+  "span": [
+    1,
+    24
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0020"
+}

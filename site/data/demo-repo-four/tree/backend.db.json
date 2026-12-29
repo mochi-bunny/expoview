@@ -1,0 +1,36 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db.connection",
+      "kind": "module",
+      "label": "connection",
+      "parent": "backend.db",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db.migrations",
+      "kind": "module",
+      "label": "migrations",
+      "parent": "backend.db",
+      "path": "backend/db/migrations",
+      "state": "accepted"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.db.repository",
+      "kind": "module",
+      "label": "repository",
+      "parent": "backend.db",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "backend.db",
+  "run_id": "r_20261229_134742"
+}

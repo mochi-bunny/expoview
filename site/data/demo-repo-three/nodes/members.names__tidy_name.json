@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:ca6c9274d1a796f6e46658a5a2d72cebd2aed723b8a9fb45a78d00e2e11d0185",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "members.names:tidy_name",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Splits the name on single spaces, drops empty pieces, capitalizes each word's first letter and lowercases the rest, then joins them with single spaces and returns the result.\n\nFOR each word in name.strip().split(' ')\n  IF word is not empty\n    KEEP word\nJOIN kept words with ' ' after capitalizing each\nRETURN joined string"
+  },
+  "kind": "function",
+  "label": "tidy_name",
+  "ought": null,
+  "path": "members/names.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to notices.messages:tidy_title)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def tidy_name(name: str) -> str",
+  "span": [
+    6,
+    9
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0016"
+}

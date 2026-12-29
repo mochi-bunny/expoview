@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:b310019e59b93d57633b8d03c70cdaf2a99c63f96fb6c90de1b84a12676a1608",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.api:placeOrder",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Builds an array of {product_id, quantity} objects from each cart line and returns the result of POST /orders with those items.\n\nFUNCTION placeOrder(cart)\n  items = FOR each line in cart, create { product_id: line.productId, quantity: line.quantity }\n  RETURN request(\"POST\", \"/orders\", { items })"
+  },
+  "kind": "function",
+  "label": "placeOrder",
+  "ought": null,
+  "path": "frontend/src/api.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function placeOrder(cart)",
+  "span": [
+    23,
+    26
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0064"
+}

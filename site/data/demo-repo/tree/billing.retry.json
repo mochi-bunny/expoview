@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "billing.retry:with_backoff",
+      "kind": "function",
+      "label": "with_backoff",
+      "parent": "billing.retry",
+      "path": "billing/retry.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "billing.retry",
+  "run_id": "r_20261229_134742"
+}

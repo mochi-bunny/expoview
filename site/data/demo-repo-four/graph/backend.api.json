@@ -1,0 +1,708 @@
+{
+  "edges": [
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:normalise_email",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:verify_token",
+      "kind": "contains",
+      "src": "backend.api.auth",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "calls",
+      "src": "backend.api.auth:create_token",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:_sign",
+      "kind": "calls",
+      "src": "backend.api.auth:verify_token",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "contains",
+      "src": "backend.api.errors",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError.__init__",
+      "kind": "contains",
+      "src": "backend.api.errors:ApiError",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:current_customer",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:get_order",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:handle",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_order",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_register",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_sign_in",
+      "kind": "contains",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.orders",
+      "kind": "imports",
+      "src": "backend.api.routes",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:verify_token",
+      "kind": "calls",
+      "src": "backend.api.routes:current_customer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:current_customer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:get_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:find_order",
+      "kind": "calls",
+      "src": "backend.api.routes:get_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:current_customer",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 2
+    },
+    {
+      "dst": "backend.api.routes:get_order",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_order",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_register",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:post_sign_in",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.repository:list_products",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.orders:place_order",
+      "kind": "calls",
+      "src": "backend.api.routes:post_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "calls",
+      "src": "backend.api.routes:post_register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:register",
+      "kind": "calls",
+      "src": "backend.api.routes:post_register",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:create_token",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.auth:normalise_email",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.services.customers:sign_in",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors",
+      "kind": "imports",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes",
+      "kind": "imports",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler",
+      "kind": "contains",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:main",
+      "kind": "contains",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection",
+      "kind": "imports",
+      "src": "backend.api.server",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.__init__",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.do_GET",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.do_POST",
+      "kind": "contains",
+      "src": "backend.api.server:ShopHandler",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.routes:handle",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.answer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.do_GET",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.server:ShopHandler.answer",
+      "kind": "calls",
+      "src": "backend.api.server:ShopHandler.do_POST",
+      "weight": 1
+    },
+    {
+      "dst": "backend.db.connection:connect",
+      "kind": "calls",
+      "src": "backend.api.server:main",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors",
+      "kind": "imports",
+      "src": "backend.services.inventory",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.services.inventory:reserve",
+      "weight": 2
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api",
+      "kind": "module",
+      "label": "api",
+      "parent": "backend",
+      "path": "backend/api/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.auth",
+      "kind": "module",
+      "label": "auth",
+      "parent": "backend.api",
+      "path": "backend/api/auth.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:_sign",
+      "kind": "function",
+      "label": "_sign",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:create_token",
+      "kind": "function",
+      "label": "create_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:normalise_email",
+      "kind": "function",
+      "label": "normalise_email",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.auth:verify_token",
+      "kind": "function",
+      "label": "verify_token",
+      "parent": "backend.api.auth",
+      "path": "backend/api/auth.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.errors",
+      "kind": "module",
+      "label": "errors",
+      "parent": "backend.api",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.errors:ApiError",
+      "kind": "class",
+      "label": "ApiError",
+      "parent": "backend.api.errors",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.errors:ApiError.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.errors:ApiError",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.routes",
+      "kind": "module",
+      "label": "routes",
+      "parent": "backend.api",
+      "path": "backend/api/routes.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:current_customer",
+      "kind": "function",
+      "label": "current_customer",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:get_order",
+      "kind": "function",
+      "label": "get_order",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:handle",
+      "kind": "function",
+      "label": "handle",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:post_order",
+      "kind": "function",
+      "label": "post_order",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:post_register",
+      "kind": "function",
+      "label": "post_register",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.routes:post_sign_in",
+      "kind": "function",
+      "label": "post_sign_in",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.server",
+      "kind": "module",
+      "label": "server",
+      "parent": "backend.api",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.server:ShopHandler",
+      "kind": "class",
+      "label": "ShopHandler",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.answer",
+      "kind": "function",
+      "label": "answer",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_GET",
+      "kind": "function",
+      "label": "do_GET",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:ShopHandler.do_POST",
+      "kind": "function",
+      "label": "do_POST",
+      "parent": "backend.api.server:ShopHandler",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.server:main",
+      "kind": "function",
+      "label": "main",
+      "parent": "backend.api.server",
+      "path": "backend/api/server.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db",
+      "kind": "module",
+      "label": "db",
+      "parent": "backend",
+      "path": "backend/db/__init__.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db.connection",
+      "kind": "module",
+      "label": "connection",
+      "parent": "backend.db",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.connection:connect",
+      "kind": "function",
+      "label": "connect",
+      "parent": "backend.db.connection",
+      "path": "backend/db/connection.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.db.repository",
+      "kind": "module",
+      "label": "repository",
+      "parent": "backend.db",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:find_order",
+      "kind": "function",
+      "label": "find_order",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.db.repository:list_products",
+      "kind": "function",
+      "label": "list_products",
+      "parent": "backend.db.repository",
+      "path": "backend/db/repository.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services",
+      "kind": "module",
+      "label": "services",
+      "parent": "backend",
+      "path": "backend/services/__init__.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.customers",
+      "kind": "module",
+      "label": "customers",
+      "parent": "backend.services",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.customers:register",
+      "kind": "function",
+      "label": "register",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.customers:sign_in",
+      "kind": "function",
+      "label": "sign_in",
+      "parent": "backend.services.customers",
+      "path": "backend/services/customers.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.inventory",
+      "kind": "module",
+      "label": "inventory",
+      "parent": "backend.services",
+      "path": "backend/services/inventory.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.inventory:reserve",
+      "kind": "function",
+      "label": "reserve",
+      "parent": "backend.services.inventory",
+      "path": "backend/services/inventory.py",
+      "state": "created"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "backend.services.orders",
+      "kind": "module",
+      "label": "orders",
+      "parent": "backend.services",
+      "path": "backend/services/orders.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.orders:place_order",
+      "kind": "function",
+      "label": "place_order",
+      "parent": "backend.services.orders",
+      "path": "backend/services/orders.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.api"
+}

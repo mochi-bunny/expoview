@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:1bf0f7a174071327569179b7ba854b3cfc91bee7326281627fb6530040615a8f",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:find_payment",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the payments row whose id matches payment_id, or None if no row matches.\n\nFUNCTION find_payment(conn, payment_id)\n  RUN query \"SELECT * FROM payments WHERE id = ?\" with payment_id bound\n  FETCH first row from result\n  RETURN row, or None if no row"
+  },
+  "kind": "function",
+  "label": "find_payment",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def find_payment(conn: sqlite3.Connection, payment_id: int) -> sqlite3.Row | None",
+  "span": [
+    52,
+    53
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0035"
+}

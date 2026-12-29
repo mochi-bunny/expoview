@@ -1,0 +1,114 @@
+{
+  "edges": [
+    {
+      "dst": "backend.api.errors:ApiError.__init__",
+      "kind": "contains",
+      "src": "backend.api.errors:ApiError",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:current_customer",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:get_order",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:handle",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.api.routes:post_sign_in",
+      "weight": 1
+    },
+    {
+      "dst": "backend.api.errors:ApiError",
+      "kind": "calls",
+      "src": "backend.services.inventory:reserve",
+      "weight": 2
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "backend.api.errors:ApiError",
+      "kind": "class",
+      "label": "ApiError",
+      "parent": "backend.api.errors",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "backend.api.errors:ApiError.__init__",
+      "kind": "function",
+      "label": "__init__",
+      "parent": "backend.api.errors:ApiError",
+      "path": "backend/api/errors.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:current_customer",
+      "kind": "function",
+      "label": "current_customer",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:get_order",
+      "kind": "function",
+      "label": "get_order",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:handle",
+      "kind": "function",
+      "label": "handle",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.api.routes:post_sign_in",
+      "kind": "function",
+      "label": "post_sign_in",
+      "parent": "backend.api.routes",
+      "path": "backend/api/routes.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "backend.services.inventory:reserve",
+      "kind": "function",
+      "label": "reserve",
+      "parent": "backend.services.inventory",
+      "path": "backend/services/inventory.py",
+      "state": "created"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "backend.api.errors:ApiError"
+}

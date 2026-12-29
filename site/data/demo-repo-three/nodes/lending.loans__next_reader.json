@@ -1,0 +1,59 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:9c85654124c51a5d98ff7f41317fa40ae072fe678ea53f261932b643e5ab1e8e",
+  "coverage": {
+    "acceptance": {
+      "failing": 1,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "lending.loans:next_reader",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the last item removed from the waiting list, or None if the list is empty.\n\nIF waiting is empty\n  RETURN None\nRETURN waiting.pop()"
+  },
+  "kind": "function",
+  "label": "next_reader",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`next_reader(waiting)` removes and returns the person who has waited longest. New people join at the end of the list. An empty list returns None."
+  },
+  "path": "lending/loans.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: removes and returns the person who has waited longest \u2192 Code: removes and returns the last item via pop()",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Acceptance test failed: test_library_acceptance::test_next_reader_is_the_longest_waiting",
+      "kind": "acceptance_failing",
+      "test_id": "test_library_acceptance::test_next_reader_is_the_longest_waiting"
+    }
+  ],
+  "signature": "def next_reader(waiting: list[str]) -> str | None",
+  "span": [
+    22,
+    26
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0024"
+}

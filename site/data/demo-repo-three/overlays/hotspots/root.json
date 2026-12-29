@@ -1,0 +1,29 @@
+{
+  "edges": null,
+  "name": "hotspots",
+  "run_id": "r_20261229_140439",
+  "values": {
+    "lending": 4.0,
+    "lending.fees": 2.0,
+    "lending.fees:fee_notice": 1.0,
+    "lending.fees:late_fee": 2.0,
+    "lending.loans": 4.0,
+    "lending.loans:due_date": 1.0,
+    "lending.loans:lend": 2.0,
+    "lending.loans:next_reader": 2.0,
+    "lending.loans:renew": 2.0,
+    "members": 3.0,
+    "members.accounts": 3.0,
+    "members.accounts:Member": 3.0,
+    "members.accounts:Member.can_borrow": 1.0,
+    "members.accounts:Member.due_dates": 1.0,
+    "members.names": 3.0,
+    "members.names:tidy_name": 3.0,
+    "notices": 4.0,
+    "notices.messages": 3.0,
+    "notices.messages:tidy_title": 3.0,
+    "notices.reminders": 4.0,
+    "notices.reminders:needs_reminder": 1.0,
+    "notices.reminders:send_reminder": 4.0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:4de7db17b4725d2e59480955d816e1a993577b5aba73bcdcb45cf268636f15ff",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.orders",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-7360e56b4269",
+    "ratified_by": [],
+    "text": "Places and cancels orders and marks them refunded, charging payment and reserving stock as part of placing an order, with ValueError on an empty basket or a non-placed order.\n\nDEFINE place_order\n  Reserves stock per item, prices the basket, inserts the order, charges it in one transaction; ValueError if empty.\n  USES inventory.reserve, repository.find_product, pricing.order_total, repository.insert_order, payments.charge, repository.find_order\nDEFINE cancel_order\n  Sets a placed order to cancelled and returns it; ValueError if missing or not placed.\n  USES repository.find_order, repository.set_order_status\nDEFINE mark_refunded\n  Sets an order's status to refunded; returns nothing and does not check the current status.\n  USES repository.set_order_status"
+  },
+  "kind": "module",
+  "label": "orders",
+  "ought": null,
+  "path": "backend/services/orders.py",
+  "reasons": [],
+  "signature": "module backend.services.orders",
+  "span": [
+    1,
+    39
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0050"
+}

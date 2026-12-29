@@ -1,0 +1,98 @@
+{
+  "edges": [
+    {
+      "dst": "billing.retry",
+      "kind": "imports",
+      "src": "billing.charge",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry:with_backoff",
+      "kind": "calls",
+      "src": "billing.charge:run_charge",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry:with_backoff",
+      "kind": "contains",
+      "src": "billing.retry",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry",
+      "kind": "imports",
+      "src": "ledger.reconcile",
+      "weight": 1
+    },
+    {
+      "dst": "billing.retry:with_backoff",
+      "kind": "calls",
+      "src": "ledger.reconcile:reconcile",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "billing.charge",
+      "kind": "module",
+      "label": "charge",
+      "parent": "billing",
+      "path": "billing/charge.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "billing.charge:run_charge",
+      "kind": "function",
+      "label": "run_charge",
+      "parent": "billing.charge",
+      "path": "billing/charge.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "billing.retry",
+      "kind": "module",
+      "label": "retry",
+      "parent": "billing",
+      "path": "billing/retry.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "billing.retry:with_backoff",
+      "kind": "function",
+      "label": "with_backoff",
+      "parent": "billing.retry",
+      "path": "billing/retry.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "ledger.reconcile",
+      "kind": "module",
+      "label": "reconcile",
+      "parent": "ledger",
+      "path": "ledger/reconcile.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "ledger.reconcile:reconcile",
+      "kind": "function",
+      "label": "reconcile",
+      "parent": "ledger.reconcile",
+      "path": "ledger/reconcile.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "billing.retry"
+}

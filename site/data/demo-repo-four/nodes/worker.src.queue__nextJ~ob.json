@@ -1,0 +1,53 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "created"
+  ],
+  "content_hash": "sha256:b0acceb5187a2b28b0e006f7e0e45f32daa4b69a0aae08b4eda0b77ecd0b87c5",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 1
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "worker.src.queue:nextJob",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Removes and returns the earliest due job from jobs, mutating the array, or returns null if none has runAt at or before now.\n\nSET due to the jobs whose runAt is at most now\nIF due is empty\n  RETURN null\nSET first to the job in due with the smallest runAt\n  (on ties, the job that appears earlier in jobs is kept)\nFIND the index of first in jobs\nREMOVE the item at that index from jobs\nRETURN first"
+  },
+  "kind": "function",
+  "label": "nextJob",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`nextJob(jobs, now)` removes and returns the job with the earliest run time, out of those that are due. When nothing is due it returns null and leaves the list alone."
+  },
+  "path": "worker/src/queue.ts",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
+  "signature": "function nextJob(jobs: Job[], now: number): Job | null",
+  "span": [
+    4,
+    10
+  ],
+  "state": "created",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0110"
+}

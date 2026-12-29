@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:9cf5a0c5b129969c6bb752554b0701a3ba178748a94f31dbc9551c3c6b15d076",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "shipping.labels",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-bb3d4c752230",
+    "ratified_by": [],
+    "text": "Turns a name into a lowercase hyphen-separated code by replacing non-alphanumeric characters with separators.\nDEFINE make_code\n  Lowercases name, keeps letters and digits, joins words with hyphens; empty input gives empty string."
+  },
+  "kind": "module",
+  "label": "labels",
+  "ought": null,
+  "path": "shipping/labels.py",
+  "reasons": [],
+  "signature": "module shipping.labels",
+  "span": [
+    1,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0022"
+}

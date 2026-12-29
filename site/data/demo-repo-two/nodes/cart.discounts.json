@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:295c9402ee405316e2a3963856301b852865b3be4f92f656b5d093377940f43e",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.discounts",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-0f500cb1bd96",
+    "ratified_by": [],
+    "text": "Computes a loyalty discount capped at 25% and checks whether a coupon is within 90 days of issue.\n\nDEFINE loyalty_discount\n  Returns subtotal times min(years\u00d75, 25) percent, as a Decimal, with no validation of years.\nDEFINE coupon_is_valid\n  Returns True if now minus issued is at most 90 days, else False."
+  },
+  "kind": "module",
+  "label": "discounts",
+  "ought": null,
+  "path": "cart/discounts.py",
+  "reasons": [],
+  "signature": "module cart.discounts",
+  "span": [
+    1,
+    17
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0009"
+}

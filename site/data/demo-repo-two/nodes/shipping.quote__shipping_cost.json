@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:43006a330861acdd0f8dd71d3fb0da63be5321e926f080e4615df705c3ad76ad",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "shipping.quote:shipping_cost",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns Decimal 0 if subtotal is over 50, otherwise returns 4 plus 1.50 per kg of weight.\n\nIF subtotal > 50\n  RETURN 0\nRETURN 4 + weight_kg * 1.50"
+  },
+  "kind": "function",
+  "label": "shipping_cost",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`shipping_cost(subtotal, weight_kg)` is free for orders of 50 or more. Smaller orders pay 4 plus 1.50 per kilogram."
+  },
+  "path": "shipping/quote.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: free for orders of 50 or more \u2192 Code: free only when subtotal is over 50, 50 is charged",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def shipping_cost(subtotal: Decimal, weight_kg: Decimal) -> Decimal",
+  "span": [
+    11,
+    15
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0036"
+}

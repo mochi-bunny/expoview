@@ -1,0 +1,38 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-fd84d23ad871",
+    "ratified_by": [],
+    "text": "Summarizes the cart package's basket totals, loyalty discount and coupon validity, with shipping quoted from an external module.\n\nDEFINE cart.basket.Basket\n  Holds SKU lines; add raises ValueError if quantity is below 1, subtotal sums quantity times price.\n  USES shipping.quote\nDEFINE cart.basket.order_total\n  Returns the basket subtotal plus shipping cost for the given weight.\n  USES shipping.quote.shipping_cost\nDEFINE cart.discounts.loyalty_discount\n  Returns subtotal times min(years \u00d7 5, 25) percent; years beyond 5 cap at 25%.\nDEFINE cart.discounts.coupon_is_valid\n  Returns True if now minus issued is at most 90 days, otherwise False."
+  },
+  "kind": "module",
+  "label": "cart",
+  "ought": null,
+  "path": "cart/__init__.py",
+  "reasons": [],
+  "signature": "module cart",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0001"
+}

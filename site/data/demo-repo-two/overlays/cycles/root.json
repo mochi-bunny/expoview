@@ -1,0 +1,22 @@
+{
+  "edges": [
+    {
+      "cycle_id": 1,
+      "dst": "shipping.quote",
+      "src": "cart.basket"
+    },
+    {
+      "cycle_id": 1,
+      "dst": "cart.basket",
+      "src": "catalog.stock"
+    },
+    {
+      "cycle_id": 1,
+      "dst": "catalog.stock",
+      "src": "shipping.quote"
+    }
+  ],
+  "name": "cycles",
+  "run_id": "r_20261229_134859",
+  "values": null
+}

@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:ea57f8770dd8ddb3898db0f3f6f8b2691a523aa35c6612fcb00711fce04152c9",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:list_products",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns all rows from the products table as a list of dicts, sorted by name, using the given SQLite connection.\n\nFOR each row from SELECT * FROM products ORDER BY name\n  CONVERT row to dict\n  ADD dict to result list\nRETURN result list"
+  },
+  "kind": "function",
+  "label": "list_products",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def list_products(conn: sqlite3.Connection) -> list[dict]",
+  "span": [
+    10,
+    11
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0039"
+}

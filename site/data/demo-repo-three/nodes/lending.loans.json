@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:533b46ce709a5dc0ef55505335ea8edd3bb743dd0767ea417a206c2e51fe734f",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "lending.loans",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-2449c29bc142",
+    "ratified_by": [],
+    "text": "Lends books to members with a 14-day due date, a 7-day renewal capped at two renewals, and a LIFO waiting-list pop.\n\nDEFINE due_date\n  Returns the borrowed date plus 14 days.\nDEFINE renew\n  Returns the due date plus 7 days, or raises ValueError if renewals is 2 or more.\nDEFINE next_reader\n  Removes and returns the last waiting name, or None if the list is empty.\nDEFINE lend\n  Records today as the borrow date for a title, returning its due date, or raises ValueError if the member cannot borrow.\n  USES due_date, members.accounts.Member.can_borrow, members.accounts.Member.borrowed"
+  },
+  "kind": "module",
+  "label": "loans",
+  "ought": null,
+  "path": "lending/loans.py",
+  "reasons": [],
+  "signature": "module lending.loans",
+  "span": [
+    1,
+    34
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0005"
+}

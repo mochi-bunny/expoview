@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:089c29e74e244639aea214579842bee3bf4ff195ae286ab2fe0765dba6cc049b",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "members.accounts:Member.can_borrow",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns True only when the borrowed collection holds at most 5 items and the owed amount is strictly less than Decimal('10'); otherwise returns False.\n\nIF len(self.borrowed) > 5\n  RETURN False\nIF self.owed >= Decimal('10')\n  RETURN False\nRETURN True"
+  },
+  "kind": "function",
+  "label": "can_borrow",
+  "ought": {
+    "design_version": "v1",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "demo"
+    ],
+    "text": "`can_borrow()` is true when the member has fewer than 5 books on loan and owes less than 10."
+  },
+  "path": "members/accounts.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: fewer than 5 books on loan \u2192 Code: at most 5 items, returns False only when more than 5",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def can_borrow(self) -> bool",
+  "span": [
+    20,
+    22
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0028"
+}

@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:f5faff945a66958abf113778da67b31a2f59d6362713405b40b61fda576483e9",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:find_order",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the order with id order_id as a dict including an items list, or None if absent; database errors propagate unhandled.\n\nrow = EXECUTE SELECT * FROM orders WHERE id = order_id, FETCH ONE\nIF row is None\n  RETURN None\nitems = EXECUTE SELECT product_id, quantity FROM order_items WHERE order_id = order_id\nRETURN row converted to dict, plus key \"items\" holding each item row converted to dict"
+  },
+  "kind": "function",
+  "label": "find_order",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def find_order(conn: sqlite3.Connection, order_id: int) -> dict | None",
+  "span": [
+    32,
+    39
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0034"
+}

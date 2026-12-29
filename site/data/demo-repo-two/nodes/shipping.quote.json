@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:433ff5c9bf2f7456ae5f847d5b8f81d2ddf33c60629f94f53f05c2297ddedb80",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "shipping.quote",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-6ddd7dbdd66a",
+    "ratified_by": [],
+    "text": "Computes shipping cost free above 50, else 4 plus 1.50 per kg, and delivery 3 weekdays after an order date.\n\nDEFINE shipping_cost\n  Returns 0 if subtotal exceeds 50, else 4 plus weight_kg times 1.50.\nDEFINE delivery_date\n  Steps forward day by day, counting only Monday to Friday, until working_days (default 3) are counted; returns that date.\nDEFINE dispatch_note\n  Returns 'ships later' if stock.needs_reorder(levels, sku, minimum=1) is true, else 'ships today'.\n  USES catalog.stock.needs_reorder"
+  },
+  "kind": "module",
+  "label": "quote",
+  "ought": null,
+  "path": "shipping/quote.py",
+  "reasons": [],
+  "signature": "module shipping.quote",
+  "span": [
+    1,
+    31
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0024"
+}

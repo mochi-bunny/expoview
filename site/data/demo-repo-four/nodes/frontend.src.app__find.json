@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:648d1fe5b81c0b9298032840fb4ad93a605e833872535a1fc247856b7ec4ecca",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:find",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the DOM element whose id matches the given value, or null if no element has that id.\n\nFUNCTION find(id)\n  RETURN document.getElementById(id)"
+  },
+  "kind": "function",
+  "label": "find",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "const find = (id) => document.getElementById(id);",
+  "span": [
+    6,
+    6
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0071"
+}

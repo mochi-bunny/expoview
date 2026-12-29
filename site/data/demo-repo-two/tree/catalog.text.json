@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.text:slugify",
+      "kind": "function",
+      "label": "slugify",
+      "parent": "catalog.text",
+      "path": "catalog/text.py",
+      "state": "unverified"
+    }
+  ],
+  "root": "catalog.text",
+  "run_id": "r_20261229_134859"
+}

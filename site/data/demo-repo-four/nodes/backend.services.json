@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-d1e04a5afe6f",
+    "ratified_by": [],
+    "text": "Provides customer sign-up and sign-in, inventory reservation, order placement and cancellation, payment charging and refunds, and pricing for backend.services.\n\nDEFINE customers.clean_email\n  Trims and lowercases an email, raising ValueError unless it has one '@' and a dotted domain.\nDEFINE customers.hash_password\n  Returns salt and PBKDF2-SHA256 digest as hex, 200000 iterations, 16-byte random salt if none given.\nDEFINE customers.register\n  Inserts a customer with cleaned email and hashed password, returns new row id in a transaction.\n  USES customers.clean_email, customers.hash_password\nDEFINE customers.sign_in\n  Returns customer id if password matches stored hash, None if email unknown or wrong password.\n  USES customers.hash_password\nDEFINE inventory.reserve\n  Subtracts quantity from stock, raising ApiError 404 if product missing, 409 if quantity is below 1 or above stock.\n  USES backend.api.errors.ApiError, backend.db.repository.find_product, backend.db.repository.change_stock\nDEFINE inventory.release\n  Adds quantity back to a product's stock with no checks.\n  USES backend.db.repository.change_stock\nDEFINE orders.place_order\n  Reserves stock per item, computes total, inserts order and charges payment in one transaction; returns order, ValueError if basket empty.\n  USES inventory.reserve, backend.db.repository.find_product, backend.db.repository.insert_order, backend.db.repository.find_order, pricing.order_total, payments.charge\nDEFINE orders.cancel_order\n  Sets order status to cancelled if it is currently placed, otherwise raises ValueError; returns updated order.\n  USES backend.db.repository.find_order, backend.db.repository.set_order_status\nDEFINE orders.mark_refunded\n  Sets an order's status to refunded with no checks.\n  USES backend.db.repository.set_order_status\nDEFINE payments.charge\n  Records a payment for an order, raising ValueError if amount is zero or negative.\n  USES backend.db.repository.insert_payment\nDEFINE payments.refund\n  Records a refund up to the payment amount, marks the order refunded when fully refunded; returns total refunded so far.\n  USES backend.db.repository.find_payment, backend.db.repository.add_refund, orders.mark_refunded\nDEFINE pricing.subtotal\n  Sums price times quantity over (price, quantity) pairs in cents.\nDEFINE pricing.shipping_cost\n  Returns 999 if express, 0 if subtotal over 5000 cents, otherwise 499.\nDEFINE pricing.order_total\n  Returns subtotal plus shipping cost in cents.\n  USES pricing.subtotal, pricing.shipping_cost"
+  },
+  "kind": "module",
+  "label": "services",
+  "ought": null,
+  "path": "backend/services/__init__.py",
+  "reasons": [],
+  "signature": "module backend.services",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0041"
+}

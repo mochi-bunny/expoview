@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:875540ee49fee093edec6bb66d4796860f1daa9d77cfac32924a07a17d24e027",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "lending.loans:lend",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "The `lend` function checks that the member can borrow, records the title with the given date in `member.borrowed`, and returns the due date for that day, or raises ValueError if the member cannot borrow.\n\n```\nIF member.can_borrow() is false\n  RAISE ValueError(\"member cannot borrow\")\nSET member.borrowed[title] = today\nRETURN due_date(today)\n```"
+  },
+  "kind": "function",
+  "label": "lend",
+  "ought": null,
+  "path": "lending/loans.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Covered only by developer tests; no blind QA acceptance test",
+      "kind": "developer_tests_only",
+      "test_id": null
+    }
+  ],
+  "signature": "def lend(member: accounts.Member, title: str, today: date) -> date",
+  "span": [
+    29,
+    34
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0007"
+}

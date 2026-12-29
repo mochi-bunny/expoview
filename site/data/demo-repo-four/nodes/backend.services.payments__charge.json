@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:0c856dec79524ec66f58bac884694fb81b2c0fa56e5da2859c755603bd93f273",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.payments:charge",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Validates that amount_cents is positive, raising ValueError if not, then returns the result of repository.insert_payment(conn, order_id, amount_cents).\n\nIF amount_cents <= 0\n  RAISE ValueError(\"The amount must be positive\")\nRETURN repository.insert_payment(conn, order_id, amount_cents)"
+  },
+  "kind": "function",
+  "label": "charge",
+  "ought": null,
+  "path": "backend/services/payments.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def charge(conn: sqlite3.Connection, order_id: int, amount_cents: int) -> int",
+  "span": [
+    9,
+    13
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0055"
+}

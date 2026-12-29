@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:c3be8cf4027a5587810808a55197ca74a701828d792d648bcf11671d8986f851",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.app:changeCart",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Stores next as the cart, redraws the basket rows with Remove buttons, and sets the total text; no error handling, so errors propagate.\n\ncart = next\nbasket = find(\"basket\")\nFOR each line in cart\n  row text = line.quantity \u00d7 line.name\n  ADD row with \"Remove\" button\n    ON CLICK: changeCart(removeItem(cart, line.productId))\nbasket children = all rows, replacing previous children\ntotal = find(\"total\")\ntotal text = formatMoney(cartTotal(cart))\nRETURN (no value)"
+  },
+  "kind": "function",
+  "label": "changeCart",
+  "ought": null,
+  "path": "frontend/src/app.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "function changeCart(next)",
+  "span": [
+    22,
+    32
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0068"
+}

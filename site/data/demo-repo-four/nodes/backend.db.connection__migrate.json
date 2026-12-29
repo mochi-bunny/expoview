@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:66246e6dca7261ab2a4f5ae4e76ee39eaacc319280ae7b8c807ecdfaf510bb21",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.connection:migrate",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "This function applies pending SQL migration files in sorted order and returns how many it ran.\n\nIF nothing else in this unit applies, the outline is:\n\nREAD user_version from the database into done\nLIST all *.sql files in MIGRATIONS, sorted by name\nFOR each file after the first `done` files, numbered from done+1\n  READ the file as UTF-8 text\n  RUN the text as a SQL script on conn\n  SET user_version to the file's number\nRETURN count of all files minus done"
+  },
+  "kind": "function",
+  "label": "migrate",
+  "ought": null,
+  "path": "backend/db/connection.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def migrate(conn: sqlite3.Connection) -> int",
+  "span": [
+    18,
+    25
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0028"
+}

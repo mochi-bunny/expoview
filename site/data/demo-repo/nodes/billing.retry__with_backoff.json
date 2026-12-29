@@ -1,0 +1,60 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction"
+  ],
+  "content_hash": "sha256:45b8e636f545c8ecaa8e0fe5275a8dbe93266dab22c433780f646a46747608d6",
+  "coverage": {
+    "acceptance": {
+      "failing": 1,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 1
+    }
+  },
+  "feedback": [],
+  "id": "billing.retry:with_backoff",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Retries fn up to 5 attempts by default, sleeping a fixed 2.0 seconds between failures, then returns None instead of raising the last error.\n\nSET last_error to None\nFOR attempt from 0 to max_attempts - 1\n  TRY\n    RETURN fn()\n  ON ERROR (Exception) as exc\n    SET last_error to exc\n    IF attempt is less than max_attempts - 1\n      SLEEP delay seconds\nRETURN None"
+  },
+  "kind": "function",
+  "label": "with_backoff",
+  "ought": {
+    "design_version": "v7",
+    "model": "",
+    "prompt_version": "",
+    "ratified_by": [
+      "megha",
+      "arvindh"
+    ],
+    "text": "Retries 3\u00d7 with exponential backoff and re-raises on final failure."
+  },
+  "path": "billing/retry.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "Design: Retries 3 times \u2192 Code: Makes up to 5 attempts by default; Design: Exponential backoff between retries \u2192 Code: Sleeps a fixed 2.0 seconds between failures; Design: Re-raises the error on final failure \u2192 Code: Returns None instead of raising the last error",
+      "kind": "diverges",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "Acceptance test failed: test_billing_acceptance::test_retry_reraises_on_final_failure",
+      "kind": "acceptance_failing",
+      "test_id": "test_billing_acceptance::test_retry_reraises_on_final_failure"
+    }
+  ],
+  "signature": "def with_backoff(fn: Callable[[], T], max_attempts: int=5, delay: float=2.0) -> T | None",
+  "span": [
+    11,
+    22
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552097379_0003"
+}

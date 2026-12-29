@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:4a66f4b177664a01bed2b3a6f839ebccc8a787c2348a4f7f54d137ea5e77ab10",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "cart.basket:Basket.quantities",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns a dict mapping each SKU in self._lines to its quantity, dropping the second tuple element; it never raises on its own and does not copy or modify self._lines.\n\nFOR each sku, (quantity, _) in self._lines.items()\n  ADD sku -> quantity to a new dict\nRETURN the new dict"
+  },
+  "kind": "function",
+  "label": "quantities",
+  "ought": null,
+  "path": "cart/basket.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def quantities(self) -> dict[str, int]",
+  "span": [
+    22,
+    24
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0006"
+}

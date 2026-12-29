@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.messages",
+      "kind": "module",
+      "label": "messages",
+      "parent": "notices",
+      "path": "notices/messages.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.reminders",
+      "kind": "module",
+      "label": "reminders",
+      "parent": "notices",
+      "path": "notices/reminders.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "notices",
+  "run_id": "r_20261229_140439"
+}

@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:5e9bc73961110dbacef6fc6c01eb19df4fe475813cf4e68f948ae6cb747a7566",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.services.customers:register",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Inserts a new customer row with the cleaned email and hashed password, then returns the new row's id inside a transaction, committing on success and rolling back on any exception before re-raising.\n\n```\nFUNCTION register(conn, email, password)\n  START transaction on conn\n  TRY\n    CALL clean_email(email)\n    CALL hash_password(password)\n    EXECUTE INSERT into customers (email, password_hash)\n    RETURN lastrowid of that insert\n  ON ERROR\n    ROLLBACK transaction\n    RAISE the error\n  ON SUCCESS\n    COMMIT transaction\n```"
+  },
+  "kind": "function",
+  "label": "register",
+  "ought": null,
+  "path": "backend/services/customers.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (74% similar to backend.db.repository:insert_payment)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def register(conn: sqlite3.Connection, email: str, password: str) -> int",
+  "span": [
+    27,
+    33
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0045"
+}

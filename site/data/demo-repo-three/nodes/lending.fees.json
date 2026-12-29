@@ -1,0 +1,52 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:829b84d4a1cc0c23468c427fe58164e50844b8957b39d5a43fc600832be7852e",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "lending.fees",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-69fb2fd40495",
+    "ratified_by": [],
+    "text": "Calculates late fees at 0.25 per day and formats a title with its amount owed, failing with a TypeError if the title is not a string.\n\nDEFINE late_fee\n  Returns 0 if days_late is zero or negative, else days_late times 0.25 as Decimal.\nDEFINE fee_notice\n  Returns tidied title, colon, late fee to two decimals, and \" owed\".\n  USES late_fee, notices.messages.tidy_title"
+  },
+  "kind": "module",
+  "label": "fees",
+  "ought": null,
+  "path": "lending/fees.py",
+  "reasons": [
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Fee rules must not depend on messaging code (lending.fees -> notices)",
+      "kind": "layer_violation",
+      "test_id": null
+    },
+    {
+      "clause_id": "S-LAYER-01",
+      "detail": "Fee rules must not depend on messaging code (lending.fees -> notices.messages)",
+      "kind": "layer_violation",
+      "test_id": null
+    }
+  ],
+  "signature": "module lending.fees",
+  "span": [
+    1,
+    19
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_140439/agents#ar_1798553079395_0002"
+}

@@ -1,0 +1,29 @@
+{
+  "edges": null,
+  "name": "coupling",
+  "run_id": "r_20261229_140439",
+  "values": {
+    "lending": 1.0,
+    "lending.fees": 2.0,
+    "lending.fees:fee_notice": 2.0,
+    "lending.fees:late_fee": 1.0,
+    "lending.loans": 3.0,
+    "lending.loans:due_date": 2.0,
+    "lending.loans:lend": 1.0,
+    "lending.loans:next_reader": 0.0,
+    "lending.loans:renew": 0.0,
+    "members": 1.0,
+    "members.accounts": 3.0,
+    "members.accounts:Member": 0.0,
+    "members.accounts:Member.can_borrow": 0.0,
+    "members.accounts:Member.due_dates": 1.0,
+    "members.names": 0.0,
+    "members.names:tidy_name": 0.0,
+    "notices": 1.0,
+    "notices.messages": 1.0,
+    "notices.messages:tidy_title": 1.0,
+    "notices.reminders": 0.0,
+    "notices.reminders:needs_reminder": 0.0,
+    "notices.reminders:send_reminder": 0.0
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:c89534c4a375579c3ab88bca660ecaead5e036d66c90a83afaf89c23834e5c09",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "billing.helpers:round_currency",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Rounds value to two decimal places using ROUND_HALF_UP, and returns 0.00 instead of -0.00 when the result is negative zero.\n\nSET quant TO 0.01\nSET normalized TO value quantized to quant, rounding ROUND_HALF_UP\nIF normalized equals -0.00\n  RETURN 0.00\nRETURN normalized"
+  },
+  "kind": "function",
+  "label": "round_currency",
+  "ought": null,
+  "path": "billing/helpers.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to ledger.utils:round_money)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def round_currency(value: Decimal) -> Decimal",
+  "span": [
+    8,
+    14
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0008"
+}

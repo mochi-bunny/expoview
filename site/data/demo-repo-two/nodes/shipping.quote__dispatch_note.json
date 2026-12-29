@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:f44607ecc85736e26a78fd115d4b78e1ea7c81dc3084836fe9d42a00a854f22c",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "shipping.quote:dispatch_note",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns 'ships later' if stock.needs_reorder(levels, sku, minimum=1) is true, otherwise returns 'ships today'.\n\nIF stock.needs_reorder(levels, sku, minimum=1) is true\n  RETURN 'ships later'\nRETURN 'ships today'"
+  },
+  "kind": "function",
+  "label": "dispatch_note",
+  "ought": null,
+  "path": "shipping/quote.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def dispatch_note(levels: dict[str, int], sku: str) -> str",
+  "span": [
+    29,
+    31
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0026"
+}

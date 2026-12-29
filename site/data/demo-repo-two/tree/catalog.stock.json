@@ -1,0 +1,36 @@
+{
+  "children": [
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.stock:can_fill",
+      "kind": "function",
+      "label": "can_fill",
+      "parent": "catalog.stock",
+      "path": "catalog/stock.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.stock:needs_reorder",
+      "kind": "function",
+      "label": "needs_reorder",
+      "parent": "catalog.stock",
+      "path": "catalog/stock.py",
+      "state": "created"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.stock:reserve",
+      "kind": "function",
+      "label": "reserve",
+      "parent": "catalog.stock",
+      "path": "catalog/stock.py",
+      "state": "needs_correction"
+    }
+  ],
+  "root": "catalog.stock",
+  "run_id": "r_20261229_134859"
+}

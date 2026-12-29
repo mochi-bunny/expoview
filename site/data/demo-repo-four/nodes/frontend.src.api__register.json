@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:add813417dced47189aabdd14f566b5c4bc58b9e89fde64ffd5b1cd945505c23",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "frontend.src.api:register",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Sends a POST request to \"/register\" with the email and password, then assigns the response's token field to the global variable `token`.\n\n```\nCALL request(\"POST\", \"/register\", {email, password}) AND WAIT\nSET global token = response.token\n```"
+  },
+  "kind": "function",
+  "label": "register",
+  "ought": null,
+  "path": "frontend/src/api.js",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "async function register(email, password)",
+  "span": [
+    19,
+    21
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0065"
+}

@@ -15,19 +15,9 @@
     main { max-width: 820px; margin: 0 auto; padding: 64px 24px 40px; }
     h1 { font-size: 40px; margin: 0 0 12px; letter-spacing: -0.02em; }
     p.lead { font-size: 18px; color: #9198a1; margin: 0 0 28px; }
-    .cta {
-      display: inline-block;
-      background: #8250df;
-      color: #ffffff;
-      text-decoration: none;
-      padding: 12px 22px;
-      border-radius: 8px;
-      font-weight: 600;
-      margin-bottom: 36px;
-    }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 14px;
       margin-bottom: 36px;
     }
@@ -35,10 +25,16 @@
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 10px;
-      padding: 16px;
+      padding: 18px;
+      color: inherit;
+      text-decoration: none;
     }
-    .card h3 { margin: 0 0 6px; font-size: 14px; color: #e6edf3; }
-    .card p { margin: 0; font-size: 13px; color: #9198a1; }
+    .card:hover, .card:focus-visible { border-color: #ab7df8; outline: none; }
+    .card h2 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0 0 8px; font-size: 14px; color: #9198a1; }
+    .card p.small { font-size: 12.5px; }
+    .card p.counts { margin: 0; }
+    .card strong { color: #ff7b72; }
     footer {
       border-top: 1px solid #30363d;
       padding-top: 16px;
@@ -46,52 +42,51 @@
       color: #9198a1;
     }
     footer a { color: #4493f8; text-decoration: none; }
-    code { font-family: ui-monospace, SFMono-Regular, monospace; }
   </style>
 </head>
 <body>
   <main>
     <h1>The Review Surface</h1>
     <p class="lead">
-      Compare what AI-generated code <strong>is</strong> (blind summary), what it
-      <strong>ought</strong> to be (ratified design), and what is <strong>checked</strong>
-      (blind QA acceptance tests vs developer tests).
+      Checks AI-written code by comparing what it <strong>is</strong> (an AI summary written without
+      seeing the design), what it <strong>ought</strong> to be (the design a person approved) and what
+      is <strong>checked</strong> (its tests). Choose a sample project to explore its review.
     </p>
-    <a class="cta" href="./viewer/index.html">Open Interactive Graph Viewer →</a>
-
-    <div class="grid">
-      <div class="card">
-        <h3>Row-Two Drift</h3>
-        <p><code>billing.retry:with_backoff</code> passes developer tests while drifting from ratified design.</p>
-      </div>
-      <div class="card">
-        <h3>Cycles &amp; Layers</h3>
-        <p>Detects <code>billing.fees ↔ ledger.post</code> cycle and <code>S-LAYER-01</code> violation.</p>
-      </div>
-      <div class="card">
-        <h3>Blind Verification</h3>
-        <p>Every prompt is type-enforced: blind summaries never see design; QA never sees code.</p>
-      </div>
-    </div>
-
-    <footer id="site-footer">Loading run details…</footer>
+    <div class="grid" id="projects"></div>
+    <footer>
+      Real AI results, not a simulation. The projects contain bugs on purpose.
+      <a href="./viewer/help.html">How it works</a>
+    </footer>
   </main>
 
   <script>
-    fetch("./data/runs/latest.json")
-      .then((r) => r.json())
-      .then((run) => {
-        const link = run.actions_run_url
-          ? ` · <a href="${run.actions_run_url}" target="_blank" rel="noopener">GitHub Actions run</a>`
-          : "";
-        document.getElementById("site-footer").innerHTML =
-          `Run <code>${run.run_id}</code> · Commit <code>${run.commit_sha}</code> · ` +
-          `Time <code>${run.started_at}</code> · ${run.node_count} nodes${link}`;
+    const el = (tag, text, props = {}) =>
+      Object.assign(document.createElement(tag), { textContent: text, ...props });
+    const load = (path) => fetch(path).then((r) => (r.ok ? r.json() : Promise.reject(new Error(path))));
+    const list = document.getElementById("projects");
+
+    load("./projects.json")
+      .then((projects) => {
+        for (const p of projects) {
+          const card = el("a", "", {
+            className: "card",
+            href: `./viewer/index.html?project=${encodeURIComponent(p.id)}`,
+          });
+          const counts = el("p", "Loading results…", { className: "counts" });
+          card.append(el("h2", p.title), el("p", p.about), el("p", p.languages, { className: "small" }), counts);
+          list.append(card);
+          load(`./data/${p.id}/runs/latest.json`)
+            .then((run) => {
+              const bad = run.state_counts.needs_correction ?? 0;
+              counts.replaceChildren(
+                el("strong", `${bad} need correction`),
+                ` of ${run.node_count} items · ${run.started_at.slice(0, 10)}`,
+              );
+            })
+            .catch(() => (counts.textContent = "Results could not be loaded."));
+        }
       })
-      .catch(() => {
-        document.getElementById("site-footer").textContent =
-          "Results could not be loaded.";
-      });
+      .catch(() => (list.textContent = "The projects could not be loaded."));
   </script>
 </body>
 </html>

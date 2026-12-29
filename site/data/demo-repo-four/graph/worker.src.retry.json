@@ -1,0 +1,82 @@
+{
+  "edges": [
+    {
+      "dst": "worker.src.retry",
+      "kind": "imports",
+      "src": "worker.src.main",
+      "weight": 1
+    },
+    {
+      "dst": "worker.src.retry:sendWithRetry",
+      "kind": "calls",
+      "src": "worker.src.main:runDueJobs",
+      "weight": 1
+    },
+    {
+      "dst": "worker.src.retry:sendWithRetry",
+      "kind": "contains",
+      "src": "worker.src.retry",
+      "weight": 1
+    },
+    {
+      "dst": "worker.src.retry:sleep",
+      "kind": "contains",
+      "src": "worker.src.retry",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "worker.src.main",
+      "kind": "module",
+      "label": "main.ts",
+      "parent": "worker.src",
+      "path": "worker/src/main.ts",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "worker.src.main:runDueJobs",
+      "kind": "function",
+      "label": "runDueJobs",
+      "parent": "worker.src.main",
+      "path": "worker/src/main.ts",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "worker.src.retry",
+      "kind": "module",
+      "label": "retry.ts",
+      "parent": "worker.src",
+      "path": "worker/src/retry.ts",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "worker.src.retry:sendWithRetry",
+      "kind": "function",
+      "label": "sendWithRetry",
+      "parent": "worker.src.retry",
+      "path": "worker/src/retry.ts",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "worker.src.retry:sleep",
+      "kind": "function",
+      "label": "sleep",
+      "parent": "worker.src.retry",
+      "path": "worker/src/retry.ts",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134742",
+  "scope": "worker.src.retry"
+}

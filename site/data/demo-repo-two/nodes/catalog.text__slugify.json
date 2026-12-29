@@ -1,0 +1,51 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:61ff36a429f5c53a4a7602946e0f4a8da798af5abde59bd89ec78ef83e1cfe24",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog.text:slugify",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Lowercases the title, turns each non-alphanumeric character into a space, and returns the remaining words joined by hyphens. A non-string input raises AttributeError.\n\nSET lowered to title in lowercase\nFOR each ch in lowered\n  IF ch is a letter or digit\n    APPEND ch to cleaned\n  ELSE\n    APPEND a space to cleaned\nSPLIT cleaned on whitespace into words\nRETURN words joined with \"-\""
+  },
+  "kind": "function",
+  "label": "slugify",
+  "ought": null,
+  "path": "catalog/text.py",
+  "reasons": [
+    {
+      "clause_id": "U-DRY",
+      "detail": "Near-duplicate utility (100% similar to shipping.labels:make_code)",
+      "kind": "near_duplicate",
+      "test_id": null
+    },
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def slugify(title: str) -> str",
+  "span": [
+    6,
+    10
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0020"
+}

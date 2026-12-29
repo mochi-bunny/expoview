@@ -1,0 +1,39 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "needs_correction",
+    "unverified"
+  ],
+  "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "catalog",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-container-v2-039c42e4d55f",
+    "ratified_by": [],
+    "text": "Searches product names, tracks and reserves stock, and slugifies titles, using shipping and cart helpers.\n\nDEFINE catalog.search\n  Returns up to 20 sorted names whose code contains the query's code, or an empty list.\n  USES shipping.labels.make_code\nDEFINE catalog.stock\n  Reserves up to quantity from stock, reorders below 10, checks if order is fillable.\n  USES cart.basket.Basket\nDEFINE catalog.text\n  Lowercases title, turns non-alphanumeric characters into word breaks, joins words with hyphens."
+  },
+  "kind": "module",
+  "label": "catalog",
+  "ought": null,
+  "path": "catalog/__init__.py",
+  "reasons": [],
+  "signature": "module catalog",
+  "span": [
+    1,
+    1
+  ],
+  "state": "needs_correction",
+  "trace_ref": "/runs/r_20261229_134859/agents#ar_1798552139533_0012"
+}

@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:20f8c31ace395d8a7cd992bca41eefbc21be07a493576be4f0c800169b8ddeb7",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.connection:connect",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Opens a SQLite connection to path (default in-memory), enables Row results and foreign keys, runs migrate, and returns it; any exception propagates unhandled.\n\nCALL sqlite3.connect(path) and store as conn\nSET conn.row_factory to sqlite3.Row\nEXECUTE 'PRAGMA foreign_keys = ON' on conn\nCALL migrate(conn)\nRETURN conn"
+  },
+  "kind": "function",
+  "label": "connect",
+  "ought": null,
+  "path": "backend/db/connection.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def connect(path: str=':memory:') -> sqlite3.Connection",
+  "span": [
+    9,
+    15
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0027"
+}

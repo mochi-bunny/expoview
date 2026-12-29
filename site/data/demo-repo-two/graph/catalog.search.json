@@ -1,0 +1,66 @@
+{
+  "edges": [
+    {
+      "dst": "catalog.search:find_products",
+      "kind": "contains",
+      "src": "catalog.search",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.labels",
+      "kind": "imports",
+      "src": "catalog.search",
+      "weight": 1
+    },
+    {
+      "dst": "shipping.labels:make_code",
+      "kind": "calls",
+      "src": "catalog.search:find_products",
+      "weight": 2
+    }
+  ],
+  "nodes": [
+    {
+      "external": false,
+      "has_children": true,
+      "id": "catalog.search",
+      "kind": "module",
+      "label": "search",
+      "parent": "catalog",
+      "path": "catalog/search.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "catalog.search:find_products",
+      "kind": "function",
+      "label": "find_products",
+      "parent": "catalog.search",
+      "path": "catalog/search.py",
+      "state": "created"
+    },
+    {
+      "external": true,
+      "has_children": true,
+      "id": "shipping.labels",
+      "kind": "module",
+      "label": "labels",
+      "parent": "shipping",
+      "path": "shipping/labels.py",
+      "state": "unverified"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "shipping.labels:make_code",
+      "kind": "function",
+      "label": "make_code",
+      "parent": "shipping.labels",
+      "path": "shipping/labels.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_134859",
+  "scope": "catalog.search"
+}

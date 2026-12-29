@@ -1,0 +1,45 @@
+{
+  "acceptance": null,
+  "all_states": [
+    "unverified"
+  ],
+  "content_hash": "sha256:07892b8335fba64b99d73e2d2228cb883cc24bd0a8563525e0b9a24835870198",
+  "coverage": {
+    "acceptance": {
+      "failing": 0,
+      "passing": 0
+    },
+    "developer": {
+      "failing": 0,
+      "passing": 0
+    }
+  },
+  "feedback": [],
+  "id": "backend.db.repository:find_product",
+  "is": {
+    "design_version": "",
+    "model": "claude-code:claude-haiku-5-5",
+    "prompt_version": "is-v6",
+    "ratified_by": [],
+    "text": "Returns the products row whose id matches product_id, or None if no row matches.\n\nFUNCTION find_product(conn, product_id)\n  RUN query \"SELECT * FROM products WHERE id = ?\" with product_id as parameter\n  FETCH first row from result\n  RETURN that row, or None if no row"
+  },
+  "kind": "function",
+  "label": "find_product",
+  "ought": null,
+  "path": "backend/db/repository.py",
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance or developer tests cover this node",
+      "kind": "no_eval_coverage",
+      "test_id": null
+    }
+  ],
+  "signature": "def find_product(conn: sqlite3.Connection, product_id: int) -> sqlite3.Row | None",
+  "span": [
+    6,
+    7
+  ],
+  "state": "unverified",
+  "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0036"
+}

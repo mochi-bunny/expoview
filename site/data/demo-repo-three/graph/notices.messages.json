@@ -1,0 +1,66 @@
+{
+  "edges": [
+    {
+      "dst": "notices.messages",
+      "kind": "imports",
+      "src": "lending.fees",
+      "weight": 1
+    },
+    {
+      "dst": "notices.messages:tidy_title",
+      "kind": "calls",
+      "src": "lending.fees:fee_notice",
+      "weight": 1
+    },
+    {
+      "dst": "notices.messages:tidy_title",
+      "kind": "contains",
+      "src": "notices.messages",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "external": true,
+      "has_children": true,
+      "id": "lending.fees",
+      "kind": "module",
+      "label": "fees",
+      "parent": "lending",
+      "path": "lending/fees.py",
+      "state": "needs_correction"
+    },
+    {
+      "external": true,
+      "has_children": false,
+      "id": "lending.fees:fee_notice",
+      "kind": "function",
+      "label": "fee_notice",
+      "parent": "lending.fees",
+      "path": "lending/fees.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": true,
+      "id": "notices.messages",
+      "kind": "module",
+      "label": "messages",
+      "parent": "notices",
+      "path": "notices/messages.py",
+      "state": "unverified"
+    },
+    {
+      "external": false,
+      "has_children": false,
+      "id": "notices.messages:tidy_title",
+      "kind": "function",
+      "label": "tidy_title",
+      "parent": "notices.messages",
+      "path": "notices/messages.py",
+      "state": "unverified"
+    }
+  ],
+  "run_id": "r_20261229_140439",
+  "scope": "notices.messages"
+}
