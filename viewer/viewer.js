@@ -63,6 +63,7 @@ const state = {
   activeOverlays: [],
   overlayData: new Map(),
   selectedNodeId: null,
+  focus: null, // the item the graph is limited to, or null for the whole project
   zoom: 1,
   cards: new Map(), // node id -> elements of its card in the graph
   columnWidths: new Map(), // package -> width the user dragged it to
@@ -84,7 +85,6 @@ async function fetchJson(relPath) {
   return res.json();
 }
 
-const packageOf = (id) => id.split(":")[0].split(".")[0];
 // The folder a module sits in, or the module itself if it is a folder. Each gets a column. Folders
 // that only hold one other folder, such as src/main/java, share the column of the folder inside.
 function columnsOf(nodes) {
@@ -173,11 +173,11 @@ function makeClickable(el, nodeId, label) {
   el.setAttribute("role", "button");
   el.setAttribute("aria-label", label);
   el.classList.add("clickable");
-  el.onclick = () => selectNode(nodeId);
+  el.onclick = () => openLinked(nodeId);
   el.onkeydown = (ev) => {
     if (ev.key === "Enter" || ev.key === " ") {
       ev.preventDefault();
-      selectNode(nodeId);
+      openLinked(nodeId);
     }
   };
   const title = svgEl("title");
@@ -325,13 +325,208 @@ function setUpInspectorWidth() {
   });
 }
 
-// Builds the cards once per scope. Everything after that only updates them.
+// ---------- One topic: who uses it on the left, its parts in calling order, what it uses on the right
+
+// Groups items into columns so that links run from left to right. Loops are cut where they close.
+function layersOf(ids, links) {
+  const next = new Map(ids.map((id) => [id, []]));
+  for (const { src, dst } of links) if (src !== dst) next.get(src).push(dst);
+  const mark = new Map();
+  const order = [];
+  const forward = [];
+  const visit = (id) => {
+    mark.set(id, "open");
+    for (const to of next.get(id)) {
+      if (mark.get(to) === "open") continue;
+      forward.push([id, to]);
+      if (!mark.has(to)) visit(to);
+    }
+    mark.set(id, "done");
+    order.unshift(id);
+  };
+  const hasCaller = new Set(links.filter((l) => l.src !== l.dst).map((l) => l.dst));
+  for (const id of [...ids].sort((a, b) => hasCaller.has(b) - hasCaller.has(a))) {
+    if (!hasCaller.has(id)) visit(id);
+  }
+  for (const id of ids) if (!mark.has(id)) visit(id);
+  const depth = new Map(ids.map((id) => [id, 0]));
+  for (const id of order) {
+    for (const [from, to] of forward) {
+      if (from === id) depth.set(to, Math.min(4, Math.max(depth.get(to), depth.get(id) + 1)));
+    }
+  }
+  const layers = [];
+  for (const id of ids) (layers[depth.get(id)] ??= []).push(id);
+  return layers.filter(Boolean);
+}
+
+// Splits columns that would run off the screen, while there is room for more columns.
+function splitTall(layers, heightOf) {
+  const total = (list) => list.reduce((sum, id) => sum + heightOf(id), 0);
+  const stage = document.querySelector(".graph-stage");
+  for (let limit = Math.max(360, stage.clientHeight - 90); ; limit *= 1.25) {
+    const out = [];
+    for (const layer of layers) {
+      let column = [];
+      for (const id of layer) {
+        if (column.length && total(column) + heightOf(id) > limit) {
+          out.push(column);
+          column = [];
+        }
+        column.push(id);
+      }
+      out.push(column);
+    }
+    if (out.length <= Math.max(3, layers.length)) return out;
+  }
+}
+
+function groupCard(node, parts) {
+  const card = makeCard(node, "module");
+  if (parts.length) {
+    const list = document.createElement("div");
+    list.className = "parts";
+    list.append(...parts.map((n) => makeCard(n, "part")));
+    card.append(list);
+  }
+  return card;
+}
+
+function buildFocus(host, scope) {
+  const all = state.rootNodes;
+  const edges = visibleEdges(state.graph);
+  const inside = [...all.values()].filter((n) => isInside(n.id, scope)).sort(byId);
+  const files = inside.filter((n) => n.kind === "module");
+  const isFolder = files.some((n) => n.id !== scope);
+  const columnOf = columnsOf(files);
+  const folders = isFolder ? [...new Set(columnOf.values())] : [];
+  const columns = [];
+
+  // What each column is made of: folders, files, or the classes and functions of one file.
+  const units = new Map(); // id -> the nodes it shows
+  if (isFolder) {
+    for (const n of files) {
+      if (files.some((f) => f.parent === n.id)) continue; // a folder is a column, not a card
+      units.set(n.id, inside.filter((p) => p.kind !== "module" && moduleOf(p.id) === n.id));
+    }
+  } else {
+    const parts = inside.filter((n) => n.kind !== "module");
+    for (const n of parts) {
+      if (parts.some((p) => p.id !== n.id && isInside(n.id, p.id))) continue; // sits in its class
+      units.set(n.id, parts.filter((p) => p.id !== n.id && isInside(p.id, n.id)));
+    }
+    // The file itself, when it has nothing in it or links that belong to no single function.
+    const own = edges.some((e) => e.src === scope || e.dst === scope);
+    if (files.length && (own || !units.size)) units.set(scope, []);
+  }
+  const unitOf = new Map();
+  for (const [id, parts] of units) for (const n of [{ id }, ...parts]) unitOf.set(n.id, id);
+  const links = edges
+    .map((e) => ({ src: unitOf.get(e.src), dst: unitOf.get(e.dst) }))
+    .filter((l) => l.src && l.dst);
+  const makeUnit = (id) => {
+    if (isFolder || units.get(id).length) return groupCard(all.get(id), units.get(id));
+    const n = all.get(id);
+    return makeCard(id === scope && n.kind === "module" ? { ...n, label: `${n.label} (whole file)` } : n, "part");
+  };
+  const heightOf = (id) => (isFolder || units.get(id).length ? 62 : 48) + units.get(id).length * 42;
+
+  const ids = [...units.keys()];
+  if (folders.length > 1) {
+    const folderOf = (id) => columnOf.get(id);
+    const used = folders.filter((f) => ids.some((id) => folderOf(id) === f));
+    const between = links.map((l) => ({ src: folderOf(l.src), dst: folderOf(l.dst) }));
+    const linked = (f) => between.some((l) => l.src !== l.dst && (l.src === f || l.dst === f));
+    const order = layersOf(used, between).flat();
+    for (const folder of [...order.filter(linked), ...order.filter((f) => !linked(f))]) {
+      const cards = ids.filter((id) => folderOf(id) === folder).map(makeUnit);
+      if (all.has(folder)) cards.unshift(makeCard(all.get(folder), "package"));
+      columns.push({ key: folder, cards });
+    }
+  } else {
+    splitTall(layersOf(ids, links), heightOf).forEach((column, i) =>
+      columns.push({ key: `${scope}#${i}`, cards: column.map(makeUnit) })
+    );
+  }
+
+  // Code outside the topic: only the functions it is linked to, grouped by file.
+  const outside = new Map(); // file -> { parts, balance }
+  for (const e of edges) {
+    const other = unitOf.has(e.src) ? e.dst : unitOf.has(e.dst) ? e.src : null;
+    if (!other || isInside(other, scope) || !all.has(other)) continue;
+    const file = outside.get(moduleOf(other)) ?? { parts: new Set(), balance: 0 };
+    if (other !== moduleOf(other)) file.parts.add(other);
+    file.balance += other === e.src ? 1 : -1;
+    outside.set(moduleOf(other), file);
+  }
+  const outsideColumn = (title, wanted) => {
+    const cards = [...outside]
+      .filter(([, file]) => wanted(file.balance))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, file]) => {
+        const card = groupCard(all.get(id), [...file.parts].sort().map((p) => all.get(p)));
+        card.classList.add("outside");
+        return card;
+      });
+    if (!cards.length) return null;
+    const caption = document.createElement("div");
+    caption.className = "column-title";
+    caption.textContent = title;
+    return { key: `${scope}#${title}`, cards: [caption, ...cards] };
+  };
+  const users = outsideColumn("Used by", (balance) => balance > 0);
+  const used = outsideColumn("Uses", (balance) => balance <= 0);
+  for (const { key, cards } of [users, ...columns, used].filter(Boolean)) {
+    const column = document.createElement("div");
+    column.className = "column";
+    column.append(...cards, columnResizer(column, key));
+    host.append(column);
+  }
+}
+
+function renderTrail() {
+  const trail = document.getElementById("graph-trail");
+  const path = [];
+  for (let n = state.rootNodes.get(state.focus); n; n = state.rootNodes.get(n.parent)) path.unshift(n);
+  trail.innerHTML = "";
+  for (const n of [null, ...path]) {
+    if (n) trail.append(Object.assign(document.createElement("span"), { textContent: "›" }));
+    const step = document.createElement("button");
+    step.type = "button";
+    step.className = "link";
+    step.textContent = n ? n.label : "Whole project";
+    if ((n?.id ?? null) === state.focus) step.setAttribute("aria-current", "true");
+    step.onclick = () => (n ? showTopic(n.id) : showTopic(null));
+    trail.append(step);
+  }
+}
+
+// Limits the graph to one item, or shows the whole project again.
+async function showTopic(id) {
+  state.focus = id;
+  state.zoom = 1;
+  showGraph();
+  if (!id) return applyZoom();
+  fitWidth();
+  if (state.rootNodes.get(id).kind === "function") await toggleCard(id);
+  else await selectNode(id);
+}
+
+// Links in the side panel can point to something the graph is not showing.
+function openLinked(id) {
+  return state.cards.has(id) ? selectNode(id) : showTopic(id);
+}
+
+// Builds the cards once per topic. Everything after that only updates them.
 function buildGraph() {
   const host = document.getElementById("graph-columns");
   host.innerHTML = "";
+  host.classList.toggle("topic", Boolean(state.focus));
   state.cards = new Map();
+  renderTrail();
+  if (state.focus) return buildFocus(host, state.focus);
   const nodes = [...state.graph.nodes].sort(byId);
-  const columnOf = (state.columnOf = columnsOf(nodes));
+  const columnOf = columnsOf(nodes);
   for (const pkg of [...new Set(columnOf.values())]) {
     const column = document.createElement("div");
     column.className = "column";
@@ -387,6 +582,10 @@ function renderGraph() {
 
 function drawEdges() {
   const svg = document.getElementById("graph-edges");
+  const back = document.getElementById("graph-edges-back"); // behind the cards
+  back.innerHTML = "";
+  back.append(arrowDefs("back"));
+  const columns = [...document.getElementById("graph-columns").children];
   const origin = document.getElementById("graph-canvas").getBoundingClientRect();
   svg.innerHTML = "";
   svg.append(arrowDefs("arrow"));
@@ -394,16 +593,22 @@ function drawEdges() {
     const card = state.cards.get(id);
     if (!card) return null;
     const h = card.head.getBoundingClientRect();
+    const frame = (card.root.closest(".module") ?? card.head).getBoundingClientRect();
     return {
+      frame: {
+        left: (frame.left - origin.left) / state.zoom,
+        right: (frame.right - origin.left) / state.zoom,
+      },
       left: (h.left - origin.left) / state.zoom,
       right: (h.right - origin.left) / state.zoom,
       y: (h.top - origin.top + h.height / 2) / state.zoom,
-      col: state.columnOf.get(moduleOf(id)),
+      col: columns.indexOf(card.root.closest(".column")),
     };
   };
   const cycles = new Set(overlayEdges("cycles").map((e) => `${e.src}->${e.dst}`));
   const layers = new Set(overlayEdges("layers").map((e) => `${e.src}->${e.dst}`));
-  const sel = state.selectedNodeId;
+  // Selecting the whole topic would highlight every line, which highlights nothing.
+  const sel = state.selectedNodeId === state.focus ? null : state.selectedNodeId;
   const touchesSelection = (e) => sel && (isInside(e.src, sel) || isInside(e.dst, sel));
   const edges = visibleEdges(state.graph, new Set([...cycles, ...layers]));
   const anySelected = edges.some(touchesSelection);
@@ -411,15 +616,22 @@ function drawEdges() {
     const a = box(e.src);
     const b = box(e.dst);
     if (!a || !b) continue;
+    if (state.focus && !isInside(e.src, state.focus) && !isInside(e.dst, state.focus)) continue;
     const key = `${e.src}->${e.dst}`;
-    const alert = cycles.has(key) || layers.has(key);
+    // These findings are about whole files. Mark the calls when a file has no card of its own.
+    const files = `${moduleOf(e.src)}->${moduleOf(e.dst)}`;
+    const noCard = !state.cards.has(moduleOf(e.src)) || !state.cards.has(moduleOf(e.dst));
+    const found = (set) => set.has(key) || (noCard && set.has(files));
+    const alert = found(cycles) || found(layers);
     const kind = alert ? "alert" : touchesSelection(e) ? "focus" : "base";
-    svg.append(
+    // A line that passes other columns goes behind their cards, from the outer edge of its own.
+    const passes = Math.abs(a.col - b.col) > 1;
+    (passes ? back : svg).append(
       svgEl("path", {
-        d: edgePath(a, b),
+        d: passes ? edgePath({ ...a, ...a.frame }, { ...b, ...b.frame }) : edgePath(a, b),
         class: `edge ${kind}${kind === "base" && anySelected ? " dim" : ""}`,
-        "stroke-dasharray": layers.has(key) ? "6 4" : e.kind === "imports" ? "3 3" : "none",
-        "marker-end": `url(#arrow-${kind})`,
+        "stroke-dasharray": found(layers) ? "6 4" : e.kind === "imports" ? "3 3" : "none",
+        "marker-end": `url(#${passes ? "back" : "arrow"}-${kind})`,
       })
     );
   }
@@ -490,6 +702,15 @@ function zoomToFit() {
       (stage.clientHeight - pad) / canvas.offsetHeight
     )
   );
+  stage.scrollTo(0, 0);
+}
+
+// Shrinks a wide graph a little, but never so far that the text is hard to read.
+function fitWidth() {
+  const stage = document.querySelector(".graph-stage");
+  const canvas = document.getElementById("graph-canvas");
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft) * 2;
+  zoomTo(Math.min(1, Math.max(0.75, (stage.clientWidth - pad) / canvas.offsetWidth)));
   stage.scrollTo(0, 0);
 }
 
@@ -588,7 +809,7 @@ async function toggleCard(nodeId) {
 function renderOutline() {
   const list = document.getElementById("outline-list");
   list.innerHTML = "";
-  for (const n of state.graph.nodes.filter((x) => !x.external).sort(byId)) {
+  for (const n of [...state.rootNodes.values()].sort(byId)) {
     const depth = n.id.split(/[.:]/).length - 1;
     const item = document.createElement("button");
     item.type = "button";
@@ -602,10 +823,7 @@ function renderOutline() {
     badge.className = `badge ${n.state}`;
     badge.textContent = BADGES[n.state] || "?";
     item.append(label, badge);
-    item.onclick = () => {
-      selectNode(n.id);
-      state.cards.get(n.id)?.head.scrollIntoView({ block: "nearest" });
-    };
+    item.onclick = () => showTopic(n.id);
     list.append(item);
   }
 }
@@ -922,9 +1140,7 @@ function bindReview(host, detail) {
 }
 
 async function reloadAfterReview(nodeId) {
-  await loadRun();
-  const scope = document.getElementById("scope-select").value;
-  state.graph = await fetchJson(`graph/${safeFilename(scope)}.json`);
+  state.graph = (await loadRun()).root;
   const detail = await selectNode(nodeId); // same cards, so open ones stay open
   if (detail && isOpen(nodeId)) fillCard(detail);
 }
@@ -1075,7 +1291,7 @@ async function selectNode(nodeId) {
     ${traces ? `<details class="card"><summary>AI call details</summary>${traces}</details>` : ""}
   `;
   document.querySelector(".inspector-pane").scrollTop = 0;
-  for (const b of pane.querySelectorAll("[data-node]")) b.onclick = () => selectNode(b.dataset.node);
+  for (const b of pane.querySelectorAll("[data-node]")) b.onclick = () => openLinked(b.dataset.node);
   if (review) bindReview(document.getElementById("review-card"), detail);
   if (scopeGraph) {
     const card = document.getElementById("connections-card");
@@ -1084,8 +1300,7 @@ async function selectNode(nodeId) {
   return detail;
 }
 
-function showGraph(graph) {
-  state.graph = graph;
+function showGraph() {
   buildGraph();
   document.getElementById("collapse-all").hidden = true;
   renderOutline();
@@ -1148,15 +1363,6 @@ async function init() {
     `Run <code>${escapeHtml(run.run_id)}</code> · commit <code>${escapeHtml(run.commit_sha)}</code>` +
     ` · design <code>${escapeHtml(run.design_version)}</code> · ${escapeHtml(run.started_at)}${runLink}`;
 
-  const scopeSel = document.getElementById("scope-select");
-  for (const s of [...new Set(root.nodes.map((n) => packageOf(n.id)))].sort()) {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    scopeSel.append(opt);
-  }
-  scopeSel.onchange = async () => showGraph(await fetchJson(`graph/${safeFilename(scopeSel.value)}.json`));
-
   document.getElementById("collapse-all").onclick = () =>
     [...state.cards.keys()].filter(isOpen).forEach((id) => setOpen(id, false));
   setUpZoom();
@@ -1166,7 +1372,8 @@ async function init() {
   new ResizeObserver(redraw).observe(document.getElementById("graph-columns"));
 
   renderOverlayToggles();
-  showGraph(root);
+  state.graph = root;
+  showGraph();
   // Open on the first function that needs attention.
   const first = root.nodes
     .filter((n) => n.kind === "function")

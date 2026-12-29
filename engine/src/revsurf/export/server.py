@@ -7,7 +7,6 @@ without permission, and the Host check stops DNS rebinding.
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -27,6 +26,7 @@ from revsurf.pipeline import (
     refresh_review_states,
 )
 from revsurf.store.db import ReviewDatabase
+from revsurf.store.repo_files import git_user_name
 
 VIEWER_DIR = Path(__file__).resolve().parents[4] / "viewer"
 WRITE_HEADER = "x-review-surface"
@@ -47,27 +47,11 @@ class CommentBody(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
 
-def default_reviewer(repo_root: Path) -> str:
-    """Use the reviewer's git name, the same one their commits carry."""
-    try:
-        proc = subprocess.run(
-            ["git", "config", "user.name"],
-            cwd=repo_root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=5,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return "human"
-    return proc.stdout.strip() or "human"
-
-
 def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
     """Create the app that serves the viewer and saves feedback into .review/."""
     config = EngineConfig(repo_root=repo_root)
     data_dir = config.cache_dir / "api_export"
-    author = reviewer or default_reviewer(repo_root)
+    author = reviewer or git_user_name(repo_root)
     lock = Lock()
     app = FastAPI(title="The Review Surface API", version="0.1.0")
     export_static_site_data(config, data_dir)

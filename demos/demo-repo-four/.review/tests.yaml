@@ -1,0 +1,2 @@
+acceptance: node --test {file}
+developer: node --test {file}

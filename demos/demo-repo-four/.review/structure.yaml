@@ -1,0 +1,22 @@
+version: "v1"
+owners:
+  frontend: "web-team"
+  backend: "platform-team"
+  worker: "messaging-team"
+  ops: "platform-team"
+writable_paths:
+  frontend: ["frontend"]
+  backend: ["backend"]
+  worker: ["worker"]
+  ops: ["ops"]
+forbidden_imports:
+  - from: "backend.services"
+    to: "backend.api"
+    clause_id: "S-LAYER-01"
+    reason: "Business rules must not depend on the web layer"
+  - from: "backend.db"
+    to: "backend.services"
+    clause_id: "S-LAYER-02"
+    reason: "Database code must not depend on business rules"
+prohibited_dirs:
+  - "misc"

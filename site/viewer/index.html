@@ -14,12 +14,6 @@
       <span id="run-meta" class="meta">Loading run…</span>
     </div>
     <div class="toolbar-actions">
-      <label class="scope-label">
-        View
-        <select id="scope-select">
-          <option value="root">Whole project</option>
-        </select>
-      </label>
       <a class="help-link" id="help-link" href="./help.html" target="_blank" rel="noopener">? How it works</a>
       <button id="theme-toggle" type="button">Light / Dark</button>
     </div>
@@ -33,8 +27,8 @@
 
     <section class="graph-pane">
       <div class="overlay-bar">
-        <span class="overlay-title">Show (up to 2)</span>
-        <div id="overlay-toggles" class="overlay-toggles"></div>
+        <nav id="graph-trail" aria-label="Shown in the graph"></nav>
+        <div class="overlay-toggles"><span class="overlay-title">Show (up to 2)</span><div id="overlay-toggles"></div></div>
         <button type="button" id="collapse-all" hidden>Close all cards</button>
         <div class="zoom-controls" role="group" aria-label="Zoom">
           <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
@@ -46,6 +40,7 @@
       <div class="graph-stage">
         <div id="graph-sizer">
           <div id="graph-canvas">
+            <svg id="graph-edges-back" aria-hidden="true"></svg>
             <div id="graph-columns"></div>
             <svg id="graph-edges" aria-hidden="true"></svg>
           </div>

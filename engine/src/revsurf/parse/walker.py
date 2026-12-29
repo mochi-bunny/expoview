@@ -175,22 +175,30 @@ class PythonAstParser:
             for sub in ast.walk(func_node):
                 if not isinstance(sub, ast.Call):
                     continue
-                target_id: str | None = None
+                # Names are only guesses here; links to unknown ids are dropped later.
+                targets: list[str] = []
                 func = sub.func
                 if isinstance(func, ast.Name):
                     if func.id in local_defs:
-                        target_id = local_defs[func.id]
+                        targets = [local_defs[func.id]]
                     elif func.id in import_aliases:
-                        target_id = import_aliases[func.id]
+                        targets = [import_aliases[func.id]]
                 elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
                     root = func.value.id
                     if root in import_aliases:
                         base_target = import_aliases[root]
-                        if ":" not in base_target:
-                            target_id = f"{base_target}:{func.attr}"
-                if target_id and target_id != owner_id:
-                    key = (owner_id, target_id)
-                    call_weights[key] = call_weights.get(key, 0) + 1
+                        if ":" in base_target:
+                            # `from shop import stock`: stock is a file, or a class in shop.
+                            as_file = base_target.replace(":", ".")
+                            targets = [f"{as_file}:{func.attr}", f"{base_target}.{func.attr}"]
+                        else:
+                            targets = [f"{base_target}:{func.attr}"]
+                    elif root == "self" and "." in owner_id.split(":")[1]:
+                        targets = [f"{owner_id.rsplit('.', 1)[0]}.{func.attr}"]
+                for target_id in targets:
+                    if target_id != owner_id:
+                        key = (owner_id, target_id)
+                        call_weights[key] = call_weights.get(key, 0) + 1
 
         for stmt in tree.body:
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
