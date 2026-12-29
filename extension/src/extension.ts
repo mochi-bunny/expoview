@@ -61,7 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.window.showInformationMessage(`Downloading ${name}. This happens only once.`);
       },
     };
-    return runRevsurfCli(files, workspaceRoot, args, output, needs, keys, cancel);
+    return runRevsurfCli(files, workspaceRoot, args, output, needs, keys, cancel, (line) => reportLine?.(line));
   };
 
   const exportAndReload = async (): Promise<void> => {
@@ -84,6 +84,8 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   let busy = false;
+  // Shows the engine's latest progress line in the running task's notification.
+  let reportLine: ((line: string) => void) | undefined;
   /** Run one engine task at a time in a trusted workspace. Throws if it cannot run or fails. */
   const task = async (
     title: string,
@@ -101,8 +103,12 @@ export function activate(context: vscode.ExtensionContext): void {
     try {
       const location = vscode.ProgressLocation.Notification;
       const options = { location, title: `Review Surface: ${title}`, cancellable };
-      await vscode.window.withProgress(options, (_, cancel) => work(cancel));
+      await vscode.window.withProgress(options, (progress, cancel) => {
+        reportLine = (line) => progress.report({ message: line });
+        return work(cancel);
+      });
     } finally {
+      reportLine = undefined;
       busy = false;
     }
   };
