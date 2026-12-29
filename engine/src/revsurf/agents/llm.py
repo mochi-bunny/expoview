@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -258,6 +259,15 @@ class ClaudeCodeLLMClient:
 _RETRY_STATUSES = (429, 500, 502, 503, 504)
 _MAX_ATTEMPTS = 6
 
+# Told when a call waits to try again, so a long wait is not mistaken for a hang.
+_wait_reporter: Callable[[str], None] | None = None
+
+
+def report_waits(reporter: Callable[[str], None] | None) -> None:
+    """Report retries and their waits through `reporter`, or stop reporting with None."""
+    global _wait_reporter
+    _wait_reporter = reporter
+
 
 def _post_with_retries(
     service: str, client: Any, url: str, headers: dict[str, str], body: dict[str, Any]
@@ -289,6 +299,12 @@ def _post_with_retries(
                 if match:
                     delay = min(float(match.group(1)) + 1.0, 65.0)
         if attempt < _MAX_ATTEMPTS:
+            if _wait_reporter is not None:
+                reason = "rate limit" if " 429" in failure else failure.split(":")[0]
+                _wait_reporter(
+                    f"  waiting {delay:.0f}s for {service} ({reason}), "
+                    f"try {attempt + 1} of {_MAX_ATTEMPTS}"
+                )
             time.sleep(delay)
     raise LLMError(f"{failure} (gave up after {_MAX_ATTEMPTS} attempts)")
 

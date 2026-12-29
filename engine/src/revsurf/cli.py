@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from revsurf.agents.design import slug
-from revsurf.agents.llm import LLMError
+from revsurf.agents.llm import LLMError, report_waits
 from revsurf.config import PROVIDER_HELP, PROVIDERS, EngineConfig
 from revsurf.export.markdown import write_folder_summaries
 from revsurf.export.static import export_static_site_data
@@ -145,6 +145,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+    # Every command that calls an AI says when it waits out a rate limit, on stderr.
+    report_waits(lambda line: print(line, file=sys.stderr, flush=True))
     try:
         return _run(args)
     except (LLMError, UnsupportedLanguageError, LanguagePackMissingError) as exc:
@@ -280,6 +282,7 @@ def _run(args: argparse.Namespace) -> int:
                 cfg,
                 run_ai_summaries=not args.no_ai,
                 run_tests=not args.no_tests,
+                progress=lambda line: print(line, file=sys.stderr, flush=True),
             )
         except (NothingToAnalyseError, OutsideProjectError, LanguagePackMissingError) as exc:
             print(f"error: {exc}", file=sys.stderr)

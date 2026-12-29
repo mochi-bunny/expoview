@@ -184,8 +184,12 @@ def analyse_repository(
     config: EngineConfig,
     run_ai_summaries: bool = True,
     run_tests: bool = True,
+    progress: Callable[[str], None] = lambda _: None,
 ) -> AnalysisSummary:
-    """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state."""
+    """Run full AST parse, metrics, tests, structure/reuse checks, blind summaries, and state.
+
+    `progress` is told what is happening, one short line at a time.
+    """
     # Built first so a missing key or login fails before anything is written.
     llm = make_llm_client(config.provider, config.offline) if run_ai_summaries else None
     started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -203,6 +207,8 @@ def analyse_repository(
             "packages, and data or markup files such as JSON and HTML are not analysed."
         )
     graph = build_graph(parsed.nodes, parsed.edges)
+    files_read = sum(n.kind == "module" and not n.is_folder for n in parsed.nodes)
+    progress(f"Read the code: {files_read} files, {len(parsed.nodes)} items")
 
     ought_entries = load_ought_entries(config.ought_dir)
     acceptance = load_acceptance(config.acceptance_path)
@@ -220,8 +226,14 @@ def analyse_repository(
     )
 
     commands = load_test_commands(config.review_dir / "tests.yaml")
+    if run_tests:
+        progress("Running the project's tests")
     test_result = discover_and_run_tests(config.repo_root, commands) if run_tests else None
     coverage_items = test_result.coverage_items if test_result else []
+    if test_result:
+        failed = sum(not c.passed for c in coverage_items)
+        progress(f"  {len(coverage_items) - failed} passed, {failed} failed")
+    progress("Checking structure, layers, cycles and duplicates")
 
     cycles = [c for c in detect_cycles(whole) if c.src in graph.nodes or c.dst in graph.nodes]
     layer_violations, layer_reasons = check_structure(config.repo_root, whole, structure_map)
@@ -335,12 +347,22 @@ def analyse_repository(
                 )
 
             workers = 1 if config.offline else config.summary_workers
+            reused = len(is_summaries)
+            if pending:
+                progress(
+                    f"Blind summary agent: {len(pending)} to write"
+                    + (f", {reused} unchanged and reused" if reused else "")
+                )
+            elif reused:
+                progress(f"Blind summary agent: nothing changed, {reused} summaries reused")
+            report = _counter(progress, "  summaries", len(pending))
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for summary, ar in pool.map(summarize, pending):
                     is_summaries[summary.node_id] = summary
                     agent_runs.append(ar)
                     # Saved one by one, so stopping or an error does not lose paid-for summaries.
                     db.save_summaries([summary])
+                    report()
 
             # The design enters only here, after every summary is written. A verdict is reused
             # until the summary, the design, the prompt or the model changes.
@@ -376,10 +398,14 @@ def analyse_repository(
                     llm=llm,
                 )
 
+            if unchecked:
+                progress(f"Drift check agent: comparing {len(unchecked)} summaries with designs")
+            report = _counter(progress, "  compared", len(unchecked))
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for (nid, key), (verdict, ar) in zip(
                     unchecked, pool.map(compare, unchecked), strict=True
                 ):
+                    report()
                     verdicts[nid] = (verdict.diverges, verdict.detail)
                     db.save_drift_check(nid, key, verdict.diverges, verdict.detail)
                     agent_runs.append(ar)
@@ -396,6 +422,7 @@ def analyse_repository(
             for ar in agent_runs:
                 db.save_agent_run(ar)
 
+        progress("Working out review states and saving the results")
         states = compute_review_states(
             run_id=run_id,
             graph=graph,
@@ -512,6 +539,20 @@ def ensure_analysis_is_current(config: EngineConfig) -> None:
         analysed = {n.node_id: n.content_hash for n in db.get_graph("root")[0]}
     if analysed != {n.node_id: n.content_hash for n in parsed.nodes}:
         raise ReviewConflictError("The code changed since the last analysis. Run analyse again.")
+
+
+def _counter(progress: Callable[[str], None], label: str, total: int) -> Callable[[], None]:
+    """Report "label: done of total" about ten times over a long job, and always at the end."""
+    done = 0
+    step = max(1, total // 10)
+
+    def tick() -> None:
+        nonlocal done
+        done += 1
+        if done == total or done % step == 0:
+            progress(f"{label}: {done} of {total}")
+
+    return tick
 
 
 @dataclass(frozen=True)

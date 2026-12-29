@@ -55,7 +55,8 @@ export async function runRevsurfCli(
   output: vscode.OutputChannel,
   needs: Needs,
   keys: Record<string, string> = {},
-  cancel?: vscode.CancellationToken
+  cancel?: vscode.CancellationToken,
+  onLine?: (line: string) => void
 ): Promise<string> {
   const engine = await findEngine(files, "ANTHROPIC_API_KEY" in keys, needs);
   if (cancel?.isCancellationRequested) throw new vscode.CancellationError();
@@ -69,8 +70,8 @@ export async function runRevsurfCli(
     };
     const child = execFile(engine.command, [...engine.args, ...args], options, (err, stdout, stderr) => {
       stopListening?.dispose();
+      if (partial) output.appendLine(partial); // a last line without a newline
       if (stdout) output.appendLine(stdout);
-      if (stderr) output.appendLine(stderr);
       if (cancel?.isCancellationRequested) return reject(new vscode.CancellationError());
       if (!err) return resolve(stdout);
       if (err.code === "ENOENT" || err.code === "EACCES") {
@@ -81,6 +82,16 @@ export async function runRevsurfCli(
       const known = stderr.split(/\r?\n/).find((line) => line.startsWith("error: "));
       const message = known?.slice("error: ".length) ?? "The engine failed. See the log.";
       reject(new UserError(message, "failed"));
+    });
+    // The engine reports what it is doing on stderr, one line at a time. Show each as it comes.
+    let partial = "";
+    child.stderr?.on("data", (chunk: Buffer | string) => {
+      const lines = (partial + chunk.toString()).split(/\r?\n/);
+      partial = lines.pop() ?? "";
+      for (const line of lines) {
+        output.appendLine(line);
+        if (line.trim()) onLine?.(line.trim());
+      }
     });
     // SIGINT lets the engine stop its own work first.
     const stopListening = cancel?.onCancellationRequested(() => child.kill("SIGINT"));
