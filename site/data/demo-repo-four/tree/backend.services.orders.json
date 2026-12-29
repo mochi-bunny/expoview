@@ -6,6 +6,7 @@
       "id": "backend.services.orders:cancel_order",
       "kind": "function",
       "label": "cancel_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "backend.services.orders:mark_refunded",
       "kind": "function",
       "label": "mark_refunded",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "backend.services.orders:place_order",
       "kind": "function",
       "label": "place_order",
+      "layer": "Logic",
       "parent": "backend.services.orders",
       "path": "backend/services/orders.py",
       "state": "unverified"

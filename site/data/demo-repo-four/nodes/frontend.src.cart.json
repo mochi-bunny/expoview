@@ -2,7 +2,8 @@
   "acceptance": null,
   "all_states": [
     "needs_correction",
-    "unverified"
+    "unverified",
+    "created"
   ],
   "content_hash": "sha256:f8d459bfa66a31a3026274064817005b544bcd3c1440a83181e81db7966bec01",
   "coverage": {

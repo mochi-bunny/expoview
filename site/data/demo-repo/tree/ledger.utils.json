@@ -6,6 +6,7 @@
       "id": "ledger.utils:round_money",
       "kind": "function",
       "label": "round_money",
+      "layer": "Logic",
       "parent": "ledger.utils",
       "path": "ledger/utils.py",
       "state": "unverified"

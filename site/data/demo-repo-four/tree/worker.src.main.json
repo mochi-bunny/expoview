@@ -6,6 +6,7 @@
       "id": "worker.src.main:runDueJobs",
       "kind": "function",
       "label": "runDueJobs",
+      "layer": "Background jobs",
       "parent": "worker.src.main",
       "path": "worker/src/main.ts",
       "state": "unverified"

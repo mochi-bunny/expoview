@@ -6,6 +6,7 @@
       "id": "cart.basket",
       "kind": "module",
       "label": "basket",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "cart.discounts",
       "kind": "module",
       "label": "discounts",
+      "layer": "Logic",
       "parent": "cart",
       "path": "cart/discounts.py",
       "state": "needs_correction"

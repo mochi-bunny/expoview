@@ -6,6 +6,7 @@
       "id": "backend.api.server:ShopHandler",
       "kind": "class",
       "label": "ShopHandler",
+      "layer": "API",
       "parent": "backend.api.server",
       "path": "backend/api/server.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.api.server:main",
       "kind": "function",
       "label": "main",
+      "layer": "API",
       "parent": "backend.api.server",
       "path": "backend/api/server.py",
       "state": "unverified"

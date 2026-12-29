@@ -6,6 +6,7 @@
       "id": "worker.src.queue:nextJob",
       "kind": "function",
       "label": "nextJob",
+      "layer": "Background jobs",
       "parent": "worker.src.queue",
       "path": "worker/src/queue.ts",
       "state": "created"

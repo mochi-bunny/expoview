@@ -6,6 +6,7 @@
       "id": "billing.charge",
       "kind": "module",
       "label": "charge",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/charge.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "billing.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/fees.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "billing.helpers",
       "kind": "module",
       "label": "helpers",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/helpers.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "billing.retry",
       "kind": "module",
       "label": "retry",
+      "layer": "Logic",
       "parent": "billing",
       "path": "billing/retry.py",
       "state": "needs_correction"

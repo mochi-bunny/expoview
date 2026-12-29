@@ -6,6 +6,7 @@
       "id": "worker.src.retry:sendWithRetry",
       "kind": "function",
       "label": "sendWithRetry",
+      "layer": "Background jobs",
       "parent": "worker.src.retry",
       "path": "worker/src/retry.ts",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "worker.src.retry:sleep",
       "kind": "function",
       "label": "sleep",
+      "layer": "Background jobs",
       "parent": "worker.src.retry",
       "path": "worker/src/retry.ts",
       "state": "unverified"

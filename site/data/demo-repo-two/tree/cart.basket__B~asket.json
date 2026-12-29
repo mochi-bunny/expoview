@@ -6,6 +6,7 @@
       "id": "cart.basket:Basket.__init__",
       "kind": "function",
       "label": "__init__",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "cart.basket:Basket.add",
       "kind": "function",
       "label": "add",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "cart.basket:Basket.quantities",
       "kind": "function",
       "label": "quantities",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "cart.basket:Basket.subtotal",
       "kind": "function",
       "label": "subtotal",
+      "layer": "Logic",
       "parent": "cart.basket:Basket",
       "path": "cart/basket.py",
       "state": "created"

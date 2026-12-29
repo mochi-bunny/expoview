@@ -6,6 +6,7 @@
       "id": "notices.messages:tidy_title",
       "kind": "function",
       "label": "tidy_title",
+      "layer": "Logic",
       "parent": "notices.messages",
       "path": "notices/messages.py",
       "state": "unverified"

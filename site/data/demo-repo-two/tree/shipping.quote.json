@@ -6,6 +6,7 @@
       "id": "shipping.quote:delivery_date",
       "kind": "function",
       "label": "delivery_date",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "created"
@@ -16,6 +17,7 @@
       "id": "shipping.quote:dispatch_note",
       "kind": "function",
       "label": "dispatch_note",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "shipping.quote:shipping_cost",
       "kind": "function",
       "label": "shipping_cost",
+      "layer": "Logic",
       "parent": "shipping.quote",
       "path": "shipping/quote.py",
       "state": "needs_correction"

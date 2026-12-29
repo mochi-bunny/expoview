@@ -7,8 +7,7 @@
   "run_id": "r_20261229_134742",
   "started_at": "2026-12-29T13:47:42Z",
   "state_counts": {
-    "accepted": 3,
-    "created": 3,
+    "created": 6,
     "needs_correction": 27,
     "unverified": 66
   },

@@ -149,7 +149,7 @@
       "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/queue.ts",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,

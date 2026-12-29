@@ -6,6 +6,7 @@
       "id": "frontend.src.api",
       "kind": "module",
       "label": "api.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/api.js",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "frontend.src.app",
       "kind": "module",
       "label": "app.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/app.js",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "frontend.src.cart",
       "kind": "module",
       "label": "cart.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/cart.js",
       "state": "needs_correction"
@@ -36,6 +39,7 @@
       "id": "frontend.src.format",
       "kind": "module",
       "label": "format.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/format.js",
       "state": "unverified"
@@ -46,6 +50,7 @@
       "id": "frontend.src.validation",
       "kind": "module",
       "label": "validation.js",
+      "layer": "Front end",
       "parent": "frontend.src",
       "path": "frontend/src/validation.js",
       "state": "needs_correction"

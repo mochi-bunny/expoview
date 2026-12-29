@@ -1351,7 +1351,7 @@
       "layer": "",
       "parent": "backend.db",
       "path": "backend/db/migrations",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,
@@ -1362,7 +1362,7 @@
       "layer": "Data",
       "parent": "backend.db.migrations",
       "path": "backend/db/migrations/001_init.sql",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,
@@ -2077,7 +2077,7 @@
       "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/queue.ts",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,

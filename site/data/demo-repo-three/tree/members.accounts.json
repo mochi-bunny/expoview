@@ -6,6 +6,7 @@
       "id": "members.accounts:Member",
       "kind": "class",
       "label": "Member",
+      "layer": "Logic",
       "parent": "members.accounts",
       "path": "members/accounts.py",
       "state": "needs_correction"

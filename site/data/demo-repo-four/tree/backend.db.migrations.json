@@ -6,9 +6,10 @@
       "id": "backend.db.migrations.001_init",
       "kind": "module",
       "label": "001_init.sql",
+      "layer": "Data",
       "parent": "backend.db.migrations",
       "path": "backend/db/migrations/001_init.sql",
-      "state": "accepted"
+      "state": "created"
     }
   ],
   "root": "backend.db.migrations",

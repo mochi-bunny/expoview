@@ -6,6 +6,7 @@
       "id": "lending.fees",
       "kind": "module",
       "label": "fees",
+      "layer": "Logic",
       "parent": "lending",
       "path": "lending/fees.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "lending.loans",
       "kind": "module",
       "label": "loans",
+      "layer": "Logic",
       "parent": "lending",
       "path": "lending/loans.py",
       "state": "needs_correction"

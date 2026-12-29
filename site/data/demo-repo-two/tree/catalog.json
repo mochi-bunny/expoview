@@ -6,6 +6,7 @@
       "id": "catalog.search",
       "kind": "module",
       "label": "search",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/search.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "catalog.stock",
       "kind": "module",
       "label": "stock",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/stock.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "catalog.text",
       "kind": "module",
       "label": "text",
+      "layer": "Logic",
       "parent": "catalog",
       "path": "catalog/text.py",
       "state": "unverified"

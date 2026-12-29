@@ -6,6 +6,7 @@
       "id": "billing.fees:compute_fee",
       "kind": "function",
       "label": "compute_fee",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "created"
@@ -16,6 +17,7 @@
       "id": "billing.fees:fee_preview_with_ledger",
       "kind": "function",
       "label": "fee_preview_with_ledger",
+      "layer": "Logic",
       "parent": "billing.fees",
       "path": "billing/fees.py",
       "state": "unverified"

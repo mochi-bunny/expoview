@@ -6,6 +6,7 @@
       "id": "shipping.labels",
       "kind": "module",
       "label": "labels",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/labels.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "shipping.quote",
       "kind": "module",
       "label": "quote",
+      "layer": "Logic",
       "parent": "shipping",
       "path": "shipping/quote.py",
       "state": "needs_correction"

@@ -1,7 +1,7 @@
 {
   "acceptance": null,
   "all_states": [
-    "accepted"
+    "created"
   ],
   "content_hash": "sha256:0ea2a02268c621f1040327f11afb8f0436bd416f1986ab2aa5b22e1006bb140f",
   "coverage": {
@@ -27,12 +27,19 @@
   "label": "001_init.sql",
   "ought": null,
   "path": "backend/db/migrations/001_init.sql",
-  "reasons": [],
+  "reasons": [
+    {
+      "clause_id": null,
+      "detail": "No acceptance record yet",
+      "kind": "unaccepted",
+      "test_id": null
+    }
+  ],
   "signature": "module backend.db.migrations.001_init",
   "span": [
     1,
     39
   ],
-  "state": "accepted",
+  "state": "created",
   "trace_ref": "/runs/r_20261229_134742/agents#ar_1798552062039_0030"
 }

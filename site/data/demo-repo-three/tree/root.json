@@ -6,6 +6,7 @@
       "id": "lending",
       "kind": "module",
       "label": "lending",
+      "layer": "",
       "parent": null,
       "path": "lending/__init__.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "members",
       "kind": "module",
       "label": "members",
+      "layer": "",
       "parent": null,
       "path": "members/__init__.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "notices",
       "kind": "module",
       "label": "notices",
+      "layer": "",
       "parent": null,
       "path": "notices/__init__.py",
       "state": "needs_correction"

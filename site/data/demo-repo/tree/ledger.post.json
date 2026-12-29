@@ -6,6 +6,7 @@
       "id": "ledger.post:post_entry",
       "kind": "function",
       "label": "post_entry",
+      "layer": "Logic",
       "parent": "ledger.post",
       "path": "ledger/post.py",
       "state": "needs_correction"

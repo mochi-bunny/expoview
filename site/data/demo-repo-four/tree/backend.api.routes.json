@@ -6,6 +6,7 @@
       "id": "backend.api.routes:current_customer",
       "kind": "function",
       "label": "current_customer",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.api.routes:get_order",
       "kind": "function",
       "label": "get_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "backend.api.routes:handle",
       "kind": "function",
       "label": "handle",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -36,6 +39,7 @@
       "id": "backend.api.routes:post_order",
       "kind": "function",
       "label": "post_order",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -46,6 +50,7 @@
       "id": "backend.api.routes:post_register",
       "kind": "function",
       "label": "post_register",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"
@@ -56,6 +61,7 @@
       "id": "backend.api.routes:post_sign_in",
       "kind": "function",
       "label": "post_sign_in",
+      "layer": "API",
       "parent": "backend.api.routes",
       "path": "backend/api/routes.py",
       "state": "unverified"

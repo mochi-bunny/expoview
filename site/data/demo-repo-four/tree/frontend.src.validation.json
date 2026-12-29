@@ -6,6 +6,7 @@
       "id": "frontend.src.validation:isValidEmail",
       "kind": "function",
       "label": "isValidEmail",
+      "layer": "Front end",
       "parent": "frontend.src.validation",
       "path": "frontend/src/validation.js",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "frontend.src.validation:passwordProblem",
       "kind": "function",
       "label": "passwordProblem",
+      "layer": "Front end",
       "parent": "frontend.src.validation",
       "path": "frontend/src/validation.js",
       "state": "needs_correction"

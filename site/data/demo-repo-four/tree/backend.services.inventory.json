@@ -6,6 +6,7 @@
       "id": "backend.services.inventory:release",
       "kind": "function",
       "label": "release",
+      "layer": "Logic",
       "parent": "backend.services.inventory",
       "path": "backend/services/inventory.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.services.inventory:reserve",
       "kind": "function",
       "label": "reserve",
+      "layer": "Logic",
       "parent": "backend.services.inventory",
       "path": "backend/services/inventory.py",
       "state": "created"

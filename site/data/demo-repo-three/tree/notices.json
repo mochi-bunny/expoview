@@ -6,6 +6,7 @@
       "id": "notices.messages",
       "kind": "module",
       "label": "messages",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/messages.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "notices.reminders",
       "kind": "module",
       "label": "reminders",
+      "layer": "Logic",
       "parent": "notices",
       "path": "notices/reminders.py",
       "state": "needs_correction"

@@ -6,6 +6,7 @@
       "id": "backend.services.pricing:order_total",
       "kind": "function",
       "label": "order_total",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "unverified"
@@ -16,6 +17,7 @@
       "id": "backend.services.pricing:shipping_cost",
       "kind": "function",
       "label": "shipping_cost",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "needs_correction"
@@ -26,6 +28,7 @@
       "id": "backend.services.pricing:subtotal",
       "kind": "function",
       "label": "subtotal",
+      "layer": "Logic",
       "parent": "backend.services.pricing",
       "path": "backend/services/pricing.py",
       "state": "unverified"

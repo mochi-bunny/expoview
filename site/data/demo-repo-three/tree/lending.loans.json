@@ -6,6 +6,7 @@
       "id": "lending.loans:due_date",
       "kind": "function",
       "label": "due_date",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "needs_correction"
@@ -16,6 +17,7 @@
       "id": "lending.loans:lend",
       "kind": "function",
       "label": "lend",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "unverified"
@@ -26,6 +28,7 @@
       "id": "lending.loans:next_reader",
       "kind": "function",
       "label": "next_reader",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "needs_correction"
@@ -36,6 +39,7 @@
       "id": "lending.loans:renew",
       "kind": "function",
       "label": "renew",
+      "layer": "Logic",
       "parent": "lending.loans",
       "path": "lending/loans.py",
       "state": "created"

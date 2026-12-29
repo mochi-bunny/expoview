@@ -6,6 +6,7 @@
       "id": "catalog.search:find_products",
       "kind": "function",
       "label": "find_products",
+      "layer": "Logic",
       "parent": "catalog.search",
       "path": "catalog/search.py",
       "state": "created"

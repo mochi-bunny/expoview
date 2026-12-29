@@ -6,6 +6,7 @@
       "id": "worker.src",
       "kind": "module",
       "label": "src",
+      "layer": "",
       "parent": "worker",
       "path": "worker/src",
       "state": "needs_correction"

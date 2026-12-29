@@ -10,7 +10,7 @@
       "layer": "",
       "parent": "backend.db",
       "path": "backend/db/migrations",
-      "state": "accepted"
+      "state": "created"
     },
     {
       "external": false,
@@ -21,7 +21,7 @@
       "layer": "Data",
       "parent": "backend.db.migrations",
       "path": "backend/db/migrations/001_init.sql",
-      "state": "accepted"
+      "state": "created"
     }
   ],
   "run_id": "r_20261229_134742",

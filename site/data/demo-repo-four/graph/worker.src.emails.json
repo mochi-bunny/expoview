@@ -79,7 +79,7 @@
       "layer": "Background jobs",
       "parent": "worker.src",
       "path": "worker/src/queue.ts",
-      "state": "accepted"
+      "state": "created"
     }
   ],
   "run_id": "r_20261229_134742",

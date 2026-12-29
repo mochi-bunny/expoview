@@ -163,9 +163,8 @@ def compute_review_states(
                 ReviewReason(kind="accepted", detail="Content hash matches accepted hash")
             )
 
-        # Default fallback for container modules before roll-up
-        if not states:
-            states.add("accepted")
+        # A file, class or folder with nothing of its own is decided after the roll-up below,
+        # from what it contains. "accepted" only ever comes from a person's acceptance record.
 
         raw_states[nid] = states
         raw_reasons[nid] = reasons
@@ -177,16 +176,29 @@ def compute_review_states(
         reverse=True,
     )
     for nid in depth_sorted:
-        children = graph.children_of(nid)
-        if not children:
-            continue
-        for child in children:
+        for child in graph.children_of(nid):
             child_winner = pick_highest_precedence(raw_states[child.node_id])
-            if child_winner in ("needs_correction", "unverified", "contested", "stale"):
+            if child_winner != "accepted":  # anything still to review shows on its parent
                 raw_states[nid].add(child_winner)
-        # Drop pure default 'accepted' if any higher-precedence state rolled up.
+        # An accepted parent with something unreviewed inside is not fully accepted.
         if len(raw_states[nid]) > 1 and "accepted" in raw_states[nid]:
             raw_states[nid].discard("accepted")
+        if not raw_states[nid]:
+            # Nobody accepted it and nothing inside needs attention. If everything inside was
+            # accepted, so is the container; otherwise, as with an empty file, it is new.
+            children = graph.children_of(nid)
+            if children and all(
+                pick_highest_precedence(raw_states[c.node_id]) == "accepted" for c in children
+            ):
+                raw_states[nid].add("accepted")
+                raw_reasons[nid].append(
+                    ReviewReason(kind="accepted", detail="Everything inside it was accepted")
+                )
+            else:
+                raw_states[nid].add("created")
+                raw_reasons[nid].append(
+                    ReviewReason(kind="unaccepted", detail="No acceptance record yet")
+                )
 
     records: list[ReviewStateRecord] = []
     for nid in sorted(graph.nodes):
