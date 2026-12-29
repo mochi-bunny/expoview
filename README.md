@@ -9,9 +9,47 @@ A review tool for AI-generated code in Python and about 80 other languages. For 
 Where they disagree is the finding. This catches code that passes its own tests but does not follow
 the design.
 
-**Use it in VS Code:** install
+## Try It
+
+Pick whichever suits you. The four demo projects in `demos/` have bugs planted in them; the answers
+are in `demo_seeds/`, so look at the results before you open them.
+
+**1. Look at the results, with nothing to install.** The
+[demo site](https://mochi-bunny.github.io/expoview/) shows real Claude reviews of all four demos.
+Start with Corner shop, which has a front end, API, database and background jobs.
+
+**2. Use it in VS Code.** Install
 [Review Surface from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MeghaManoj.review-surface).
-See [VS Code Extension](#vs-code-extension). The steps below run it from the terminal instead.
+You need Python 3.11 or later. Clone this repository, open a demo folder such as
+`demos/demo-repo-four` in VS Code, then press `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows and Linux) and run:
+
+1. **Review: Analyse workspace.** It asks which AI to use; **Offline** needs no key but writes
+   placeholder summaries. To use your own key, run **Review: Set API key** first.
+2. **Review: Open graph** to see the results, then click a red item.
+
+More in [VS Code Extension](#vs-code-extension).
+
+**3. Use it in your browser with GitHub Codespaces.** Nothing is installed on your computer.
+
+1. On this repository's GitHub page, click **Code > Codespaces > Create codespace on main**.
+2. To use your own AI key, add it first under GitHub **Settings > Codespaces > Secrets**, named
+   `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `SARVAM_API_KEY`, and allow this repository.
+3. In the codespace's terminal:
+
+   ```bash
+   cd engine && pip install -r requirements.txt
+   revsurf analyse ../demos/demo-repo-four --offline            # no key needed
+   revsurf analyse ../demos/demo-repo-four --provider gemini    # or anthropic, sarvam
+   revsurf serve ../demos/demo-repo-four --port 8000
+   ```
+
+4. Codespaces offers to open port 8000. Add `/viewer/index.html` to the address.
+
+You can also install the extension in the codespace from its Extensions view, then use
+**File > Open Folder** to open `demos/demo-repo-four`. The agent loop's code fixes need Claude, so
+for those use `--provider anthropic` with an API key. The Codespaces steps have not been tested yet.
+
+The rest of this page covers the terminal in more detail.
 
 Third-party libraries, AI services and how this was built are listed in [CREDITS.md](CREDITS.md).
 
