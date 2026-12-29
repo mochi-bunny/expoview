@@ -17,9 +17,12 @@ where they disagree. For every module, class and function in your project, it co
 
 ## Install
 
-1. Download `review-surface.vsix`.
-2. In VS Code, open the Extensions view, click **...** at the top and choose **Install from VSIX**.
-3. Pick the file you downloaded.
+Click **Install** on this page, or in VS Code open the Extensions view, search for **Review Surface**
+and click **Install**. From a terminal:
+
+```bash
+code --install-extension MeghaManoj.review-surface
+```
 
 ## Languages
 
@@ -47,6 +50,13 @@ folder, and asks before analysing a large project or a folder that holds several
 Without designs you get summaries, a dependency graph, and checks for import cycles and duplicate
 code. To find code that does not follow its design, right-click an item in the outline, choose
 **Review: Write design**, describe what it should do, save, and analyse again.
+
+**Layers.** Every file is put in a layer: Front end, API, Logic, Data, Background jobs or Operations,
+from what its code does rather than its name. The graph shows one lane per layer; click a layer to see
+only its files. The guesses are saved in `.review/structure.yaml` as proposed. Open a layer and click
+**Approve** once you agree; approved entries are never changed by the tool. A call between layers
+that breaks a rule, such as business code depending on the API, needs correction once both layers
+are approved.
 
 Use **Accept**, **Contest** and **Comment** to record what you think of each item. The **?** button
 explains the marks.

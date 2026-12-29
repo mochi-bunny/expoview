@@ -2,7 +2,7 @@
   "name": "review-surface",
   "displayName": "The Review Surface",
   "description": "Compare what your code does with what it was designed to do, and find where they disagree. Works with Python, JavaScript, TypeScript, Java, C#, C++, Go, Rust, PHP, Ruby and many more.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "MeghaManoj",
   "engines": {
     "vscode": "^1.90.0"

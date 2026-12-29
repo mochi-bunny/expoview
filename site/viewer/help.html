@@ -25,6 +25,19 @@
       that uses it is on the left, and code it uses is on the right. Click <strong>Whole project</strong>
       above the graph to go back.</p>
 
+    <p>The outline lists the layers and the files as trees. Click a name to show it and open it, or
+      click its arrow to open or close it without moving the graph.</p>
+
+    <h2>Layers</h2>
+    <p>Every file is put in a layer: Front end, API, Logic, Data, Background jobs or Operations. The tool
+      decides from what the code does, such as running a web server or SQL, and from how files use each
+      other. Folder names count for little. Click a layer to see only its files.</p>
+    <p>The guesses are saved in <code>.review/structure.yaml</code> as <strong>proposed</strong>. Open a
+      layer and click <strong>Approve</strong> next to an entry once you agree with it, or edit the file
+      first. Approved entries are never changed by the tool.</p>
+    <p>Some calls between layers break a rule, such as business code that depends on the API. Once both
+      layers are approved, that counts as needing correction. Before then it is only shown.</p>
+
     <h2>Review some code</h2>
     <ol>
       <li><strong>Analyse the project.</strong> In VS Code, run <strong>Review: Analyse workspace</strong> from the Command Palette. In a terminal, run <code>revsurf analyse</code>.</li>
@@ -47,13 +60,13 @@
 
     <h2>What the marks mean</h2>
     <dl class="help-marks">
-      <dt><b class="badge needs_correction">!</b></dt><dd><strong>Needs correction.</strong> It differs from its design, fails an acceptance test or breaks a structure rule.</dd>
+      <dt><b class="badge needs_correction">!</b></dt><dd><strong>Needs correction.</strong> It differs from its design, fails an acceptance test, or breaks a structure or layer rule.</dd>
       <dt><b class="badge unverified">?</b></dt><dd><strong>Unverified.</strong> No acceptance test covers it.</dd>
       <dt><b class="badge contested">C</b></dt><dd><strong>Contested.</strong> A reviewer disagrees with it.</dd>
       <dt><b class="badge created">A</b></dt><dd><strong>New.</strong> No problems found, but nobody has accepted it yet.</dd>
       <dt><b class="badge edited">M</b></dt><dd><strong>Edited.</strong> It changed after someone accepted it.</dd>
       <dt><b class="badge stale">S</b></dt><dd><strong>Stale.</strong> Something it uses changed after it was accepted.</dd>
-      <dt><b class="badge accepted">✓</b></dt><dd><strong>Accepted.</strong> A reviewer agreed with this exact version.</dd>
+      <dt><b class="badge accepted">✓</b></dt><dd><strong>Accepted.</strong> A reviewer agreed with this exact version. A file or folder is accepted when a reviewer accepted it, or everything inside it was.</dd>
     </dl>
 
     <h2>Good to know</h2>
