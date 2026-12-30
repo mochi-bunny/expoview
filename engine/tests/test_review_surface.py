@@ -454,7 +454,7 @@ class TestReviewSurface(unittest.TestCase):
             cfg = EngineConfig(repo_root=repo)
             with (
                 mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-                mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", agent),
+                mock.patch("revsurf.agents.backends.run_with_agent_sdk", agent),
             ):
                 res = run_task_loop(cfg, node_id="billing.retry:with_backoff", objective="Fix it")
             # The seeded layer violation elsewhere in the demo does not count against this task.
@@ -492,7 +492,7 @@ class TestReviewSurface(unittest.TestCase):
             shutil.copytree(DEMO_REPO, repo, ignore=shutil.ignore_patterns("cache", "__pycache__"))
             with (
                 mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-                mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", developer),
+                mock.patch("revsurf.agents.backends.run_with_agent_sdk", developer),
             ):
                 # This node's checks already pass, unlike with_backoff.
                 return run_task_loop(
@@ -646,7 +646,7 @@ class TestReviewSurface(unittest.TestCase):
                     ReviewDatabase, "get_run_ids", lambda _: [f"r_{n:02}" for n in range(22)]
                 ),
                 mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-                mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", developer),
+                mock.patch("revsurf.agents.backends.run_with_agent_sdk", developer),
             ):
                 for _ in range(2):  # the second loop must not archive it again
                     run_task_loop(cfg, node_id="billing.fees:compute_fee", objective="Go")
@@ -723,7 +723,7 @@ class TestReviewSurface(unittest.TestCase):
             notes = cfg.agents_dir / "developer.md"
             with (
                 mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-                mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", developer),
+                mock.patch("revsurf.agents.backends.run_with_agent_sdk", developer),
             ):
                 node = "billing.fees:compute_fee"
                 res = run_task_loop(cfg, node_id=node, objective="Go")
@@ -1063,7 +1063,7 @@ class TestReviewSurface(unittest.TestCase):
 
         with (
             mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-            mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", developer),
+            mock.patch("revsurf.agents.backends.run_with_agent_sdk", developer),
         ):
             with self.assertRaises(KeyboardInterrupt):
                 run()

@@ -31,10 +31,20 @@ from revsurf.store.repo_files import git_user_name
 from revsurf.syntax import LanguagePackMissingError
 
 
+def revsurf_version() -> str:
+    """The engine version, read lazily so the module import stays light."""
+    from revsurf import __version__
+
+    return __version__
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="revsurf",
         description="The Review Surface CLI — thin wrapper over the revsurf engine library.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"revsurf {revsurf_version()}"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -139,6 +149,19 @@ def _build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("repo", type=Path, default=Path("."), nargs="?")
     p_serve.add_argument("--port", type=int, default=8000)
     p_serve.add_argument("--reviewer", type=str, default=None, help="Default: your git user.name")
+    p_serve.add_argument(
+        "--viewer",
+        type=Path,
+        default=None,
+        help="Folder with the viewer's static files, when it is not installed with the engine",
+    )
+
+    p_paths = sub.add_parser(
+        "paths",
+        help="Print the engine's resolved paths, for tools that drive the engine",
+    )
+    p_paths.add_argument("repo", type=Path, default=Path("."), nargs="?")
+    p_paths.add_argument("--json", action="store_true", help="Print the paths as JSON")
 
     return parser
 
@@ -413,9 +436,23 @@ def _run(args: argparse.Namespace) -> int:
 
         from revsurf.export.server import create_app
 
-        app = create_app(args.repo.resolve(), reviewer=args.reviewer)
+        app = create_app(args.repo.resolve(), reviewer=args.reviewer, viewer_dir=args.viewer)
         print(f"Review Surface: http://localhost:{args.port}/")
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+        return 0
+
+    if args.command == "paths":
+        cfg = EngineConfig(repo_root=args.repo.resolve())
+        from revsurf.export.server import resolve_viewer_dir
+
+        paths = cfg.path_map()
+        # Empty when no viewer copy ships with the engine; hosts then serve their own.
+        paths["viewer_dir"] = str(resolve_viewer_dir(cfg) or "")
+        if args.json:
+            print(json.dumps(paths, indent=2))
+        else:
+            for name, value in paths.items():
+                print(f"{name}: {value}")
         return 0
 
     return 1
