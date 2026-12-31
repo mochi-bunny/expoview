@@ -5,7 +5,7 @@ This file lists everything in it that we did not write ourselves.
 
 ## How It Was Built
 
-- **Written by:** Megha Manoj.
+- **Written by:** Megha and Arvindh
 - **AI coding help:** the code, prompts, documents and demo projects were written with the help of
   [Claude Code](https://claude.com/claude-code), Anthropic's coding assistant. Commits it helped
   with say `Co-Authored-By: Claude` in the git history.
