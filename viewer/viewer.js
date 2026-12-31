@@ -2,6 +2,7 @@
 // Key invariant: columns are rigid. Overlays never move anything, and opening a card only pushes
 // down the cards below it in the same column.
 
+import { appHost } from "./host.js";
 import "./theme.js";
 
 const BADGES = {
@@ -75,8 +76,7 @@ const state = {
   session: { writable: false, reviewer: "" },
 };
 
-// Set only inside the VS Code extension, which saves reviews and opens help for the page.
-const vscode = window.acquireVsCodeApi ? window.acquireVsCodeApi() : null;
+// Reviews are saved through the host adapter (the extension, or the local server). See host.js.
 
 function safeFilename(nodeId) {
   // Capitals are marked, because `Cart` and `cart` are the same file on many computers.
@@ -1045,17 +1045,8 @@ function wireApproveButtons(host, after) {
     b.onclick = async () => {
       b.disabled = true;
       try {
-        if (vscode) {
-          // The extension saves, exports and reloads the page.
-          await saveInVsCode({ type: "review", kind: "approve-layer", id: b.dataset.approve, text: "" });
-          return;
-        }
-        const res = await fetch("../layers/approve", {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-review-surface": "1" },
-          body: JSON.stringify({ path: b.dataset.approve }),
-        });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Could not save.");
+        await appHost.saveReview({ kind: "approve-layer", id: b.dataset.approve, text: "" });
+        if (appHost.isExtension) return; // the extension saves, exports and reloads the page
         const { root } = await loadRun();
         state.layers = await fetchJson("layers.json");
         state.layerOf = new Map(root.nodes.filter((n) => n.layer).map((n) => [n.id, n.layer]));
@@ -1342,32 +1333,7 @@ function renderConnections(host, scope, graph) {
   return true;
 }
 
-// ---------- Review: accept, contest, comment (in VS Code, or served by `revsurf serve`) ----------
-
-/** Save through the extension, which answers with { type: "saved", error? }. */
-function saveInVsCode(message) {
-  return new Promise((resolve, reject) => {
-    const done = ({ data }) => {
-      if (data.type !== "saved") return;
-      window.removeEventListener("message", done);
-      if (data.error) reject(new Error(data.error));
-      else resolve();
-    };
-    window.addEventListener("message", done);
-    vscode.postMessage(message);
-  });
-}
-
-async function saveOnServer(nodeId, path, body) {
-  const res = await fetch(`../nodes/${encodeURIComponent(nodeId)}/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-review-surface": "1" },
-    body: JSON.stringify(body),
-  });
-  if (res.ok) return;
-  const reply = await res.json().catch(() => ({}));
-  throw new Error(typeof reply.detail === "string" ? reply.detail : "Could not save.");
-}
+// ---------- Review: accept, contest, comment (through the host adapter, see host.js) ----------
 
 const FEEDBACK_LABEL = { accept: "accepted this", contest: "contested this", comment: "commented" };
 
@@ -1428,10 +1394,7 @@ function bindReview(host, detail) {
     error.textContent = "";
     try {
       const hash = detail.content_hash;
-      if (vscode) await saveInVsCode({ type: "review", kind: act, id: detail.id, hash, text });
-      else if (act === "contest") await saveOnServer(detail.id, "contest", { hash, reason: text });
-      else if (act === "comment") await saveOnServer(detail.id, "comments", { hash, text });
-      else await saveOnServer(detail.id, "accept", { hash });
+      await appHost.saveReview({ kind: act, id: detail.id, hash, text });
       await reloadAfterReview(detail.id);
     } catch (err) {
       error.textContent = err instanceof TypeError ? "Could not reach the local server." : err.message;
@@ -1659,7 +1622,7 @@ function renderRunInfo(run, root) {
 
 // A published site can hold several projects, listed in projects.json. ?project= picks one.
 async function chooseProject() {
-  if (vscode || document.body.dataset.base) return;
+  if (appHost.isExtension || document.body.dataset.base) return;
   const res = await fetch("../projects.json").catch(() => null);
   const projects = res?.ok ? await res.json() : [];
   if (!projects.length) return;
@@ -1693,16 +1656,16 @@ async function init() {
     document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
   };
 
-  if (vscode) {
+  if (appHost.isExtension) {
     document.getElementById("help-link").onclick = (ev) => {
       ev.preventDefault();
-      vscode.postMessage({ type: "help" });
+      appHost.openHelp();
     };
-    // Something was reviewed from the outline: show it without closing any open cards.
-    window.addEventListener("message", ({ data }) => {
-      if (data.type === "changed" && state.selectedNodeId) reloadAfterReview(state.selectedNodeId);
-    });
   }
+  // Something was reviewed from the outline: show it without closing any open cards.
+  appHost.onExternalChange(() => {
+    if (state.selectedNodeId) reloadAfterReview(state.selectedNodeId);
+  });
 
   await chooseProject();
   const { run, root } = await loadRun();
@@ -1718,9 +1681,7 @@ async function init() {
     };
   }
   state.overlaysRegistry = await fetchJson("overlays/index.json");
-  state.session = vscode
-    ? { writable: true, reviewer: document.body.dataset.reviewer }
-    : await fetchJson("session.json").catch(() => state.session);
+  state.session = await appHost.session(state.dataBase);
   state.agents = await fetchJson(`runs/${run.run_id}/agents.json`).catch(() => []);
 
   const runLink = run.actions_run_url

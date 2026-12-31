@@ -7,6 +7,7 @@ without permission, and the Host check stops DNS rebinding.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -17,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from revsurf.config import EngineConfig
-from revsurf.export.static import _safe_filename, export_static_site_data
+from revsurf.export.static import export_static_site_data, safe_filename
 from revsurf.model.types import FeedbackKind
 from revsurf.pipeline import (
     ReviewConflictError,
@@ -29,9 +30,25 @@ from revsurf.pipeline import (
 from revsurf.store.db import ReviewDatabase
 from revsurf.store.repo_files import git_user_name
 
-VIEWER_DIR = Path(__file__).resolve().parents[4] / "viewer"
 WRITE_HEADER = "x-review-surface"
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+
+
+def resolve_viewer_dir(config: EngineConfig) -> Path | None:
+    """Where the viewer's static files are, so the engine can run outside this repository.
+
+    Order: an explicit `EngineConfig.viewer_dir`, then REVSURF_VIEWER_DIR, then a copy packaged
+    inside the engine, then this repository's checkout. None when no copy has an index.html.
+    """
+    candidates = [
+        *(c for c in (config.viewer_dir, os.environ.get("REVSURF_VIEWER_DIR")) if c),
+        Path(__file__).resolve().parent / "viewer",  # bundled inside the installed package
+        Path(__file__).resolve().parents[4] / "viewer",  # this repository's checkout
+    ]
+    for candidate in map(Path, candidates):
+        if (candidate / "index.html").is_file():
+            return candidate
+    return None
 
 
 class AcceptBody(BaseModel):
@@ -52,14 +69,21 @@ class CommentBody(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
 
-def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
-    """Create the app that serves the viewer and saves feedback into .review/."""
-    config = EngineConfig(repo_root=repo_root)
+def create_app(
+    repo_root: Path, reviewer: str | None = None, viewer_dir: Path | None = None
+) -> FastAPI:
+    """Create the app that serves the viewer and saves feedback into .review/.
+
+    The viewer is optional: without it the API and the exported data still work, which suits
+    a desktop app that shows the viewer itself.
+    """
+    config = EngineConfig(repo_root=repo_root, viewer_dir=viewer_dir)
     data_dir = config.cache_dir / "api_export"
     author = reviewer or git_user_name(repo_root)
     lock = Lock()
     app = FastAPI(title="The Review Surface API", version="0.1.0")
     export_static_site_data(config, data_dir)
+    resolved_viewer_dir = resolve_viewer_dir(config)
 
     def sync_latest_run() -> None:
         """Re-export if `analyse` ran while the server was up."""
@@ -88,7 +112,7 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
             refresh_review_states(config)
             export_static_site_data(config, data_dir)
-        return read(f"nodes/{_safe_filename(node_id)}.json")
+        return read(f"nodes/{safe_filename(node_id)}.json")
 
     @app.middleware("http")
     async def local_only(request: Request, call_next: Any) -> Any:
@@ -101,7 +125,11 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
         return response
 
     @app.get("/", include_in_schema=False)
-    def home() -> RedirectResponse:
+    def home() -> Any:
+        if resolved_viewer_dir is None:
+            return JSONResponse(
+                {"detail": "Viewer not found. Set REVSURF_VIEWER_DIR or pass viewer_dir."}, 404
+            )
         return RedirectResponse("/viewer/index.html")
 
     @app.get("/data/session.json")
@@ -117,15 +145,15 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
 
     @app.get("/tree")
     def get_tree(root: str = "root") -> Any:
-        return read(f"tree/{_safe_filename(root)}.json")
+        return read(f"tree/{safe_filename(root)}.json")
 
     @app.get("/nodes/{node_id}")
     def get_node(node_id: str) -> Any:
-        return read(f"nodes/{_safe_filename(node_id)}.json")
+        return read(f"nodes/{safe_filename(node_id)}.json")
 
     @app.get("/graph")
     def get_graph(scope: str = "root") -> Any:
-        return read(f"graph/{_safe_filename(scope)}.json")
+        return read(f"graph/{safe_filename(scope)}.json")
 
     @app.get("/overlays")
     def get_overlays() -> Any:
@@ -133,11 +161,11 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
 
     @app.get("/overlays/{name}")
     def get_overlay(name: str, scope: str = "root") -> Any:
-        return read(f"overlays/{_safe_filename(name)}/{_safe_filename(scope)}.json")
+        return read(f"overlays/{safe_filename(name)}/{safe_filename(scope)}.json")
 
     @app.get("/runs/{run_id}/agents")
     def get_run_agents(run_id: str) -> Any:
-        return read(f"runs/{_safe_filename(run_id)}/agents.json")
+        return read(f"runs/{safe_filename(run_id)}/agents.json")
 
     @app.post("/nodes/{node_id}/accept")
     def accept(node_id: str, body: AcceptBody) -> Any:
@@ -167,6 +195,7 @@ def create_app(repo_root: Path, reviewer: str | None = None) -> FastAPI:
             export_static_site_data(config, data_dir)
         return {"approved": result.approved_now}
 
-    app.mount("/viewer", StaticFiles(directory=VIEWER_DIR), name="viewer")
+    if resolved_viewer_dir is not None:
+        app.mount("/viewer", StaticFiles(directory=resolved_viewer_dir), name="viewer")
     app.mount("/data", StaticFiles(directory=data_dir), name="data")
     return app

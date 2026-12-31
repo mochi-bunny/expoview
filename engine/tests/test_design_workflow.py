@@ -123,7 +123,7 @@ class Run:
 
         with (
             mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-            mock.patch("revsurf.agents.roles.design.run_with_agent_sdk", with_tools),
+            mock.patch("revsurf.agents.backends.run_with_agent_sdk", with_tools),
         ):
             session = run_design_workflow(
                 EngineConfig(repo_root=self.repo),

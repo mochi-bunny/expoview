@@ -117,9 +117,21 @@ class AnthropicLLMClient:
                 "Claude Code login, --provider gemini or sarvam with that key, or --offline "
                 "for fake responses."
             )
-        import anthropic  # type: ignore[import-untyped]
+        try:
+            import anthropic  # type: ignore[import-untyped]
+        except ImportError as exc:
+            raise LLMError(
+                "The anthropic package is not installed. Install the engine with its AI extras: "
+                "pip install 'revsurf[ai]' or pip install -r requirements.txt, use --provider "
+                "claude-code, or use --offline for fake responses."
+            ) from exc
 
         self._client = anthropic.Anthropic(api_key=self._api_key)
+
+    # The agent backend seam reads this; the mapping lives in backends.py, because llm must
+    # not import the runners (see the import-linter blinding contract).
+    agent_kind = "claude"
+    uses_local_login = False
 
     def model_label(self, model: str) -> str:
         return model
@@ -199,6 +211,9 @@ class ClaudeCodeLLMClient:
         self._executable = found
         self._timeout_s = timeout_s
 
+    agent_kind = "claude"
+    uses_local_login = True
+
     def model_label(self, model: str) -> str:
         return f"claude-code:{model}"
 
@@ -254,6 +269,108 @@ class ClaudeCodeLLMClient:
 
     def warm(self, prompt: BuiltPrompt) -> LLMResponse:
         return self.complete(prompt, max_tokens=1)
+
+
+class OpenCodeLLMClient:
+    """Runs each prompt as a separate `opencode run` process with no tools.
+
+    The model and provider come from the user's own opencode configuration, so any API
+    OpenCode supports works. Isolation mirrors ClaudeCodeLLMClient: a fresh process in an
+    empty temporary directory, standalone and archived, so nothing of the user's setup is
+    touched and no session persists. The CLI takes no system prompt, so the role's
+    instructions lead the message. Token counts are the CLI's, and not comparable with
+    direct API calls; opencode does not report them, so they are zeros.
+    """
+
+    agent_kind = "opencode"
+
+    def __init__(self, executable: str | None = None, timeout_s: float = 180.0) -> None:
+        found = executable or shutil.which("opencode")
+        if not found:
+            raise LLMError(
+                "The `opencode` command was not found. Install OpenCode (https://opencode.ai) "
+                "and log in to a provider with `opencode auth login`."
+            )
+        self._executable = found
+        self._timeout_s = timeout_s
+
+    def model_label(self, model: str) -> str:
+        return f"opencode:{model}"
+
+    def build_command(self, prompt: BuiltPrompt) -> list[str]:
+        system = "\n\n".join(b.text for b in prompt.system_blocks)
+        message = f"{system}\n\n{prompt.task_text}" if system else prompt.task_text
+        return [self._executable, "run", "--format", "json", "--archived", message]
+
+    def complete(self, prompt: BuiltPrompt, max_tokens: int = 512) -> LLMResponse:
+        with tempfile.TemporaryDirectory(prefix="isolated-") as empty_dir:
+            try:
+                proc = subprocess.run(
+                    self.build_command(prompt),
+                    cwd=empty_dir,
+                    env=os.environ.copy(),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=self._timeout_s,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise LLMError(f"OpenCode timed out after {self._timeout_s:.0f}s") from exc
+        return LLMResponse(
+            text=_reply_text(proc),
+            model=self.model_label(prompt.model),
+            prefix_hash=prompt.prefix_hash,
+            input_tokens=0,
+            cache_creation_tokens=0,
+            cache_read_tokens=0,
+            cost=0.0,
+        )
+
+    def warm(self, prompt: BuiltPrompt) -> LLMResponse:
+        return self.complete(prompt, max_tokens=1)
+
+
+def _reply_text(proc: subprocess.CompletedProcess[str]) -> str:
+    """The final answer from an `opencode run --format json` process.
+
+    The output is newline-delimited JSON with text parts throughout; the strings are joined
+    in order. A plain-text answer from an older CLI is used as it is.
+    """
+    texts: list[str] = []
+    for line in proc.stdout.splitlines():
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        _collect_text(payload, texts)
+    if texts:
+        return "\n".join(texts).strip()
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()[:500]
+        raise LLMError(f"OpenCode failed (exit {proc.returncode}): {detail}")
+    detail = proc.stdout.strip() or proc.stderr.strip()
+    if not detail:
+        raise LLMError("OpenCode returned no answer.")
+    return detail
+
+
+def _collect_text(payload: Any, out: list[str]) -> None:
+    """Gather answer text from a JSON message, skipping metadata fields.
+
+    Strings count when they are the whole message, sit under a `text` key (the content-part
+    shape), or are nested in lists and objects. Fields such as `type` or `role` hold words
+    like "text" themselves, so their values are not answers and are skipped.
+    """
+    if isinstance(payload, str):
+        if payload.strip():
+            out.append(payload)
+    elif isinstance(payload, list):
+        for item in payload:
+            _collect_text(item, out)
+    elif isinstance(payload, dict):
+        for key, value in payload.items():
+            if key == "text" and isinstance(value, str) or isinstance(value, (list, dict)):
+                _collect_text(value, out)
 
 
 _RETRY_STATUSES = (429, 500, 502, 503, 504)
@@ -586,4 +703,6 @@ def make_llm_client(provider: str = "anthropic", offline: bool = False) -> LLMCl
         return SarvamLLMClient()
     if provider == "anthropic":
         return AnthropicLLMClient()
+    if provider == "opencode":
+        return OpenCodeLLMClient()
     raise LLMError(f"Unknown provider: {provider}")

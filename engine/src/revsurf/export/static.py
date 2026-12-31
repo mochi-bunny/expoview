@@ -45,8 +45,13 @@ def _write_json(path: Path, payload: Any) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _safe_filename(node_id: str) -> str:
-    """Capitals are marked, because `Cart` and `cart` are the same file on many computers."""
+def safe_filename(node_id: str) -> str:
+    """The file name for a node's exported JSON.
+
+    Public because it is the file-name half of the export data contract: hosts reading
+    `nodes/`, `graph/` or `overlays/` must derive the same names. Capitals are marked,
+    because `Cart` and `cart` are the same file on many computers.
+    """
     return re.sub(r"([A-Z])", r"\1~", node_id.replace("/", "_").replace(":", "__"))
 
 
@@ -152,7 +157,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                     for e in sedges
                 ],
             )
-            _write_json(out_dir / "graph" / f"{_safe_filename(scope)}.json", sg.model_dump())
+            _write_json(out_dir / "graph" / f"{safe_filename(scope)}.json", sg.model_dump())
 
         # 2b. layers.json: each layer, its files and why, and how often layers call each other
         file_layer = {i: g for i, g in layers.items() if ":" not in i}
@@ -231,7 +236,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 children=[to_graph_node(nodes_by_id[cid]) for cid in kids],
             )
             _write_json(
-                out_dir / "tree" / f"{_safe_filename(n.node_id)}.json",
+                out_dir / "tree" / f"{safe_filename(n.node_id)}.json",
                 tree_payload.model_dump(),
             )
 
@@ -307,7 +312,7 @@ def export_static_site_data(config: EngineConfig, out_dir: Path) -> Path:
                 trace_ref=f"/runs/{run.run_id}/agents#{ar_id}" if ar_id else "",
                 feedback=feedback_by_node.get(n.node_id, []),
             )
-            fname = f"{_safe_filename(n.node_id)}.json"
+            fname = f"{safe_filename(n.node_id)}.json"
             node_index[n.node_id] = f"nodes/{fname}"
             _write_json(out_dir / "nodes" / fname, node_detail_to_api_dict(detail))
 

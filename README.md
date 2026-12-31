@@ -77,6 +77,12 @@ python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\
 pip install -r requirements.txt        # or requirements-dev.txt, to also run the tests
 ```
 
+`requirements.txt` includes the AI SDKs and the local server. A minimal engine — parsing,
+checks and export, with no AI (analyse with `--offline`) — installs with
+`engine/requirements-core.txt` or `pip install revsurf`. The AI extras can be added later with
+`pip install 'revsurf[ai]'`. See [docs/04_host_contracts.md](docs/04_host_contracts.md) for how
+tools other than this repository's extension embed the engine.
+
 Then type `revsurf` where the commands below say `uv run --extra dev revsurf`.
 
 **2. Analyse a demo.** This one uses your Claude Code login. To use an API key instead, see
@@ -272,6 +278,7 @@ Add `--help` to any command to see its options.
 | `claude-code` | A local Claude Code login | Claude Haiku and Sonnet |
 | `gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) | Gemini Flash-Lite and Flash |
 | `sarvam` | `SARVAM_API_KEY` from [Sarvam](https://dashboard.sarvam.ai) | Sarvam 105B Conversations and 105B |
+| `opencode` | The [OpenCode](https://opencode.ai) CLI, logged in with `opencode auth login` | Whatever model your opencode configuration selects — any API OpenCode supports |
 
 To use a key, put it in a file named `.env` in this folder. Git ignores it.
 
@@ -369,8 +376,9 @@ If a loop is interrupted, run the same command again: it continues from the next
 was running starts over. A finished loop starts again, and so does an interrupted one if your code,
 tests, design or task changed since. Use `--restart` to ignore the saved progress.
 
-The developer runs on the Claude Agent SDK, so it can edit code only with `claude-code` or
-`anthropic`. With `gemini` and `sarvam` it has no tools and reports that it is blocked. Tests run on your
+The developer runs through an agent backend, so it can edit code with `claude-code`,
+`anthropic` and `opencode`. With the other providers it has no tools and reports that it is
+blocked. Tests run on your
 computer and may be written by a model. They get no API keys, but they are not sandboxed.
 
 ### Role Memory
@@ -497,7 +505,7 @@ shows feedback but cannot save it.
 - `site/`: the GitHub Pages site, with exported results for each demo in
   `site/data/<demo>/`. `site/projects.json` lists the demos.
 - `demos/` and `demo_seeds/`: sample projects and their expected results.
-- `docs/`: design note, architecture, prompt caching guide and open questions.
+- `docs/`: design note, architecture, prompt caching guide, host contracts and open questions.
 - `.github/workflows/`: `ci.yml` runs lint and tests. `review.yml` analyses the demos and
   publishes the site. It needs a `GEMINI_API_KEY` secret to run the AI; without one it publishes the
   results already saved in `site/data/`.

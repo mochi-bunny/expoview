@@ -44,3 +44,16 @@ forbidden_modules =
     revsurf.store
     revsurf.parse
     revsurf.checks
+
+[importlinter:contract:pipeline-boundary]
+name = the pipeline service layer is not imported by the modules it orchestrates
+type = forbidden
+source_modules =
+    revsurf.agents
+    revsurf.checks
+    revsurf.graph
+    revsurf.parse
+    revsurf.state
+    revsurf.store
+forbidden_modules =
+    revsurf.pipeline

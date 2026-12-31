@@ -7,14 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from revsurf.agents.agent_sdk import run_with_agent_sdk
-from revsurf.agents.llm import (
-    AnthropicLLMClient,
-    BuiltPrompt,
-    ClaudeCodeLLMClient,
-    LLMClient,
-    LLMError,
-)
+from revsurf.agents.backends import backend_for
+from revsurf.agents.llm import BuiltPrompt, LLMClient, LLMError
 from revsurf.agents.prompts.builder import (
     ProjectContext,
     design_text_prompt,
@@ -113,17 +107,12 @@ def run_researcher(
 ) -> tuple[dict[str, dict[str, Any]], AgentRunRecord]:
     """Return one finding per feature. Items that are not in the code are marked, not trusted."""
     listed = "\n".join(f"- {f['id']} {f['name']}: {f['description']}" for f in features)
-    if isinstance(llm, (AnthropicLLMClient, ClaudeCodeLLMClient)):
+    backend = backend_for(llm)
+    if backend is not None:
         prompt = researcher_prompt(context, listed)
         tracer = _tracer(run_id, prompt)
         tools = ResearchTools(root, graph, tracer, progress)
-        resp = run_with_agent_sdk(
-            prompt,
-            tools.specs(),
-            tools.call,
-            model_label=llm.model_label(prompt.model),
-            use_login=isinstance(llm, ClaudeCodeLLMClient),
-        )
+        resp = backend.run_agent(prompt, tools.specs(), tools.call)
         tracer.record_llm(resp)
         text, record = resp.text, tracer.build()
     else:

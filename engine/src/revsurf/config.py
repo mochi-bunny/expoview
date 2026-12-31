@@ -16,10 +16,11 @@ DEFAULT_MODELS: dict[str, str] = {
     "researcher": "claude-sonnet-5-6",
 }
 
-PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini", "sarvam")
+PROVIDERS: tuple[str, ...] = ("anthropic", "claude-code", "gemini", "sarvam", "opencode")
 PROVIDER_HELP = (
     "anthropic: ANTHROPIC_API_KEY; claude-code: local Claude Code login; "
-    "gemini: GEMINI_API_KEY; sarvam: SARVAM_API_KEY"
+    "gemini: GEMINI_API_KEY; sarvam: SARVAM_API_KEY; "
+    "opencode: the local opencode CLI and whatever provider it is configured with"
 )
 
 # Prompts name a Claude model per role; the gemini provider uses the matching tier instead.
@@ -169,6 +170,7 @@ class EngineConfig:
     offline: bool = False
     provider: str = "anthropic"  # one of PROVIDERS; ignored when offline
     only: str = ""  # analyse just this folder or file, relative to repo_root
+    viewer_dir: Path | None = None  # where the viewer's static files are; resolved if left unset
     prompt_version_container: str = "is-container-v2"
     prompt_version_drift: str = "drift-v1"
     summary_workers: int = 4  # parallel model calls; offline runs use 1 to stay deterministic
@@ -237,3 +239,29 @@ class EngineConfig:
     @property
     def harness_path(self) -> Path:
         return self.review_dir / "harness.yaml"
+
+    @property
+    def serve_data_dir(self) -> Path:
+        """The JSON the review server reads and re-exports while it is up."""
+        return self.cache_dir / "api_export"
+
+    def path_map(self) -> dict[str, str]:
+        """Every path a host tool may need, as strings, for `revsurf paths`."""
+        return {
+            "repo_root": str(self.repo_root),
+            "review_dir": str(self.review_dir),
+            "cache_dir": str(self.cache_dir),
+            "scope": str(self.scope_path),
+            "index_db": str(self.index_db_path),
+            "loop_db": str(self.loop_db_path),
+            "export_dir": str(self.cache_dir / "export"),
+            "serve_data_dir": str(self.serve_data_dir),
+            "ought_dir": str(self.ought_dir),
+            "policy": str(self.policy_path),
+            "design_dir": str(self.design_dir),
+            "agents_dir": str(self.agents_dir),
+            "acceptance": str(self.acceptance_path),
+            "feedback": str(self.feedback_path),
+            "structure": str(self.structure_path),
+            "harness": str(self.harness_path),
+        }

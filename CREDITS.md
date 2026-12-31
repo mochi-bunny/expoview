@@ -22,9 +22,10 @@ changed by this project.
 
 | Service | Used for | Models |
 |---|---|---|
-| [Anthropic Claude](https://www.anthropic.com), through the API, [Claude Code](https://claude.com/claude-code) or the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) | Every agent; the only provider that can edit code in the agent loop | Claude Haiku 5.5, Claude Sonnet 5.6 |
+| [Anthropic Claude](https://www.anthropic.com), through the API, [Claude Code](https://claude.com/claude-code) or the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) | Every agent; the provider family the agent loop was built on | Claude Haiku 5.5, Claude Sonnet 5.6 |
 | [Google Gemini](https://ai.google.dev) | Every agent except code editing | Gemini 3.5 Flash-Lite, Gemini 3.8 Flash |
 | [Sarvam AI](https://www.sarvam.ai) | Every agent except code editing | Sarvam 105B Conversations, Sarvam 105B |
+| [OpenCode](https://opencode.ai) | Code editing in the agent loop, with whatever provider the user's opencode configuration selects | Any model OpenCode supports |
 
 The results on the demo site come from real runs with Claude Haiku 5.5 and Claude Sonnet 5.6.
 

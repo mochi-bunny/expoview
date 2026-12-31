@@ -85,7 +85,7 @@ def run_loop(repo: Path, act: Act, review: str = "", **extra: Any) -> tuple[Loop
 
     with (
         mock.patch("revsurf.pipeline.make_llm_client", lambda *_: Scripted()),
-        mock.patch("revsurf.agents.roles.developer.run_with_agent_sdk", developer),
+        mock.patch("revsurf.agents.backends.run_with_agent_sdk", developer),
     ):
         config = EngineConfig(repo_root=repo)
         res = run_task_loop(config, node_id=NODE, objective="Fix it", learn=False, **extra)
